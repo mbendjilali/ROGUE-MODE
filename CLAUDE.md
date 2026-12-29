@@ -13,11 +13,11 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
 - Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play` ou `-- stress` pour n'en lancer qu'un. Les trois peuvent tourner en même temps.
-- Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
+- Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
 - Pour une capture sans bruit : `--audio-driver Dummy`.
 
 ## Fichiers de `game/`
-- `logic.gd` : règles pures, sans affichage. Mêmes règles que `src/logic.js`, utilisé par le solveur.
+- `logic.gd` : règles pures, sans affichage. Mêmes règles que `tools/logic.js`, utilisé par le solveur.
 - `game.gd` : une partie (MIA, antivirus, gestes du joueur). Aucun affichage : elle émet des signaux.
 - `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus.
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
@@ -25,8 +25,6 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`) et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `scene` (bureau, ombres, MIA), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
-
-`src/`, `build.py` et `tests/` sont l'ancienne version web, gardée comme modèle jusqu'à la validation de l'étape 0. Ne plus y ajouter de jeu.
 
 ## Moteur
 - Écran logique 1600 × 900. Grille de 160 × 90 cases de 10 px pour les chemins.

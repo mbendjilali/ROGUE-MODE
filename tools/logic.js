@@ -1,3 +1,4 @@
+// Regles du jeu pour le solveur : les memes que game/logic.gd. Changer l un oblige a changer l autre, puis relancer tools/agree.js.
 // Regles du jeu, sans affichage. Ecran logique 1600 x 900. Une fenetre projette l'ombre comprise entre elle et son agrandissement 1+t vu de la lampe.
 const W=1600,H=900,TOP=36,CELL=10,NX=W/CELL,NY=H/CELL,INSET=9;
 function boxShade(b,lx,ly,px,py,m){            // le segment entre le point et son image a la hauteur de la fenetre la touche-t-il ?

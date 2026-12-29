@@ -2,7 +2,7 @@
 
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
-0. **Passage à Godot 4.** Les 4 niveaux refaits à l'identique dans `game/`, sans navigateur. Une fois validés par Moussa : retirer la version web (`src/index.html`, `src/fonts.css`, `src/bezel.svg`, `src/music.js`, `src/levels.js`, `build.py`, `tests/`) et déplacer `src/logic.js` dans `tools/`, où le solveur lira `game/levels.json`.
+0. **Passage à Godot 4.** Fait et validé le 29 décembre 2026 : les 4 niveaux refaits à l'identique, version web retirée (elle reste dans l'historique git, commit `64dc7ea`).
 1. **Prototype de combat contre la Sentinelle.** Une arène, une lampe ennemie, l'épée, le bouclier-fenêtre, l'esquive. Formes simples, aucun décor. Question à trancher : est-ce amusant pendant cinq minutes ? Sinon, on change le combat avant d'aller plus loin.
 2. **La nuit.** Règle, interrupteur, variation musicale, solveur mis à jour, 4 niveaux.
 3. **Lumière et musique par acte.** Une palette et un arrangement par moment, réglables dans un fichier de données. La musique est aujourd'hui en 4 pistes audio fixes : il faudra un générateur de notes pour changer de tempo ou de mode.

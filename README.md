@@ -23,6 +23,4 @@ node tools/generate.js 4 120                       # cherche des niveaux "antivi
 - `docs/ROADMAP.md` : l'ordre de travail.
 - `CLAUDE.md` : lu automatiquement par Claude Code.
 
-`src/`, `build.py` et `tests/` contiennent l'ancienne version web, gardée comme modèle le temps de valider la nouvelle.
-
 Polices intégrées : VT323, Jersey 10 et Michroma, toutes trois sous licence libre SIL OFL.

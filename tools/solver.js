@@ -1,6 +1,6 @@
 // Usage : node tools/solver.js [numero de niveau]. Cherche au hasard, donc donne un maximum fiable du minimum, pas une preuve.
 // Nombre minimal de coups par niveau : chaque deplacement compte, elle brule sur place hors de l'ombre, et on peut l'arreter en route en saisissant quelque chose.
-const L=require('../src/logic.js');
+const L=require('./logic.js');
 const mk=l=>({wins:l.wins.map(w=>({...w})),cells:l.cells||[],start:l.start,exit:l.exit,lamp:{...l.lamp}});const {NX,NY,CELL}=L,N=NX*NY,R=(a,b)=>a+Math.random()*(b-a);
 const D=new Int32Array(N),T=new Int32Array(N);
 const under=(S,c)=>{const x=c%NX*CELL+5,y=(c/NX|0)*CELL+5,q=S.start;if(x>=q.x&&y>=q.y&&x<=q.x+q.w&&y<=q.y+q.h)return true;return S.wins.some(w=>x>w.x+14&&x<w.x+w.w-14&&y>w.y+14&&y<w.y+w.h-14)};
@@ -23,4 +23,4 @@ function search(l,{maxD=6,width=50,tries=60,beam=false}={}){
   return null}
 // part de gestes au hasard qui gagnent en exactement n coups, disposition par disposition
 module.exports={search,after,under,R,mk,L};
-if(require.main===module){const ls=require('../src/levels.js');const only=process.argv[2];ls.forEach((l,i)=>{if(only&&+only!==i+1)return;const r=[];for(let k=0;k<4;k++)r.push(search(l,{beam:!!l.beam}));const b=r.filter(Boolean).sort((a,b)=>a.d-b.d);console.log('niveau',i+1,'coups',r.map(x=>x?x.d:'-').join(' '),JSON.stringify(b[0]))})}
+if(require.main===module){const ls=require('../game/levels.json');const only=process.argv[2];ls.forEach((l,i)=>{if(only&&+only!==i+1)return;const r=[];for(let k=0;k<4;k++)r.push(search(l,{beam:!!l.beam}));const b=r.filter(Boolean).sort((a,b)=>a.d-b.d);console.log('niveau',i+1,'coups',r.map(x=>x?x.d:'-').join(' '),JSON.stringify(b[0]))})}

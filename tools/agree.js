@@ -1,6 +1,6 @@
 // Usage : node tools/agree.js. Écrit game/tests/agreement.json : ce que répondent les règles JavaScript du solveur
 // sur 240 situations au hasard. game/tests/test.gd vérifie que logic.gd répond pareil. À relancer si une règle change.
-const L=require('../src/logic.js'),levels=require('../game/levels.json'),fs=require('fs'),path=require('path');
+const L=require('./logic.js'),levels=require('../game/levels.json'),fs=require('fs'),path=require('path');
 let seed=1997;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648},R=(a,b)=>a+rnd()*(b-a);
 const hash=a=>{let s=0;for(const v of a)s=(s*31+v+7)%1000003;return s},out=[];
 for(let n=0;n<240;n++){
