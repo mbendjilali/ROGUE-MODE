@@ -31,9 +31,9 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, passages d'un lieu à l'autre, sauvegarde (`user://records.json` : records, lieux vus, failles cachées, objets, réglages).
 - `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
-- `world.gd` : règles de la grande carte, sans affichage. Lampes fixes, œil de ROGUE, puzzles (« nœuds », de la taille d'un écran, avec batterie), appel (`call_to`) et clavier (`steer`), points d'arrêt, morceaux d'adresse, sortie. `spotted` et `guarded` demandent un combat, `resume()` en revient. Mêmes règles que `tools/knots.js`.
-- `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux.
-- `threads.json` : la carte. `props` = composants, `walls` = nappes de câbles, `knots` = puzzles, `eye` = chemins de l'œil. Les documents trouvés dans les fenêtres : `FILES` dans `texts.gd`.
+- `world.gd` : règles de la grande carte, sans affichage. Lampes fixes, œil de ROGUE, patrouilles (`Patrol`), programmes à arrêter (`Program`, `stop`), traces à lire, dossiers reliés (`links`), fusible (`Fuse`), puzzles (« nœuds », de la taille d'un écran, avec batterie), appel (`call_to`) et clavier (`steer`), points d'arrêt, morceaux d'adresse, sortie. `lure(p)` attire l'œil vers un bruit. Réglages du danger en tête de fichier : `EYE_*`, `WATCH_*`. `spotted` et `guarded` demandent un combat, `resume()` en revient. Mêmes règles que `tools/knots.js`.
+- `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux. Chaque programme y a son propre nœud : en arrêter un ne redessine que lui (`touch_up`).
+- `threads.json` : la carte. `props` = composants (`name` : un programme), `walls` = nappes de câbles, `knots` = puzzles, `eye` = chemins de l'œil, `patrols` = rondes, `rooms` = pièces fermées. Dans `texts.gd` : `FILES` = fenêtres, `TRACES` = documents à lire, `PROGRAMS` = ce que disent les programmes.
 - `fight.gd` : règles du combat, sans affichage. Tous les réglages de sensation sont en tête de fichier. `start()` : l'arène de DEBUG ; `hunt()` : la poursuite sur la grande carte ; `ambush()` : une faille gardée, dans le décor et avec les fenêtres du puzzle. `game.ambushed` le déclenche, `game.overcome()` rend la main au puzzle. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit (`music/night/`) et 4 pour la forêt (`music/forest/`) jouées en même temps, 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `forest` (sol de la forêt, peint une fois par lieu dans la vue `Ground`), `scene` et `world` (tous deux dans `scene.gdshaderinc`, `#ifdef WORLD` pour la grande carte : bureau ou circuit, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
@@ -57,6 +57,11 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
 
 ## Pièges déjà rencontrés
+- Changer `tools/map.py` déplace les composants posés au hasard. Une fenêtre qui doit glisser quelque part a besoin d'une clairière (`glades`), sinon la trace devient impossible à lire. Le test `world` le vérifie.
+- `tools/knots.js` cherche sur des cases de 20 px : une solution plus courte n'est vraie que si elle tient sur celles de 10 px (`margin`).
+- Repeindre tout le circuit coûte 270 ms : jamais pendant le jeu.
+- `Fight.hunt()` : placer MODE 4 (`at`) avant de faire arriver les Sentinelles, sinon la première tombe dans un arbre.
+- Le regard de ROGUE s'arrête aux clôtures des nœuds et de la cache : `hushed` dans la règle, `hush` dans le shader. Changer l'un oblige à changer l'autre.
 - GDScript : après `if a: if b: …` sur une ligne, le `else` ou `elif` de la ligne suivante se rattache au second `if`. Sans erreur ni avertissement.
 - La sauvegarde est dans le dossier `config/name` de `project.godot` : changer ce nom ferait perdre celle de Moussa.
 - Sur la grande carte, une Sentinelle doit arriver dans le terrain ouvert (`_landing`) : derrière la clôture d'un nœud, personne ne peut l'atteindre et la lumière finit par tuer MODE 4.

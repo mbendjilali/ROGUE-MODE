@@ -88,6 +88,11 @@ static func all() -> Dictionary:
 	w = buffer(.22); beep(w, 0, 660, .07, TRIANGLE, .13); beep(w, .06, 990, .13, TRIANGLE, .11); o.call = [to_stream(w)]
 	w = buffer(.8); for i in 3: beep(w, i * .08, [523.25, 659.26, 1046.5][i], .45, TRIANGLE, .10)
 	o.save = [to_stream(w)]
+	w = buffer(1.6)                      # un programme s'arrête : un moteur qui ralentit, puis son ventilateur
+	beep(w, 0, 196, 1.3, SAW, .13, 27); beep(w, 0, 294, 1.0, SQUARE, .035, 41); breath(w, 0, 1.4, 2400, 120, .24, 1.6)
+	for i in 4: beep(w, [.0, .10, .24, .46][i], [659.26, 523.25, 440.0, 329.63][i], .32, TRIANGLE, .08)
+	o.stop = [to_stream(w)]
+	w = buffer(.05); beep(w, 0, 1175, .04, TRIANGLE, .10); o.tick = [to_stream(w)]
 	var b := buffer(.10); breath(b, 0, .05, 2600, 900, .22); beep(b, 0, 147, .09, SQUARE, .05, 220); o.window = [to_stream(b)]
 	b = buffer(.23); breath(b, 0, .03, 5200, 3000, .16); beep(b, 0, 880, .05, SQUARE, .03, 1318); beep(b, 0, 110, .22, TRIANGLE, .12, 165); o.lamp = [to_stream(b)]
 	b = buffer(.14); breath(b, 0, .07, 900, 180, .30); beep(b, 0, 110, .13, TRIANGLE, .20, 46); o.drop_window = [to_stream(b)]

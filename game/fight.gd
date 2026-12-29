@@ -132,6 +132,8 @@ const TAKE := 2.2                        # elle brandit l'objet
 # une poursuite sur la grande carte : une vague de plus en plus fournie, puis le calme
 const HUNTS := [[[2, 2, 1, 1, .42, .75, 0]], [[3, 2, 2, 1, .46, .80, 0]], [[4, 3, 2, 1, .50, .85, 0]], [[4, 3, 2, 2, .54, .90, 0]]]
 const GATE := [[3, 2, 2, 1, .48, .85, 0], [4, 3, 2, 2, .54, .95, 1]]      # la sortie est gardée
+const ORBITS := [Vector2(715, 350), Vector2(640, 315)]      # le tour de la lampe : arène, grande carte (la caméra bouge un peu)
+const GATE_TRAP := 3.4                   # à la sortie, le temps de tout voir arriver avant de se battre
 const HUNT_REACH := 1250.0               # l'œil éclaire plus loin qu'en patrouille, mais jamais toute la carte
 const SIGHT := 440.0                     # une Sentinelle la voit de là, si rien n'est entre elles
 const SIGHT_UNDER := 130.0               # …ou de là, quand elle est sous une fenêtre
@@ -175,6 +177,7 @@ class Foe:
 	var poise := 0.0
 	var near_for := 0.0                  # depuis combien de temps MIA est tout contre elle
 	var snap := false                    # charge courte
+	var carry := ""                      # la trace qu'elle porte
 	var slip := 0.0
 	var slip_rest := 0.0
 	var raging := false
@@ -190,6 +193,10 @@ var drain := LIGHT_DRAIN
 var light_reach := INF                         # portée de la lumière
 var ducts: Array[PackedFloat64Array] = []      # faisceaux de câbles : on ne les traverse pas, mais on voit par-dessus
 var known := Vector2.ZERO                # là où ils l'ont vue pour la dernière fois
+var joined: Array[World.Patrol] = []     # les patrouilles qui étaient là
+var dropped := Vector2.ZERO              # où est tombée celle qui portait une trace
+var full := INK                          # sa vie entière : les traces l'augmentent
+var orbit: Vector2 = ORBITS[0]
 var lost := 0.0                          # depuis combien de temps ils ne la voient plus
 var outcome := &""                       # fin d'une poursuite : won, hid ou fell
 var _world: World
@@ -298,7 +305,7 @@ func ambush(s: Logic.Situation, door: Logic.Door, from: Vector2) -> void:
 	start()
 	at = from; trail.fill(from); trap = TRAP; safe_for = 0
 	_lamp_from = Vector2(s.lamp_x, s.lamp_y); lamp = _lamp_from; _lamp_in = 0
-	lamp_a = ((lamp - FIELD.get_center()) / Vector2(715, 350)).angle()
+	lamp_a = ((lamp - FIELD.get_center()) / orbit).angle()
 	lamp_off = TRAP - TRAP_LIGHT; beam = (home - lamp).angle()
 	note = Texts.HELP_ME; burst = 1
 	noise.emit(&"trap"); spoken.emit(Texts.TRAPPED)
@@ -306,7 +313,8 @@ func ambush(s: Logic.Situation, door: Logic.Door, from: Vector2) -> void:
 ## L'œil l'a vue. Le combat commence là où elle est, avec les fenêtres là où elles sont, et la suit partout.
 func hunt(w: World, plan: Array, closed := false) -> void:
 	waves = plan; hunting = true; sealed = closed; _world = w; light_reach = World.EYE_REACH; drain = HUNT_DRAIN
-	field = Rect2(Vector2.ZERO, w.size); home = w.at; middle = w.at; known = w.at
+	field = Rect2(Vector2.ZERO, w.size); at = w.at; home = w.at; middle = _framed(w.at); known = w.at; orbit = ORBITS[1]
+	full = INK + World.TRACE_INK * w.found.size()
 	layout = []
 	for i in w.wins.size():
 		var b := w.wins[i]
@@ -314,9 +322,29 @@ func hunt(w: World, plan: Array, closed := false) -> void:
 	_gather()
 	start()
 	cone = World.EYE_CONE; at = w.at; v = w.v; trail = w.tail.duplicate(); safe_for = .9; pause = .35
-	lamp = w.eye if w.eye_open() and w.eye.distance_to(at) < 1400 else at + Vector2(900, -500)
-	_lamp_from = lamp; _lamp_in = 0; beam = (at - lamp).angle(); _seen = 1.6
-	lamp_a = ((lamp - middle) / Vector2(715, 350)).angle()
+	_seen = 1.6
+	if closed or w.eye.distance_to(middle) < 1050:      # il est là : il ouvre l'œil, puis se met à tourner
+		lamp = w.eye if w.eye.distance_to(middle) < 1050 else World.POST; _lamp_from = lamp; _lamp_in = 0
+		lamp_a = ((lamp - middle) / orbit).angle()
+	else:                                # il est loin : il surgit en face d'elle, bien en vue
+		lamp_a = ((at - middle) / orbit).angle() + PI if at.distance_to(middle) > 60 else -2.8
+		lamp = middle + Vector2.from_angle(lamp_a) * orbit; lamp_off = .7; noise.emit(&"leap")
+		spark.emit.call_deferred(lamp, Vector2.ZERO, 2, 18)
+	beam = (at - lamp).angle()
+	for q in w.patrols:                  # celles qui étaient là entrent dans le combat, là où elles sont
+		if joined.size() >= waves[0][1] or q != w.caller and not (w.looking(q) and q.at.distance_to(at) < 620): continue
+		joined.append(q); to_come -= 1
+		var f := Foe.new()
+		f.at = _clear(q.at, FOE + 2); f.dir = Vector2.from_angle(q.dir); f.state = STALK; f.clock = .45; f.carry = q.carry
+		_place += 1; f.place = _place % PLACES.size(); foes.append(f)
+	dropped = at
+	if not closed: return
+	trap = GATE_TRAP; lamp_off = GATE_TRAP - TRAP_LIGHT; safe_for = 0; burst = 1      # la sortie se referme et la repousse ; on voit tout arriver
+	home = _clear(Vector2(w.exit.position.x - 270, w.exit.get_center().y + 40), BODY + 4)
+	noise.emit(&"trap")
+
+## Le milieu de ce que montre la caméra quand elle suit p : au bord de la carte, l'écran s'arrête.
+func _framed(p: Vector2) -> Vector2: return p.clamp(field.position + Vector2(800, 468), field.end - Vector2(800, 432))
 
 ## Ce qui l'entoure : inutile d'examiner toute la carte à chaque pas.
 func _gather() -> void:
@@ -387,7 +415,7 @@ func _begin_wave() -> void:
 	for i in layout.size(): _open(layout[i][0], layout[i][2], layout[i][1], layout[i][3], i)
 	for p in panes: p.shown = 1; if hunting: p.slot = layout[p.place][4]
 	opened = 0; gone = 0
-	at = home; v = Vector2.ZERO; ink = INK; dead = 0; safe_for = 1; rushing = 0; smash = 0; rush_rest = 0; swing = 0; guard_for = 0
+	at = home; v = Vector2.ZERO; ink = full; dead = 0; safe_for = 1; rushing = 0; smash = 0; rush_rest = 0; swing = 0; guard_for = 0
 	shield = SHIELD_HP; broken = 0; rampage = 0; marked.clear()
 	trail.clear()
 	for i in 7: trail.append(at)
@@ -465,6 +493,19 @@ func lit(p: Vector2) -> bool:
 	for o in props: if not (hunting and lamp.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < o.w / 2 + 20) and Logic.box_shade(o, lamp.x, lamp.y, p.x, p.y, 0): return false
 	return true
 
+## Une lampe fixe de la carte brûle aussi pendant un combat.
+func _burnt(p: Vector2) -> bool:
+	for l in _world.lamps:
+		if l.off > 0 or p.distance_to(l.at) >= l.r: continue
+		if props.any(func(o: Logic.Win) -> bool: return Logic.box_shade(o, l.at.x, l.at.y, p.x, p.y, 0, World.FAR)): continue
+		if panes.any(func(w: Pane) -> bool: return _inside(shadow_of(l.at, _corners(w.box.get_center(), w.box.size / 2), World.FAR), p)): continue
+		return true
+	return false
+
+static func _inside(s: PackedVector3Array, p: Vector2) -> bool:
+	for k in s: if k.x * p.x + k.y * p.y + k.z > 0: return false
+	return true
+
 func covered() -> Pane:                  # la fenêtre sous laquelle elle se cache, ou null
 	for w in panes:
 		if w.shown > .5 and w.box.has_point(at): return w
@@ -509,6 +550,10 @@ func _trapped(dt: float) -> void:
 	lamp_off = maxf(0, trap - TRAP_LIGHT)
 	if dark and lamp_off <= 0: noise.emit(&"big"); burst = maxf(burst, .6)
 	at = _clear(at.lerp(home, 1 - exp(-dt * 5)), BODY)
+	if hunting:
+		pause -= dt
+		if trap < 2.5 and pause <= 0 and to_come > 0 and foes.size() < waves[0][1]: _summon(); pause = .3
+		for f in foes: f.clock = maxf(.05, f.clock - dt)
 	if aim_at.distance_to(at) > 4: aim = at.direction_to(aim_at)
 	_drag_trail(dt)
 	if trap <= 0: safe_for = 1; pause = 1; noise.emit(&"wave"); spoken.emit(Texts.TRAP_HELP)
@@ -516,7 +561,7 @@ func _trapped(dt: float) -> void:
 ## La dernière est tombée : la nuit revient, l'objet luit par terre. Elle va le prendre, puis la faille s'ouvre.
 func _collect(dt: float) -> void:
 	dusk = minf(1, dusk + dt / 1.2)
-	guard = false; guarding = false; light = 0; swing = 0; smash = 0; fury = 0; ink = INK
+	guard = false; guarding = false; light = 0; swing = 0; smash = 0; fury = 0; ink = full
 	if taken > 0:
 		taken -= dt; v = Vector2.ZERO
 		if taken <= 0: won = true; burst = 1; noise.emit(&"open")
@@ -564,25 +609,29 @@ func _run_wave(dt: float) -> void:
 			if hunting: outcome = &"won"
 			return
 		wave += 1; to_come = waves[wave][0]; pause = 2.6
-		ink = minf(INK, ink + WAVE_GAIN)
+		ink = minf(full, ink + WAVE_GAIN)
 		noise.emit(&"wave"); _announce()
-	elif to_come > 0 and foes.size() < waves[wave][1]:
-		var f := Foe.new()
-		var total: int = waves[wave][0]
-		if to_come in ([1] if prize and waves[wave][6] else [[], [total / 2], [total * 2 / 3, 1]][waves[wave][6]]):      # au milieu de la vague, le second pour finir
-			f.big = true; f.k = BIG; f.hp = BIG_HP; f.clock = 1.3
-		var a := (at - middle).angle() + PI + randf_range(-1.1, 1.1)      # loin d'elle
-		f.at = _landing(FOE * f.k) if hunting else _clear((middle + Vector2(cos(a) * 690, sin(a) * 340)).clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), FOE * f.k)
-		_place += 1; f.place = _place % PLACES.size()
-		foes.append(f); to_come -= 1; pause = .5
-		noise.emit(&"big" if f.big else &"alert")
+	elif to_come > 0 and foes.size() < waves[wave][1]: _summon(); pause = .5
 
-## Sur la grande carte, une Sentinelle arrive dans le terrain ouvert, jamais derrière la clôture d'un nœud : elle y serait hors d'atteinte.
+func _summon() -> void:
+	var f := Foe.new()
+	var total: int = waves[wave][0]
+	if to_come in ([1] if prize and waves[wave][6] else [[], [total / 2], [total * 2 / 3, 1]][waves[wave][6]]):      # au milieu de la vague, le second pour finir
+		f.big = true; f.k = BIG; f.hp = BIG_HP; f.clock = 1.3
+	var a := (at - middle).angle() + PI + randf_range(-1.1, 1.1)      # loin d'elle
+	f.at = _landing(FOE * f.k) if hunting else _clear((middle + Vector2(cos(a) * 690, sin(a) * 340)).clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), FOE * f.k)
+	_place += 1; f.place = _place % PLACES.size()
+	f.dir = f.at.direction_to(at); foes.append(f); to_come -= 1
+	noise.emit(&"big" if f.big else &"alert")
+
+## Sur la grande carte, une Sentinelle arrive toujours à l'écran, et là où l'on peut aller : ni dans un nœud, ni dans une pièce fermée.
 func _landing(r: float) -> Vector2:
 	var p := at
-	for i in 60:
-		p = middle + Vector2.from_angle(randf() * TAU) * Vector2(690, 390) * randf_range(.6, 1)
-		if field.grow(-70).has_point(p) and p.distance_to(at) > 260 and _world.zone_at(p) == 0 and not _blocked(p, r + 6): return p
+	for i in 90:
+		p = middle + Vector2.from_angle(randf() * TAU) * Vector2(660, 350) * randf_range(.4, 1)
+		if absf(p.distance_to(at) - 470) > (210 if i < 60 else 400) or _world.zone_at(p) > 0 or _world.shut(p): continue
+		if Rect2(middle - Vector2(430, 400), Vector2(860, 230)).has_point(p): continue      # le bandeau la cacherait
+		if field.grow(-70).has_point(p) and not _blocked(p, r + 6): return p
 	return _clear(p.clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), r)
 
 # ---------- la lampe appartient à l'ennemi ----------
@@ -592,8 +641,8 @@ func _move_lamp(dt: float) -> void:
 	lamp_a += dt * ORBIT
 	blind = blind + dt if dead <= 0 and lamp_off <= 0 and at.distance_to(lamp) < BLIND and absf(angle_difference(beam, (at - lamp).angle())) > cone else maxf(0, blind - dt * 2)
 	if blind > BLIND_FOR: _leap()
-	if hunting: middle = middle.lerp(known, 1 - exp(-dt * 1.7)); light_reach = move_toward(light_reach, HUNT_REACH, dt * 900)
-	lamp = middle + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
+	if hunting: middle = middle.lerp(_framed(known), 1 - exp(-dt * 1.7)); light_reach = move_toward(light_reach, HUNT_REACH, dt * 900)
+	lamp = middle + Vector2.from_angle(lamp_a) * orbit
 	if _lamp_in < 1:
 		if trap <= 0: _lamp_in = minf(1, _lamp_in + dt / (1.4 if hunting else 3.0))
 		lamp = _lamp_from.lerp(lamp, smoothstep(0, 1, _lamp_in))
@@ -610,7 +659,7 @@ func _move_lamp(dt: float) -> void:
 func _leap() -> void:
 	spark.emit(lamp, Vector2.ZERO, 2, 18)
 	blind = 0; _lamp_in = 1; lamp_a += PI; lamp_off = maxf(lamp_off, LEAP); _seen = 1.6
-	lamp = middle + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
+	lamp = middle + Vector2.from_angle(lamp_a) * orbit
 	beam = (at - lamp).angle(); burst = maxf(burst, .45)
 	noise.emit(&"leap"); spark.emit(lamp, Vector2.ZERO, 2, 18)
 
@@ -618,6 +667,7 @@ func _expose(dt: float) -> void:
 	_cast()
 	var side := (at - lamp).normalized().orthogonal() * BODY * .8
 	light = (float(lit(at)) + float(lit(at + side)) + float(lit(at - side))) / 3
+	if hunting and light < 1 and _burnt(at): light = 1
 	var to_lamp := shield_center().direction_to(lamp)
 	if guarding and aim.dot(to_lamp) > .3 and lit(shield_center() + to_lamp * 16): _wear(SHIELD_BURN * dt)
 	if rampage > 0: light = 0
@@ -628,7 +678,7 @@ func _expose(dt: float) -> void:
 		if _scorch <= 0: _scorch = .22; noise.emit(&"scorch"); spark.emit(at, (at - lamp).normalized(), 0, 2)
 	else:
 		shade_for += dt
-		if shade_for > SHADE_WAIT: ink = minf(INK, ink + SHADE_GAIN * dt)
+		if shade_for > SHADE_WAIT: ink = minf(full, ink + SHADE_GAIN * dt)
 	if ink <= 0: _die()
 
 func _die() -> void:
@@ -853,11 +903,12 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 		if f.state == STALK: f.clock = minf(f.clock, .12); f.patience = 9
 		return
 	foes.erase(f); _last_fall = f.at
+	if f.carry: dropped = f.at
 	_charge_fury(FURY_KILL * (4 if f.big else 1))
 	if f.big:                            # sans lui, les autres se figent un instant
 		for o in foes: if o.state != ARRIVE: _stun(o, STUN_PARRY)
-		lamp_off = maxf(lamp_off, 1.8); ink = minf(INK, ink + 20); spark.emit(f.at, Vector2.ZERO, 2, 40)
-	ink = minf(INK, ink + KILL_GAIN); burst = .35
+		lamp_off = maxf(lamp_off, 1.8); ink = minf(full, ink + 20); spark.emit(f.at, Vector2.ZERO, 2, 40)
+	ink = minf(full, ink + KILL_GAIN); burst = .35
 	noise.emit(&"kill"); spark.emit(f.at, dir, 1, 34)
 
 func _stun(f: Foe, seconds: float) -> void:

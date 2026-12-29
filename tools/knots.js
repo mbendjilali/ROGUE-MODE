@@ -98,6 +98,8 @@ if(require.main===module){const [,,cmd,which,secs,s0]=process.argv;
       console.log(JSON.stringify({d:sol.length,m:+m.toFixed(2),used:new Set(sol.map(q=>q[0])).size,sol,walls:K.own,props:K.props,lamps:K.lamps,wins:K.wins}))}
     console.error('essais',tried,'faciles',easy,'insolubles',dead,'courts',short,'au pixel',edge)}
   else{const world=JSON.parse(fs.readFileSync(path.join(__dirname,'../game/threads.json')));seed=5;
-    for(const k of world.knots){const K=local(k,world),t=Date.now();const sol=search(K,{maxD:(k.par||6)+1,width:60,tries:70});const less=sol&&sol.length?search(K,{maxD:sol.length-1,width:90,tries:90}):null;
-      console.log(k.name,'par',k.par,'trouve',sol&&sol.length,'plus court',less&&less.length,'marge',sol&&margin(K,sol),JSON.stringify(less||sol),(Date.now()-t)+' ms')}}}
+    for(const k of world.knots){const K=local(k,world),t=Date.now();const sol=search(K,{maxD:(k.par||6)+1,width:60,tries:70});const known=k.solution.map(([i,x,y])=>[i,x-k.at[0],y-k.at[1]]);
+      let less=null;for(let t=0;t<3&&!less&&known.length>1;t++){const s=search(K,{maxD:known.length-1,width:90,tries:90});if(s&&margin(K,s)>=0)less=s}   // une solution des cases de 20 px qui ne tient pas sur celles de 10 px ne compte pas
+
+      console.log(k.name,'par',k.par,'trouve',sol&&sol.length,'plus court',less&&less.length,'marge',margin(K,known),JSON.stringify(less||known),(Date.now()-t)+' ms')}}}
 module.exports={prepare,search,replay,margin,local};

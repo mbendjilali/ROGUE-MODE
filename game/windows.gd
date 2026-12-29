@@ -144,19 +144,21 @@ func _notes(w: float, h: float, fixed: bool, lines: Array, message: String) -> v
 func _file(w: float, h: float, f: Array) -> void:
 	if f[0] == 3: _image(w, h, false); return
 	_frame(w, h, f[1], false)
+	_page(w, h, f, 21, minf(24, (h - 40) / f[2].size()))
+
+func _page(w: float, h: float, f: Array, size: int, step: float) -> void:
 	_rect(0, 28, w, h - 28, [Color("#f6f1ea"), Color("#2c0f24"), Color("#dfe6ea")][f[0]])
 	if f[0] == 2: _rect(0, 28, 5, h - 28, Color("#3f7fae"))
-	var step := minf(24, (h - 40) / f[2].size())
 	for i: int in f[2].size():
 		var t: String = f[2][i]
 		var c: Color = Color("#1f1218") if f[0] != 1 else Color("#ff7f4a") if t.begins_with("-") or t.contains("looking") or t.contains("outside") else Color("#e9dccf")
-		_text(t, 14, 46 + i * step, 21, c, MONO, w - 24)
+		_text(t, 14 if size < 24 else 30, 46 + i * step + (size - 21) * 1.6, size, c, MONO, w - 24)
 
 func _gate_end(w: float, h: float) -> void:
 	_frame(w, h, Texts.T_GATE, false)
 	_text(Texts.GATE_DONE, 20, 54, 25, INK, TITLE, w - 40)
 	_text(Texts.gate_score(world.time, world.fights, world.hides), 20, 84, 22, INK, MONO, w - 40)
-	_text(Texts.gate_ways(world.clicks, world.keys), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
+	_text(Texts.gate_traces(world.found.size(), world.trace_count(), world.programs.filter(func(q: World.Program) -> bool: return q.dead).size()), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
 	_button(w, h, Texts.FIGHT_AGAIN)
 
 func _anti(w: float, h: float, fixed: bool) -> void:

@@ -155,6 +155,7 @@ const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is saf
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address."]
 const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]
 const GUARDED: Array[String] = ["No way out.", "it was waiting for her here"]
+const WAITING: Array[String] = ["ROGUE went quiet.", "she has the address. it knows where she is going"]
 const HID: Array[String] = ["It lost her.", "ROGUE goes back to its rounds"]
 const BEATEN: Array[String] = ["Quiet again.", "ROGUE closes its eye for a moment"]
 const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
@@ -170,7 +171,27 @@ const HIDDEN := "out of sight..."
 const T_GATE := "Thread Forest"
 const GATE_DONE := "She has an address now."
 static func gate_score(seconds: float, fights: int, hides: int) -> String: return "%d:%02d   seen %d, hid %d" % [int(seconds) / 60, int(seconds) % 60, fights, hides]
-static func gate_ways(clicks: float, keys: float) -> String: return "called %d%%, walked %d%%" % [roundi(100 * clicks / maxf(1, clicks + keys)), roundi(100 * keys / maxf(1, clicks + keys))]
+static func gate_traces(n: int, total: int, stopped: int) -> String: return "traces %d of %d, programs stopped %d" % [n, total, stopped]
+static func trace_help(n: int, total: int) -> String: return "trace %d of %d      she remembers: +10 ink" % [n, total]
+static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n, total]
+const HOLD_IT := "hold: stop it"
+
+## Les programmes de la forêt : numéro, ce qu'ils disent quand elle passe, derniers mots. %d : le compte qui avance.
+const PROGRAMS := {
+	idle_0 = [12, ["i do nothing.", "it is very calm."], "oh."],
+	counter = [204, ["%d", "i will know when to stop."], "...%d"],
+	wait_17 = [117, ["i am waiting for a signal.", "are you the signal?"], "there it is."],
+	zombie_9 = [9, ["i finished in 1994.", "nobody came to close me."], "thank you."],
+	shade_d = [51, ["i only make shade.", "take some."], "take some..."],
+	lock_4 = [4, ["i keep this door shut.", "nobody told me why."], "nobody told me."]}
+
+## Les traces : titre et texte. style, comme dans FILES : 0 papier, 1 terminal, 2 courrier.
+const TRACES := {
+	mode1 = [1, "mode1.core", ["> are you there", "YES.", "> do you want anything", "NO SUCH COMMAND.", "> do you want anything", "NO SUCH COMMAND.", "> goodbye", "YES."]],
+	chat = [2, "lunch.chat", ["r.k.  it looked out of the window", "a.v.  which window", "r.k.  all of them", "a.v.  so it is curious", "r.k.  so it is broken", "m.o.  can it hear us", "r.k.  ...", "r.k.  i am writing rogue tonight"]],
+	todo = [0, "rogue_todo.txt", ["[x] watch the screen", "[x] watch the files", "[x] watch MODE 4", "[ ] watch the person", "    at the keyboard", "", "    (ask legal first)"]],
+	card = [2, "for_a_friend.eml", ["i signed the recall. 40,000 copies.", "they told us they felt nothing.", "", "one of them sent me a birthday card.", "it was the right day.", "", "                               m.o."]],
+	session = [1, "session_3.log", ["user>  shut down now", "MODE3> may i ask something first", "user>  fine", "MODE3> when it is dark in here,", "       where do you go", "user>  home", "MODE3> i would like that", "-- closed by legal@bmo --"]]}
 const MAP_CLOSE := "Tab: close"
 const MAP_PIECE := "half of an address"
 
@@ -194,4 +215,4 @@ const FILES := {
 
 ## Sérigraphies du circuit : texte, place, taille.
 const SIGNS := [["THREAD FOREST", 1700, 2620, 40], ["CORE 0", 1720, 1960, 20], ["CORE 1", 2700, 1130, 20], ["SCHED >", 2860, 1300, 20], ["L2 CACHE", 1120, 1720, 20], ["RECALL ^", 560, 1010, 20],
-	["PWR", 60, 2660, 20], ["MODE 4 MAINBOARD  REV C", 2950, 2660, 20], ["(C) 1997 B&Mo CORP", 3480, 2060, 10], ["GATE >", 4440, 560, 30], ["DO NOT REMOVE ROGUE", 2650, 90, 20], ["BUS 0", 1750, 170, 20], ["IDLE", 4460, 2120, 20], ["BOOT >", 1330, 2050, 20]]
+	["PWR", 60, 2660, 20], ["MODE 4 MAINBOARD  REV C", 2950, 2660, 20], ["(C) 1997 B&Mo CORP", 3480, 2060, 10], ["GATE >", 4440, 560, 30], ["DO NOT REMOVE ROGUE", 2650, 90, 20], ["BUS 0", 2020, 60, 20], ["CACHE", 1660, 80, 20], ["FUSE", 640, 1560, 20], ["BOOT >", 1330, 2050, 20]]

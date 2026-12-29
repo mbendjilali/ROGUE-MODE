@@ -38,8 +38,7 @@ func on_spark(at: Vector2, dir: Vector2, kind: int, count: int) -> void:
 
 func advance(dt: float) -> void:
 	_t += dt
-	for b in _bits: b.p += b.v * dt; b.v *= exp(-5 * dt); b.life -= dt
-	_bits = _bits.filter(func(b: Dictionary) -> bool: return b.life > 0)
+	_age(dt)
 	for b in _stars: b.t += dt
 	_stars = _stars.filter(func(b: Dictionary) -> bool: return b.t < .16)
 	_cut += dt
@@ -51,6 +50,10 @@ func advance(dt: float) -> void:
 	_streak = 1.0 if fight.rushing > 0 else maxf(0, _streak - dt * 6)
 	_danger = lerpf(_danger, 1.0 if fight.dead > 0 else fight.light, 1 - exp(-dt * 12))
 	queue_redraw()
+
+func _age(dt: float) -> void:
+	for b in _bits: b.p += b.v * dt; b.v *= exp(-5 * dt); b.life -= dt
+	_bits = _bits.filter(func(b: Dictionary) -> bool: return b.life > 0)
 
 func glow() -> float:                    # la lampe crachote avant de se rallumer
 	if fight.lamp_off <= 0: return 1.0
@@ -107,7 +110,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	var c := fight.shield_center() - shift
 	var body := PackedVector2Array(fight.trail)
 	for i in body.size(): body[i] -= shift
-	var alive := .82 + .18 * fight.ink / Fight.INK
+	var alive := .82 + .18 * fight.ink / fight.full
 	if fight.dead > 0: alive = maxf(0, fight.dead / 1.3 - .25)
 	elif fight.safe_for > 0 and not still and int(_t * 18) % 2 == 0: alive *= .75
 	var t := 0.0 if still else _t
@@ -140,9 +143,7 @@ static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y
 
 func _draw() -> void:
 	if fight == null: return
-	for b in _bits:
-		var p: Vector2 = (b.p / 3).round() * 3
-		draw_rect(Rect2(p - b.size / 2, b.size), Color(b.color, minf(1, b.life * 5)))
+	_draw_bits()
 	for b in _stars: _star(b)
 	if fight.dead > 0 or fight.won or fight.trap > 0: return
 	if fight.prize_at != Vector2.INF: _prize()
@@ -153,13 +154,18 @@ func _draw() -> void:
 		if _streak > 0: _rush()
 		_sword()
 	var y := 36.0
-	if fight.ink < Fight.INK - 1: _battery(); y += 14
+	if fight.ink < fight.full - 1: _battery(); y += 14
 	if fight.shield < Fight.SHIELD_HP: y = _bar(y, fight.shield / Fight.SHIELD_HP, Color("#8d877c") if fight.broken > 0 else Color("#f6f1ea"))
 	if fight.spent and fight.rush_rest > 0: y = _bar(y, 1 - fight.rush_rest / Fight.SMASH_REST, Color("#b27bf0"))
 	if fight.fury > 0:
 		var full := fight.fury >= Fight.FURY
 		_bar(y, fight.fury / Fight.FURY, Color("#fff3c4") if full and int(_t * 8) % 2 == 0 else Color("#ec6a33"))
 		if full: draw_string(TITLE, fight.at + Vector2(36, y + 10), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff3c4"))
+
+func _draw_bits() -> void:
+	for b in _bits:
+		var p: Vector2 = (b.p / 3).round() * 3
+		draw_rect(Rect2(p - b.size / 2, b.size), Color(b.color, minf(1, b.life * 5)))
 
 func _bar(y: float, k: float, c: Color) -> float:
 	var p := (fight.at + Vector2(-31, y)).round()
@@ -210,13 +216,13 @@ func _prize() -> void:
 ## Sa vie, avec les couleurs de la batterie du moniteur.
 func _battery() -> void:
 	var p := (fight.at + Vector2(-31, 36)).round()
-	var left := fight.ink / Fight.INK
+	var left := fight.ink / fight.full
 	var c := Color("#86b84a") if left > .6 else Color("#efa531") if left > .34 else Color("#d8402c")
 	draw_rect(Rect2(p, Vector2(62, 11)), Color("#f2e6dc"))
 	draw_rect(Rect2(p + Vector2(62, 3), Vector2(3, 5)), Color("#f2e6dc"))
 	draw_rect(Rect2(p + Vector2(1.5, 1.5), Vector2(59, 8)), Color("#1a0f16"))
 	for i in 10:
-		if i < ceili(fight.ink / 10): draw_rect(Rect2(p + Vector2(3 + i * 5.7, 3), Vector2(4.5, 5)), c)
+		if i < ceili(left * 10): draw_rect(Rect2(p + Vector2(3 + i * 5.7, 3), Vector2(4.5, 5)), c)
 
 func _pointer(a: float, tip: float, alpha: float) -> void: _arrow(fight.at + Vector2.from_angle(a) * tip, a, alpha)
 

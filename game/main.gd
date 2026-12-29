@@ -220,15 +220,23 @@ func start_world() -> void:
 		w.shake.connect(hud.shake)
 		w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.fights, Fight.HUNTS.size()) - 1], false))
 		w.guarded.connect(func() -> void: _hunt(Fight.GATE, true))
+		w.repaint.connect(_paint_board)
+		w.stopped.connect(realm.on_stop)
+		w.jumped.connect(func() -> void: realm.follow(0, Vector2.ZERO, true))
+		w.read.connect(func(id: String) -> void: hud.show_trace(id); facade.say(" ".join(Texts.TRACES[id][2])))
 		w.ended.connect(func() -> void: _tips.clear(); hud.announce("", ""); w.burst = 1; _painted = []; _save_records())
 		w.recall(_kept.get("threads", {}))
-		for v: SubViewport in [$Board, $BoardIs]: v.get_node("Draw").world = w; v.get_node("Draw").queue_redraw(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
+		for v: SubViewport in [$Board, $BoardIs]: v.get_node("Draw").lay(w)
+		_paint_board()
 	_set_world(realm.world)
 	realm.follow(0, Vector2.ZERO, true)
 	power = 1.0 if calm else 0.0
 	_tips = [[Texts.INTRO[0], Texts.INTRO[1] % _keys(), 5.5]]
 	if world.save == 0: _tips.append([Texts.LAMP_TIP[0], Texts.LAMP_TIP[1], 6.0])
 	sound.enter_world()
+
+func _paint_board() -> void:
+	for v: SubViewport in [$Board, $BoardIs]: v.get_node("Draw").touch_up(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _leave_world() -> void:
 	if world == null: return
@@ -253,7 +261,7 @@ func _set_world(w: World) -> void:
 
 func _on_world_noise(what: StringName) -> void:
 	sound.play(what)
-	if what in [&"save", &"item"]: _save_records()
+	if what in [&"save", &"item", &"secret", &"stop"]: _save_records()
 
 ## L'œil l'a vue : le combat commence là où elle est, sans coupure.
 func _hunt(plan: Array, closed: bool) -> void:
@@ -273,12 +281,13 @@ func _hunt(plan: Array, closed: bool) -> void:
 func _end_hunt() -> void:
 	var how := fight.outcome
 	var closed := fight.sealed
+	var had := world.traces.size()
 	world.resume(fight, how)
 	fight = null; realm.fight = null; hud.fight = null; $Desk/Draw.fight = null
 	facade.set_fighting(false); facade.set_land(false); facade.set_night(.55)
 	if closed and how != &"fell": world.leave(); return
 	var t: Array = {won = Texts.BEATEN, hid = Texts.HID, fell = Texts.FELL}[how]
-	hud.announce(t[0], t[1], 2.8)
+	hud.announce(t[0], t[1] if world.traces.size() == had else Texts.PRIZE_FALLS, 2.8)
 
 func play_world(dt: float) -> void:
 	var mouse := facade.mouse_in_game()
@@ -300,9 +309,9 @@ func play_world(dt: float) -> void:
 	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
 	else: sound.follow_world(world, dt)
 	var z := world.here()
-	if fight: hud.show_battery(ceili(fight.ink / 10), 10, fight.ink < 35 and int(time / .22) % 2 == 1)
+	if fight: hud.show_battery(ceili(fight.ink / 10), roundi(fight.full / 10), fight.ink < 35 and int(time / .22) % 2 == 1)
 	else: hud.show_battery(z.energy, z.energy_max, z.knot and world.held < 0 and world.hover >= 0 and world.zone_of[world.hover] > 0 and z.energy > 0 and int(time / .22) % 2 == 1)
-	var shown := [world.modal, world.pieces.size()]
+	var shown := [world.modal, world.pieces.size(), world.found.size()]
 	if fight: shown.append_array([fight.to_come + fight.foes.size(), fight.lost > Fight.UNSEEN, fight.fury >= Fight.FURY, fight.won])
 	if shown != _painted: _painted = shown; _repaint()
 	realm.send_world(scene, calm)
@@ -406,7 +415,7 @@ func _on_world_pointer(kind: String, p: Vector2, on_screen: Vector2) -> void:
 	var c := CURSOR_ARROW
 	if world.refused(): c = CURSOR_FORBIDDEN
 	elif world.held >= 0 or world.hover >= 0 and world.reachable(world.hover): c = CURSOR_MOVE
-	elif world.modal and Game.over_button(on_screen.x, on_screen.y): c = CURSOR_POINTING_HAND
+	elif world.hover_program or world.modal and Game.over_button(on_screen.x, on_screen.y): c = CURSOR_POINTING_HAND
 	facade.screen.mouse_default_cursor_shape = c
 
 func _unhandled_key_input(e: InputEvent) -> void:

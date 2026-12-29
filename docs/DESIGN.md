@@ -90,8 +90,8 @@ Propositions [P] :
 [D] Deux phases. **L'utilisateur a le contrôle :** il parcourt la carte, crée des zones d'ombre, trouve des objets. **MODE 4 a le contrôle :** c'est le combat.
 [D] Les deux doivent alterner plus souvent et de façon plus vivante.
 
-[P], en place dans le prototype : **le passage se fait sur place**, sans coupure ni changement d'écran. Trois déclencheurs :
-1. **ROGUE voit MODE 4.** Un œil patrouille ; s'il la repère, sa lumière vire au rouge et des Sentinelles sortent.
+[D] **Le passage se fait sur place** : « vivant, il se passe très très bien », sans coupure ni changement d'écran. Trois déclencheurs :
+1. **ROGUE voit MODE 4.** Son œil ou une Sentinelle en patrouille la repère : sa lumière vire au rouge et des Sentinelles sortent.
 2. **Un passage est gardé**, comme au grand arbre du prototype.
 3. **MODE 4 en décide.** Rare au début, fréquent à partir de la Data Mine : l'histoire échappe au joueur parce que la main lui échappe.
 
@@ -106,14 +106,28 @@ Propositions [P] :
 - **Entre les puzzles, on circule librement.** Les puzzles sont des « nœuds » de la taille d'un écran, placés dans la carte aux endroits où la lumière est serrée. Le solveur peut continuer à les vérifier un par un.
 - La batterie se recharge à l'entrée d'un nœud. Une fenêtre ne sort pas du sien.
 - [D] **Petite et dense d'abord :** 3 × 3 écrans pour la première région, avec quelque chose à voir, lire ou éviter dans chacun. On ajoute ensuite.
-- [D] **Trop d'ombre rend les puzzles trop simples.** Ils doivent rester durs : dans un nœud, les lampes ferment le passage, et le solveur vérifie qu'aucune solution plus courte n'existe.
+- [D] **Trop d'ombre rend les puzzles trop simples.** Ils doivent rester durs : dans un nœud, les lampes ferment le passage, et le solveur vérifie qu'aucune solution plus courte n'existe. Les deux puzzles de Thread Forest sont à la bonne difficulté.
 - La carte « World » reste, avec son brouillard.
 
-[?] **Comment MODE 4 se déplace quand l'utilisateur a le contrôle.** Les deux façons marchent en même temps dans le prototype, Moussa les compare :
-- **A, conseillé :** un clic sur le sol l'appelle, bouton maintenu elle suit la souris. Elle y va seule, par l'ombre, et s'arrête au bord de la lumière. Plus tard, elle pourra refuser.
-- **B :** ZQSD, comme en combat. Plus direct, mais les deux phases se ressemblent davantage.
+[D] **MODE 4 se déplace de deux façons, gardées toutes les deux.** Moussa les a comparées et ne veut retirer ni l'une ni l'autre :
+- Un clic sur le sol l'appelle, bouton maintenu elle suit la souris. Elle y va seule, par l'ombre, et s'arrête au bord de la lumière. Plus tard, elle pourra refuser.
+- ZQSD, comme en combat.
 
-Le dialogue de fin du prototype indique la part de chacune.
+### Ce qu'on trouve entre les puzzles
+[D] La carte doit offrir assez d'éléments interactifs, en plus des deux moitiés de l'adresse. [P], en place dans Thread Forest :
+- **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, et ROGUE vient voir. Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
+- **Traces.** Cinq documents à lire. Chacune donne 10 d'encre en plus pour les combats.
+- **Dossiers reliés.** Entrer par l'un, sortir par l'autre. L'un d'eux mène à une cache.
+- **Fusible.** Il éteint une lampe pendant 6 secondes.
+- **Fenêtres.** Posée sur une Sentinelle en patrouille, une fenêtre l'aveugle 7 secondes.
+
+### Le danger en exploration
+[D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller.
+[P], en place :
+- Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
+- L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
+- L'adresse complète, ROGUE se tait et l'attend devant la sortie.
+- Mesure, avec un robot distrait : 0,05 à 0,15 alerte par traversée de la carte avant, 0,8 à 1 maintenant.
 
 ### La couleur de la lumière
 [D] Ambrée tant que ROGUE ne voit pas MODE 4, rouge à l'alerte. La pupille change aussi, ronde puis fendue : la teinte ne porte jamais seule une information de jeu.
@@ -162,7 +176,7 @@ Moussa n'est pas sûr de les garder. [P] Ne pas les garder tels quels :
 ### Mécaniques à ajouter
 | Élément | Effet | Statut |
 |---|---|---|
-| Dossiers reliés | MODE 4 entre par l'un, sort par l'autre : les raccourcis de la grande carte | [P] |
+| Dossiers reliés | MODE 4 entre par l'un, sort par l'autre : les raccourcis de la grande carte | [P], en place |
 | Vidéo | Éclaire par intermittence | [P] |
 | Fenêtres publicitaires | S'ouvrent seules | [P] |
 | Loupe, miroir, corbeille, téléchargement | Agrandit l'ombre ; seconde lampe ; supprime une fenêtre ; fenêtre qui grandit | [P] |
@@ -206,6 +220,9 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 
 ### Du puzzle au combat [D] : ce passage plaît
 Premier exemple, au grand arbre : la faille se referme, la lampe s'éteint puis se rallume rouge, « help me. » s'affiche, et le joueur dirige MODE 4. Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri. Trois vagues, environ 40 secondes. Le super-sbire porte l'objet. Mort : le puzzle n'est pas à refaire.
+
+### À la sortie d'une région
+[D] Tout doit être à l'écran et compréhensible avant que le combat commence. [P], en place : la porte claque, les Sentinelles apparaissent une par une, l'œil s'ouvre et vire au rouge, puis le joueur prend la main (3,4 s). Ce qui se bat hors de l'écran est signalé par une flèche au bord.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
@@ -259,8 +276,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - « 50 à 60 niveaux » : on comptera en régions et en nœuds.
 
 ## 11. Questions ouvertes
-1. Déplacement de MODE 4 en exploration : appelée d'un clic, ou dirigée au clavier ? À trancher dans le prototype.
-2. Le titre du jeu, et le nom de Hell BIOS.
-3. Qui envoie le message ?
-4. La vraie fin.
-5. Manette : utile pour le combat, à décider plus tard.
+1. Le titre du jeu, et le nom de Hell BIOS.
+2. Qui envoie le message ?
+3. La vraie fin.
+4. Manette : utile pour le combat, à décider plus tard.

@@ -13,10 +13,28 @@ const SILK := Color("#c3d2c2")
 const GOLD := Color("#d9ad55")
 
 var world: World
+var _one := -1                             # le numéro d'un programme : ce nœud ne dessine que lui
+var _down := false                        # il est dessiné arrêté
 var _r := RandomNumberGenerator.new()
+
+## Chaque programme a son propre nœud : en arrêter un ne redessine que lui, le reste du circuit garde ses traits (270 ms, sinon).
+func lay(w: World) -> void:
+	world = w; queue_redraw()
+	for c in get_children(): remove_child(c); c.queue_free()
+	for i in w.programs.size():
+		var c: Node2D = get_script().new()
+		c.world = w; c.is_map = is_map; c._one = i; add_child(c)
+
+func touch_up() -> void: for c in get_children(): if world.programs[c._one].dead != c._down: c.queue_redraw()
 
 func _draw() -> void:
 	if world == null: return
+	if _one >= 0:
+		var q := world.programs[_one]
+		_down = q.dead; _units(); _r.seed = hash(q.at)
+		if _down: _stump(q.at, q.r)
+		else: _tree(q.at, q.r)
+		return
 	_r.seed = 1997
 	_units()
 	for i in 118: _bus()
@@ -28,6 +46,8 @@ func _draw() -> void:
 	for w: Dictionary in world.harness: _harness(w.p, w.r)
 	for l in world.lamps: _socket(l.at)
 	for b in world.props:
+		if world.programs.any(func(q: World.Program) -> bool: return q.win == b): continue
+		_r.seed = hash(Vector2(b.x, b.y))
 		var c := Vector2(b.x + b.w / 2, b.y + b.h / 2)
 		match b.kind:
 			"tree": _tree(c, b.w / 2)
@@ -39,7 +59,7 @@ func _snap(p: Vector2) -> Vector2: return (p / PT).floor() * PT
 func _dot(p: Vector2, w: float, h: float, c: Color) -> void: draw_rect(Rect2(_snap(p), Vector2(w, h) * PT), c)
 
 func _busy(p: Vector2, r: float) -> bool:
-	if world.stone(p, r): return true
+	if world.stone(p, r) or world.programs.any(func(q: World.Program) -> bool: return q.at.distance_to(p) < q.r + r): return true
 	return world.lamps.any(func(l: World.Lamp) -> bool: return l.at.distance_to(p) < r + 50) or world.saves.any(func(q: Vector2) -> bool: return q.distance_to(p) < r + 60)
 
 # ---------- pistes ----------
@@ -195,6 +215,18 @@ func _tree(c: Vector2, r: float) -> void:
 		if tip < .55: _dot(line[-1], 1, 1, t[3] if tip < .30 else t[2])
 	if is_map: draw_circle(c, r * .2, Color.BLACK); return
 	draw_circle(c, r * .21, Color("#0f1216")); draw_circle(c, r * .17, t[1]); draw_circle(c, r * .10, Color("#0f1216")); draw_circle(c, r * .05, GOLD)
+
+## Ce qui reste d'un programme arrêté : sa place, et quelques fils par terre.
+func _stump(c: Vector2, r: float) -> void:
+	_r.seed = hash(c)
+	if is_map: draw_circle(c, r * .3, Color.BLACK); return
+	draw_circle(c, r * .96, Color(.03, .06, .07, .30))
+	draw_arc(c, r * .94, 0, TAU, 60, Color(SILK, .28), -1)
+	for i in 46:
+		var a := _r.randf() * TAU
+		var p := c + Vector2.from_angle(a) * r * _r.randf_range(.2, .95)
+		draw_line(p, p + Vector2.from_angle(a + _r.randf_range(-1.4, 1.4)) * _r.randf_range(8, 30), Color("#5a4a44").lerp(Color("#3c4a50"), _r.randf()), -1)
+	draw_circle(c, r * .21, Color("#0f1216")); draw_circle(c, r * .15, Color("#2a3338")); draw_circle(c, r * .06, GOLD * .6)
 
 ## Un condensateur : manchon sombre, dessus d'aluminium entaillé, bande du pôle négatif.
 func _capacitor(c: Vector2, r: float) -> void:

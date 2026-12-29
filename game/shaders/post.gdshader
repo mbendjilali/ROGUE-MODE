@@ -77,7 +77,8 @@ void fragment() {
 			g = mix(g, g * .45 + vec3(1., .60, .20) * (.55 + .5 * smoothstep(.62, .30, l)), iris * open_eye * smoothstep(.70, .60, l));
 			g = mix(g, vec3(.05, .02, .02), iris * open_eye * smoothstep(.31, .25, l));
 			g += vec3(1., .95, .85) * .8 * iris * open_eye * smoothstep(.10, .04, length(e - vec2(-.12, -.14)));
-			g = mix(g, vec3(.10, .06, .07), iris * (1. - open_eye) * (.72 + .28 * step(abs(z.y - .10 + .12 * z.x * z.x), .06)));      // paupière close
+			g = mix(g, vec3(.10, .06, .07), iris * (1. - open_eye) * (.72 + .28 * step(abs(z.y - .10 + .12 * z.x * z.x), .06)));      // paupière close, une fente d'ambre
+			g += vec3(1., .58, .20) * (.55 + .12 * sin(time * 1.3)) * iris * (1. - open_eye) * step(abs(z.y - .10 + .12 * z.x * z.x), .045) * smoothstep(.72, .5, abs(z.x));
 		}
 		if (evil > 0.) {
 			vec2 e = z - gaze * .34;

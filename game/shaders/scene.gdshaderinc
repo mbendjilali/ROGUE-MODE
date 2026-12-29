@@ -50,7 +50,8 @@ uniform sampler2D board : filter_nearest, repeat_disable;      // peint par boar
 uniform sampler2D board_is : filter_nearest, repeat_disable;   // rouge : avancement le long d'une piste ; vert : nature ; bleu : lueur
 uniform int nl;
 uniform vec4 light[10];                 // x, y, portée, éclat
-uniform vec4 light_is[10];              // direction, demi-angle (10 : partout), halo autour, 1 : l'œil
+uniform vec4 light_is[10];              // direction, demi-angle (10 : partout), halo autour, 1 : l'œil ou une patrouille
+uniform vec4 hush[4];                   // nœuds et cache : leur regard s'arrête à la clôture (World.hushed)
 #else
 const int PROPS = 12;
 const int EDGES = 72;
@@ -211,11 +212,14 @@ void fragment() {
 #ifdef WORLD
 	float sd = -1e5, red = 0.;           // sd : distance au bord de la lumière, positive dedans
 	vec3 L = vec3(0.), high = vec3(0.);  // high : ce que reçoit le dessus des objets, que leur propre ombre ne cache pas
+	float quiet = 0.;
+	for (int i = 0; i < 4; i++) { vec2 k = step(hush[i].xy, P) * step(P, hush[i].xy + hush[i].zw); quiet = max(quiet, k.x * k.y); }
 	for (int i = 0; i < nl; i++) {
 		vec2 D = light[i].xy - P;
 		float d = length(D), far = light[i].z, s = far - d;
 		if (s < -40.) { continue; }
 		bool eye_on = light_is[i].w > .5;
+		if (eye_on && quiet > .5) { continue; }
 		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
 		float bare = s, tall = eye_on ? mix(FAR, .9, evil) : FAR;
 		for (int j = 0; j < nb && s > -30.; j++) {
@@ -251,15 +255,17 @@ void fragment() {
 	if (bar < .5) {                      // les pistes portent des signaux, les voyants luisent
 		float run = fract(now.r * 9. - time * .42), sig = step(.12, now.g) * step(now.g, .4) * step(.004, now.r);
 		c += mix(vec3(.10, .85, .72), vec3(.62, .40, 1.), step(.33, now.g)) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
+		c += vec3(.36, .56, 1.) * step(.12, now.g) * step(now.g, .4) * step(.004, now.r) * alive * (1. - gone) * exp(-length(P - body[0]) / 80.) * (.45 + .9 * smoothstep(.6, 1., fract(now.r * 40. - time * 2.4)));      // les pistes s'éveillent sous elle
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
 	for (int i = 0; i < nl; i++) {       // les lampes fixes : une ampoule dans sa douille
 		if (light_is[i].w > .5) { continue; }
 		float q = length(light[i].xy - P);
-		c += vec3(1., .62, .28) * .34 * exp(-max(q - 15., 0.) / 16.);
+		c += vec3(1., .62, .28) * .34 * light[i].w * exp(-max(q - 15., 0.) / 16.);
 		c = mix(c, vec3(.16, .12, .14), smoothstep(24., 22.6, q));
-		c = mix(c, mix(vec3(1., .72, .36), vec3(1.25, 1.12, .92), smoothstep(16., 2., length(light[i].xy - P + vec2(4., 5.)))), smoothstep(17.6, 16.2, q));
+		c = mix(c, mix(vec3(.30, .24, .24), vec3(.62, .58, .60), .6 * smoothstep(9., 2., length(light[i].xy - P + vec2(4., 5.)))), smoothstep(17.6, 16.2, q));
+		c = mix(c, mix(vec3(1., .72, .36), vec3(1.25, 1.12, .92), smoothstep(16., 2., length(light[i].xy - P + vec2(4., 5.)))), smoothstep(17.6, 16.2, q) * light[i].w);
 	}
 #else
 	float sd = 1e5, wide = 0.;

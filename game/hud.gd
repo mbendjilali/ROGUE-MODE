@@ -10,12 +10,15 @@ const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume",
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const MAP := Rect2(160, 84, 1280, 734)
+const DOC := Rect2(500, 230, 600, 372)   # une trace ouverte
 const PAPER := Color("#f2e6dc")
 const DUSK := Color("#2b1b30")            # fond de la carte : une page blanche éblouirait
 const MUTED := Color("#b59fb0")
 const CELL_W := 14.0
 
-var open := &""                          # "", "menu", "map"
+var open := &""                          # "", "menu", "map", "read"
+var page := ""                           # la trace qu'elle lit
+var _read_for := 0.0
 var menu := 0
 var full := false
 var volume := .7
@@ -38,6 +41,7 @@ func advance(dt: float) -> void:
 	var tint := Color(.86, .82, .80).lerp(Color(.62, .66, .80), night)      # la barre pâlit la nuit : ce qu'on y pose aussi
 	if tint != _tint: _tint = tint; queue_redraw()
 	if _shake > 0: _shake -= dt; queue_redraw()
+	if open == &"read": _read_for += dt; if _read_for < 1: queue_redraw()
 	if _banner_t > 0: _banner_t -= dt; queue_redraw()
 
 func show_battery(cells: int, total: int, blink: bool) -> void:
@@ -58,10 +62,17 @@ func show_map(on: bool) -> void:
 
 func close() -> void: open = &""; queue_redraw()
 
+func show_trace(id: String) -> void: open = &"read"; page = id; _read_for = 0; queue_redraw()
+
+## Un geste déjà commencé ne doit pas refermer la page.
+func _done_reading() -> void: if _read_for > .45: close()
+
 func idle() -> bool: return _banner_t <= 0 and open == &""
 
 ## Ce que la carte cache, lampe comprise.
-func over_lamp() -> Vector4: return Vector4(MAP.position.x, MAP.position.y, MAP.size.x, MAP.size.y) if open == &"map" else Vector4.ZERO
+func over_lamp() -> Vector4:
+	var r := MAP if open == &"map" else DOC if open == &"read" else Rect2()
+	return Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
 
 # ---------- souris et clavier ----------
 
@@ -96,6 +107,7 @@ func _press(p: Vector2) -> bool:
 		close()
 		if what: chosen.emit(what, 0)
 		return true
+	if open == &"read": _done_reading(); return true
 	if open == &"map" and world:
 		if not MAP.has_point(p) or _close_box().has_point(p): close()
 		return true
@@ -111,6 +123,7 @@ func _go(i: int) -> void: close(); chosen.emit(&"go", i)
 ## Vrai si la touche a servi à l'interface.
 func key(k: int) -> bool:
 	if open == &"": return false
+	if open == &"read": _done_reading(); return true
 	if k == KEY_ESCAPE: close(); return true
 	if open != &"map": return false
 	if world: if k == KEY_TAB: close(); return true
@@ -162,6 +175,7 @@ func _draw() -> void:
 	if _banner_t > 0 and open == &"": _draw_banner()
 	_draw_bar()
 	if open == &"menu": _draw_menu()
+	if open == &"read": _draw_trace()
 	if open == &"map" and world: _draw_region()
 	elif open == &"map": _draw_map()
 
@@ -183,12 +197,15 @@ func _draw_bar() -> void:
 
 ## La batterie du jeu, ou l'encre de MIA en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:
-	if world:                            # les moitiés d'adresse trouvées
+	if world and not fight:              # les traces, puis les moitiés d'adresse
+		_rect(1016, 7, 16, 21, Color("#cfdcff") * _tint if world.found else Color("#4a4740"))
+		for n in 3: _rect(1019, 12 + n * 5, 10, 2, Color("#1c1a17"))
+		_text("%d/%d" % [world.found.size(), world.trace_count()], 1040, 19, 22, (PAPER if world.found else Color("#8d877c")) * _tint, TITLE)
 		for i in world.total():
 			var on := i < world.pieces.size()
 			_rect(1118 + i * 40, 8, 34, 20, Color("#ffc65a") * _tint if on else Color("#1c1a17"))
 			for n in 3: _rect(1123 + i * 40 + n * 9, 14, 6, 8, Color("#5a3410") if on else Color("#4a4740"))
-	elif game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
+	elif not world and game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
 	if _total <= 0: return
 	var w := _total * CELL_W + 8
 	var x := 1356 - w + (roundf(sin(_shake * 60) * 5) if _shake > 0 else 0.0)
@@ -229,6 +246,20 @@ func _draw_banner() -> void:
 	_text(_banner, 800, y + 42, 64, Color(PAPER, a), TITLE, 0, 1)
 	_text(_under, 800, y + 86, 24, Color(.95, .72, .45, a), MONO, 0, 1)
 
+## Une trace : le document, en grand. Tout s'arrête pendant qu'on lit.
+func _draw_trace() -> void:
+	var f: Array = Texts.TRACES[page]
+	var k := ease(clampf(_read_for / .16, 0, 1), .4)
+	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55 * k))
+	_o = DOC.position + Vector2(0, 26 * (1 - k))
+	_rect(9, 11, DOC.size.x, DOC.size.y, Color(0, 0, 0, .4))
+	_frame(DOC.size.x, DOC.size.y, f[1], false)
+	_page(DOC.size.x, DOC.size.y - 40, f, 27, 34)
+	_rect(0, DOC.size.y - 40, DOC.size.x, 40, Color("#3a3732"))
+	_text(Texts.trace_help(world.found.size(), world.trace_count()), 18, DOC.size.y - 20, 22, Color("#cfdcff"), MONO)
+	_text("click", DOC.size.x - 18, DOC.size.y - 20, 20, Color("#a89f92"), MONO, 0, 2)
+	_o = Vector2.ZERO
+
 # ---------- carte de la forêt ----------
 
 func _draw_region() -> void:
@@ -247,6 +278,11 @@ func _draw_region() -> void:
 		for i in 16:
 			if not world.visited[j * 16 + i]: draw_rect(Rect2(r.position + Vector2(i, j) * 75, Vector2(75, 75)), Color(.035, .05, .07, .90))
 	for i in world.saves.size(): if world.visited[int(world.saves[i].y / 300) * 16 + int(world.saves[i].x / 300)]: draw_circle(r.position + world.saves[i] * k, 6, Color("#8fb4ff") if i == world.save else Color("#5a6f94"))
+	var seen := func(p: Vector2) -> bool: return world.visited[int(p.y / 300) * 16 + int(p.x / 300)] == 1
+	for p in world.links: if seen.call(p): _rect(r.position.x + p.x * k - 7, r.position.y + p.y * k - 5, 14, 10, ORANGE); _rect(r.position.x + p.x * k - 7, r.position.y + p.y * k - 8, 7, 4, ORANGE)
+	for t in world.traces: if seen.call(t.at): _rect(r.position.x + t.at.x * k - 5, r.position.y + t.at.y * k - 7, 10, 13, Color("#cfdcff"))
+	for q in world.programs: if not q.dead and seen.call(q.at): _text(q.name, r.position.x + q.at.x * k, r.position.y + q.at.y * k, 18, Color("#e8f4ea"), TITLE, 0, 1)
+	_text(Texts.traces(world.found.size(), world.trace_count()), MAP.end.x - 170, MAP.position.y + 15, 20, Color("#cfdcff"), MONO, 0, 2)
 	for z in world.zones:
 		if z.piece == "" or world.pieces.has(z.piece): continue
 		var p := r.position + z.goal * k

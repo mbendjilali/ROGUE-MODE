@@ -9,7 +9,11 @@ signal noise(sound: StringName)
 signal spoken(text: String)
 signal told(name: String, under: String, seconds: float)      # bandeau
 signal shake
-signal spotted                           # l'œil l'a vue : combat
+signal spotted                           # l'œil ou une patrouille l'a vue : combat
+signal repaint                           # un programme arrêté ou relancé : le sol est à refaire
+signal stopped(q: Program)
+signal jumped                            # passée d'un dossier à l'autre
+signal read(id: String)                  # elle a trouvé une trace
 signal guarded                           # elle atteint la sortie : combat, sans fuite possible
 signal ended                             # elle est sortie
 
@@ -25,19 +29,35 @@ const BURN := 1.15                       # une lampe fixe la dissout en ce temps
 const GLIDE := 4.0
 const TAIL := 7
 # l'œil de ROGUE
-const EYE_REACH := 620.0
-const EYE_CONE := .40                    # demi-angle, en radians
-const EYE_AURA := 78.0
-const EYE_SPEED := 130.0
-const EYE_TURN := 1.5
-const DOUBT := .75                       # vue pendant ce temps, l'alerte est donnée
+const EYE_REACH := 700.0
+const EYE_CONE := .62                    # demi-angle, en radians
+const EYE_AURA := 90.0
+const EYE_SPEED := 150.0
+const EYE_HURRY := 1.9                   # un bruit : il y va plus vite
+const EYE_TURN := 1.6
+const DOUBT := .60                       # vue pendant ce temps, l'alerte est donnée
 const DOUBT_BACK := .45                  # le doute retombe de tant par seconde
 const DAZED := 6.0                       # après un combat, l'œil reste fermé
-const CLOSER := .62                      # au carrefour, chance qu'il prenne la direction de MODE 4
+const CLOSER := .72                      # au carrefour, chance qu'il prenne la direction de MODE 4
+# les patrouilles : des Sentinelles, chacune avec sa petite lumière. Leur alerte réveille ROGUE.
+const WATCH_REACH := 350.0
+const WATCH_CONE := .52
+const WATCH_AURA := 60.0
+const WATCH_SPEED := 105.0
+const WATCH_TURN := 2.4
+const WATCH_PAUSE := 1.7                 # au bout de chaque ligne, elle regarde autour d'elle
+const AWAY := 70.0                       # battue, une autre prend sa place après ce temps
+const STUCK := 7.0                       # une fenêtre posée sur elle l'aveugle et la retient
+# ce qu'on trouve
+const HOLD := .9                         # bouton maintenu sur un programme : il s'arrête
+const FUSE := 6.0                        # un fusible éteint sa lampe pendant ce temps
+const TRACE_INK := 10.0                  # encre en plus, au combat, par trace trouvée
+const POST := Vector2(4130, 560)         # l'adresse complète, l'œil va l'attendre ici, fermé
 
 class Lamp:
 	var at: Vector2
 	var r: float
+	var off := 0.0                       # éteinte par son fusible : temps restant
 	var cells := PackedInt32Array()      # cases qu'elle éclaire en ce moment
 
 class Zone:                              # un nœud, ou le terrain ouvert (box vide)
@@ -51,6 +71,40 @@ class Zone:                              # un nœud, ou le terrain ouvert (box v
 	var piece := ""                      # morceau d'adresse posé au bout
 	var sill := PackedInt32Array()       # cases juste devant son entrée
 	var moves := 0
+
+class Patrol:
+	var way := PackedVector2Array()
+	var loop := false
+	var at := Vector2.ZERO
+	var dir := 0.0
+	var i := 1                           # point suivant
+	var on := 1                          # sens de la marche
+	var pause := 0.0
+	var doubt := 0.0
+	var seen := 0.0
+	var asleep := 0.0                    # œil fermé
+	var away := 0.0                      # battue : temps avant la suivante
+	var stuck := 0.0                     # retenue sous une fenêtre depuis…
+	var freed := 0.0                     # …puis elle s'en dégage
+	var heed := 0.0                      # elle a entendu quelque chose
+	var heed_at := Vector2.ZERO
+	var carry := ""                      # la trace qu'elle a mise en quarantaine
+
+class Program:                           # un arbre qui a un nom. Le joueur peut l'arrêter.
+	var win: Logic.Win
+	var name := ""
+	var at := Vector2.ZERO
+	var r := 0.0
+	var dead := false
+	var since := 99.0                    # depuis qu'il est arrêté
+
+class Trace:
+	var id := ""
+	var at := Vector2.ZERO
+
+class Fuse:
+	var at := Vector2.ZERO
+	var lamp: Lamp
 
 var size := Vector2(4800, 2700)
 var nx := 480
@@ -69,6 +123,13 @@ var exit: Rect2
 var nodes: Array[Vector2] = []           # carrefours de l'œil
 var roads: Array = []                    # voisins de chaque carrefour
 var pieces := {}                         # morceaux trouvés
+var patrols: Array[Patrol] = []
+var programs: Array[Program] = []
+var traces: Array[Trace] = []            # celles qui restent à prendre
+var found := {}                          # …et celles qu'elle a
+var links: Array[Vector2] = []           # dossiers reliés, deux par deux
+var fuses: Array[Fuse] = []
+var rooms: Array = []                    # pièces fermées : [rectangle, programme qui en tient l'entrée]
 
 # MODE 4
 var at := Vector2.ZERO
@@ -81,6 +142,8 @@ var wait := 0.0
 var hot := false                         # brûlée par une lampe fixe
 var seen := 0.0                          # part de son corps vue par l'œil
 var doubt := 0.0                         # 1 : il est sûr
+var busy := false                        # un combat a commencé
+var caller: Patrol = null                # la patrouille qui a donné l'alerte ; null : l'œil
 var steer := Vector2.ZERO                # clavier
 var target := Vector2.INF                # là où on l'a appelée
 var holding := false                     # elle s'arrête : l'œil éclaire la suite du chemin
@@ -91,6 +154,8 @@ var _step_at := 0
 var _walked := 0.0
 var _warned := false
 var _knocked := false                    # la sortie lui a déjà dit non
+var _port := Vector2.INF                 # dossier d'où elle vient de sortir
+var _seen_from := Vector2.ZERO
 
 # l'œil
 var eye := Vector2.ZERO
@@ -100,11 +165,18 @@ var awake := false                       # il n'arrive qu'une fois le premier n�
 var _to := 0
 var _from := 0
 var _sway := 0.0
+var posted := false                      # il l'attend à la sortie, fermé
+var _orders: Array[int] = []             # un bruit : les carrefours jusque-là
+var _linger := 0.0
+var _heard := Vector2.ZERO
 
 # objet tenu
 var held := -1
 var dragging := false
 var hover := -1
+var grip: Program = null                 # programme sur lequel on tient le bouton
+var grip_t := 0.0
+var hover_program: Program = null
 var _refused := false
 var _press := Vector2.ZERO
 var _origin := Vector2.ZERO
@@ -123,6 +195,7 @@ var visited := PackedByteArray()         # brouillard de la carte, 16 x 9
 var _stone := PackedByteArray()          # composants, câbles et bords
 var _lit := PackedByteArray()            # combien de lampes fixes éclairent chaque case
 var _star := AStarGrid2D.new()
+var _things := {}                        # threads.json, pour tout remettre en place
 
 func _init() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://threads.json"))
@@ -138,6 +211,10 @@ func _init() -> void:
 		b.kind = p.kind; b.round = true; b.fixed = true; b.t = .9
 		b.x = p.x - p.r; b.y = p.y - p.r; b.w = p.r * 2; b.h = p.r * 2
 		props.append(b)
+		if not p.has("name"): continue
+		var q := Program.new()
+		q.win = b; q.name = p.name; q.at = Vector2(p.x, p.y); q.r = p.r
+		programs.append(q)
 	for l: Dictionary in d.lamps:
 		var o := Lamp.new()
 		o.at = Vector2(l.x, l.y); o.r = l.r
@@ -159,6 +236,18 @@ func _init() -> void:
 			for i in int(a.distance_to(b) / 5): z.sill.append(cell(a + a.direction_to(b) * i * 5 + out))
 	for p: Array in d.saves: saves.append(_v(p))
 	exit = Rect2(d.exit[0], d.exit[1], d.exit[2], d.exit[3])
+	for l: Dictionary in d.links: links.append(_v(l.a)); links.append(_v(l.b))
+	for b: Dictionary in d.breakers:
+		var f := Fuse.new()
+		f.at = _v(b.at); f.lamp = lamps[int(b.lamp)]
+		fuses.append(f)
+	for r: Dictionary in d.rooms: rooms.append([Rect2(r.box[0], r.box[1], r.box[2], r.box[3]), r.by])
+	_things = d
+	for k: Dictionary in d.patrols:
+		var q := Patrol.new()
+		for p: Array in k.p: q.way.append(_v(p))
+		q.loop = k.has("loop")
+		patrols.append(q)
 	for p: Array in d.eye.nodes: nodes.append(_v(p))
 	for i in nodes.size(): roads.append([])
 	for r: Array in d.eye.roads: roads[int(r[0])].append(int(r[1])); roads[int(r[1])].append(int(r[0]))
@@ -175,17 +264,37 @@ func _add_win(d: Dictionary, zone: int) -> void:
 
 ## Le jeu commence, ou recommence.
 func begin() -> void:
-	pieces.clear(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; clicks = 0; keys = 0
+	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; clicks = 0; keys = 0
 	over = false; modal = false; gone = 0; awake = false; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
-	for l in lamps: _shine(l)
-	_from = 0; _to = roads[0][0]; eye = nodes[0]; dazed = 0
+	for l in lamps: l.off = 0; _shine(l)
+	_from = 0; _to = roads[0][0]; eye = nodes[0]; dazed = 0; posted = false; _orders.clear(); _linger = 0
 	_arrive(saves[0])
 
+## Programmes relancés, traces et patrouilles à leur place.
+func _lay_out() -> void:
+	var again := false
+	for q in programs:
+		if q.dead: q.dead = false; props.append(q.win); _retouch(q); again = true
+		q.since = 99
+	if again: repaint.emit()
+	traces.clear()
+	for t: Dictionary in _things.traces: _lay(t.id, _v(t.at))
+	for i in patrols.size():
+		var q := patrols[i]
+		q.at = q.way[0]; q.i = 1; q.on = 1; q.dir = q.way[0].angle_to_point(q.way[1]); q.carry = _things.patrols[i].get("carry", "")
+		q.pause = 0; q.doubt = 0; q.asleep = 0; q.away = 0; q.stuck = 0; q.freed = 0; q.heed = 0
+
+func _lay(id: String, p: Vector2) -> void:
+	var t := Trace.new()
+	t.id = id; t.at = p
+	traces.append(t)
+
 func _arrive(p: Vector2) -> void:
-	at = p; v = Vector2.ZERO; life = 1; born = 0; wait = .5; hot = false; doubt = 0; seen = 0; burst = 1
-	target = Vector2.INF; _path.clear(); holding = false; held = -1; dragging = false
+	busy = false; at = p; v = Vector2.ZERO; life = 1; born = 0; wait = .5; hot = false; doubt = 0; seen = 0; burst = 1
+	target = Vector2.INF; _path.clear(); holding = false; held = -1; dragging = false; grip = null; _port = Vector2.INF
+	for q in patrols: q.doubt = 0; if q.at.distance_to(p) < 520: q.asleep = maxf(q.asleep, 3)      # elle ne réapparaît pas sous un regard
 	tail.clear()
 	for i in TAIL: tail.append(p)
 
@@ -227,6 +336,24 @@ func _fill(r: Rect2, inside: Callable) -> void:
 		for i in range(maxi(0, int(r.position.x / CELL)), mini(nx, int(r.end.x / CELL) + 1)):
 			if inside.call(Vector2(i + .5, j + .5) * CELL): _stone[j * nx + i] = 1
 
+## Un programme vient de s'arrêter, ou de repartir : les cases sous lui changent.
+func _retouch(q: Program) -> void:
+	var near := walls.filter(func(a: PackedFloat64Array) -> bool: return _to_line(q.at, a) < q.r + a[4] + 40)
+	var r := q.r + TRUNK + BODY
+	for j in range(int((q.at.y - r) / CELL), int((q.at.y + r) / CELL) + 1):
+		for i in range(int((q.at.x - r) / CELL), int((q.at.x + r) / CELL) + 1):
+			var p := Vector2(i + .5, j + .5) * CELL
+			var c := j * nx + i
+			_stone[c] = 1 if not q.dead and p.distance_squared_to(q.at) < r * r or near.any(func(a: PackedFloat64Array) -> bool: return _to_line(p, a) < a[4] + BODY) else 0
+			_star.set_point_solid(Vector2i(i, j), _stone[c] == 1 or _lit[c] > 0)
+	for l in lamps: if l.at.distance_to(q.at) < l.r + q.r + INSET: _shine(l)
+
+## Une pièce encore fermée ?
+func shut(p: Vector2) -> bool:
+	for r: Array in rooms:
+		if r[0].has_point(p) and (r[1] == "" or programs.any(func(q: Program) -> bool: return q.name == r[1] and not q.dead)): return true
+	return false
+
 @warning_ignore("integer_division")
 func _id(c: int) -> Vector2i: return Vector2i(c % nx, c / nx)
 func cell(p: Vector2) -> int: return clampi(int(p.y / CELL), 0, ny - 1) * nx + clampi(int(p.x / CELL), 0, nx - 1)
@@ -237,6 +364,7 @@ func dark(p: Vector2) -> bool: var c := cell(p); return not _stone[c] and not _l
 func _shine(l: Lamp) -> void:
 	for c in l.cells: _lit[c] -= 1; if not _lit[c] and not _stone[c]: _star.set_point_solid(_id(c), false)
 	l.cells.clear()
+	if l.off > 0: return
 	var o := Vector2i((l.at / CELL).floor()) - Vector2i(80, 45)      # coin de cette grille, en cases
 	var off := Vector2(o) * CELL
 	var lx := l.at.x - off.x
@@ -295,24 +423,41 @@ static func over_it(b: Logic.Win, p: Vector2) -> bool:
 	return p.distance_to(c) < b.w / 2 + 20 if b.round else Rect2(b.x, b.y, b.w, b.h).grow(20).has_point(p)
 
 func burnt(p: Vector2) -> bool:
-	for l in lamps: if p.distance_to(l.at) < l.r and not shadowed(l.at, p, l.r): return true
+	for l in lamps: if l.off <= 0 and p.distance_to(l.at) < l.r and not shadowed(l.at, p, l.r): return true
 	return false
 
-func eye_open() -> bool: return awake and dazed <= 0
+func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
-## L'œil éclaire-t-il ce point ?
+## Leur regard s'arrête aux clôtures : dans un puzzle ou dans une cache, seules les lampes fixes la menacent.
+func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms[0][0].has_point(p)
+
+func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
+	var d := p.distance_to(from)
+	if d > reach or d > aura and absf(angle_difference(dir, (p - from).angle())) > cone or hushed(p): return false
+	return not shadowed(from, p, reach)
+
+func eye_sees(p: Vector2) -> bool: return eye_open() and _sees(eye, gaze, EYE_REACH, EYE_CONE, EYE_AURA, p)
+func looking(q: Patrol) -> bool: return awake and q.away <= 0 and q.asleep <= 0 and q.stuck <= 0
+func patrol_sees(p: Vector2, q: Patrol) -> bool: return looking(q) and _sees(q.at, q.dir, WATCH_REACH, WATCH_CONE, WATCH_AURA, p)
+
+## Ce point est-il éclairé par l'œil ou par une patrouille ?
 func watched(p: Vector2) -> bool:
-	if not eye_open(): return false
-	var d := p.distance_to(eye)
-	if d > EYE_REACH or d > EYE_AURA and absf(angle_difference(gaze, (p - eye).angle())) > EYE_CONE: return false
-	return not shadowed(eye, p, EYE_REACH)
+	if eye_sees(p): return true
+	for q in patrols: if patrol_sees(p, q): return true
+	return false
+
+## Le doute le plus fort.
+func worry() -> float:
+	var k := doubt
+	for q in patrols: k = maxf(k, q.doubt)
+	return k
 
 # ---------- déroulé ----------
 
 func frame(dt: float) -> void:
 	time += dt
 	var n := maxi(1, ceili(dt / .017))
-	for i in n: _tick(dt / n)
+	for i in n: if not busy: _tick(dt / n)
 
 func _tick(dt: float) -> void:
 	burst = maxf(0, burst - dt * 2.2)
@@ -321,6 +466,8 @@ func _tick(dt: float) -> void:
 		if gone >= 1 and not modal: modal = true; ended.emit()
 		return
 	_patrol(dt)
+	for q in patrols: _walk(q, dt)
+	_fade(dt)
 	if wait > 0: wait -= dt; born = minf(1, born + dt * 2); _drag(dt); return
 	born = minf(1, born + dt * 2)
 	_look(dt)
@@ -330,20 +477,35 @@ func _tick(dt: float) -> void:
 
 ## Est-elle vue ? Est-elle brûlée ?
 func _look(dt: float) -> void:
-	var side := (at - eye).normalized().orthogonal() * 13
-	seen = (float(watched(at)) + float(watched(at + side)) + float(watched(at - side))) / 3 if at.distance_to(eye) < EYE_REACH + 20 else 0.0
-	if seen > 0:
-		doubt += dt * seen / DOUBT
-		if not _warned and doubt > .12: _warned = true; noise.emit(&"spot")
-		if doubt >= 1: doubt = 1; held = -1; dragging = false; spotted.emit(); return
-	else:
-		doubt = maxf(0, doubt - dt * DOUBT_BACK)
-		if doubt == 0: _warned = false
+	seen = _part(eye, EYE_REACH, eye_sees)
+	_seen_from = eye
+	doubt = _wonder(doubt, seen, dt)
+	if doubt >= 1: _alarm(null); return
+	for q in patrols:
+		q.seen = _part(q.at, WATCH_REACH, patrol_sees.bind(q)) if looking(q) else 0.0
+		q.doubt = _wonder(q.doubt, q.seen, dt)
+		if q.seen > seen: seen = q.seen; _seen_from = q.at
+		if q.doubt >= 1: _alarm(q); return
+	var k := worry()
+	if not _warned and k > .12: _warned = true; noise.emit(&"spot")
+	if k == 0: _warned = false
 	if burnt(at):
 		life -= dt / BURN
 		if not hot: hot = true; noise.emit(&"burn")
 		if life <= 0: _melt()
 	else: hot = false; life = minf(1, life + dt * .7)
+
+## Part de son corps que voit quelqu'un placé en from.
+func _part(from: Vector2, reach: float, sees: Callable) -> float:
+	if at.distance_to(from) > reach + 20: return 0.0
+	var side := (at - from).normalized().orthogonal() * 13
+	return (float(sees.call(at)) + float(sees.call(at + side)) + float(sees.call(at - side))) / 3
+
+static func _wonder(k: float, part: float, dt: float) -> float: return minf(1, k + dt * part / DOUBT) if part > 0 else maxf(0, k - dt * DOUBT_BACK)
+
+func _alarm(who: Patrol) -> void:
+	caller = who; busy = true; held = -1; dragging = false; grip = null
+	spotted.emit()
 
 func _melt() -> void:
 	var z := here()
@@ -390,10 +552,10 @@ func _flee() -> Vector2:
 			var d := Vector2.from_angle(i * TAU / 20)
 			var p := at + d * r
 			if not dark(p) or watched(p) or not _clear(at, p): continue
-			var k := d.dot((at - eye).normalized())
+			var k := d.dot((at - _seen_from).normalized())
 			if k > bd: bd = k; best = d
 		if best: return best
-	return (at - eye).normalized()
+	return (at - _seen_from).normalized()
 
 func _clear(a: Vector2, b: Vector2) -> bool:
 	var n := ceili(a.distance_to(b) / 8)
@@ -466,17 +628,29 @@ func _drag(dt: float) -> void:
 
 func _patrol(dt: float) -> void:
 	if not awake: return
+	if pieces.size() == total() and not posted and at.distance_to(eye) > 1100 and at.distance_to(POST) > 1000:
+		posted = true; eye = POST; gaze = PI; doubt = 0; _orders.clear()
+		told.emit(Texts.WAITING[0], Texts.WAITING[1], 5.0)
+	if posted: return
 	if dazed > 0: dazed -= dt; return
 	_sway += dt
 	if seen > 0 or doubt > .3:           # un doute : il s'arrête et se tourne vers elle
 		if seen > 0: gaze += clampf(angle_difference(gaze, (at - eye).angle()), -EYE_TURN * dt, EYE_TURN * dt)
 		return
+	if _linger > 0:                      # il est venu voir d'où venait le bruit
+		_linger -= dt
+		gaze += clampf(angle_difference(gaze, (_heard - eye).angle() + .8 * sin(_sway * 1.7)), -EYE_TURN * 1.4 * dt, EYE_TURN * 1.4 * dt)
+		return
+	var speed := EYE_SPEED * (EYE_HURRY if _orders else 1.0)
 	var way := nodes[_to] - eye
-	if way.length() < EYE_SPEED * dt * 2:
-		var next := _choose()
+	if way.length() < speed * dt * 2:
+		var had := not _orders.is_empty()
+		if had and _orders[0] == _to: _orders.pop_front()
+		if had and _orders.is_empty(): _linger = 3.5; return
+		var next: int = _orders[0] if _orders else _choose()
 		_from = _to; _to = next
 		way = nodes[_to] - eye
-	eye += way.normalized() * EYE_SPEED * dt
+	eye += way.normalized() * speed * dt
 	var want := way.angle() + .95 * sin(_sway * .8)
 	gaze += clampf(angle_difference(gaze, want), -EYE_TURN * dt, EYE_TURN * dt)
 
@@ -489,8 +663,120 @@ func _choose() -> int:
 		return all[0]
 	return all.pick_random()
 
-## 0 à 1 : à quel point l'œil est proche. La musique s'en sert.
-func threat() -> float: return 0.0 if not eye_open() else maxf(doubt, clampf(1.35 - at.distance_to(eye) / 900, 0, 1))
+## Un bruit : l'œil vient voir, les patrouilles proches se tournent.
+func lure(p: Vector2) -> void:
+	if not awake or posted: return
+	_heard = p; _linger = 0
+	var goal := 0
+	for i in nodes.size(): if nodes[i].distance_to(p) < nodes[goal].distance_to(p): goal = i
+	var came := {_to: -1}
+	var todo: Array[int] = [_to]
+	while todo:
+		var n: int = todo.pop_front()
+		for k: int in roads[n]: if not came.has(k): came[k] = n; todo.append(k)
+	_orders.clear()
+	var n := goal
+	while n != -1: _orders.push_front(n); n = came.get(n, -1)
+	for q in patrols: if q.at.distance_to(p) < 800: q.heed = 3; q.heed_at = p
+
+## Une patrouille va et vient. Une fenêtre posée sur elle l'aveugle un moment.
+func _walk(q: Patrol, dt: float) -> void:
+	if not awake: return
+	if q.away > 0:
+		q.away -= dt
+		if q.away <= 0: _send_back(q)
+		return
+	q.freed -= dt
+	var under := wins.any(func(b: Logic.Win) -> bool: return Logic.under(b, q.at.x, q.at.y))
+	if under and q.freed <= 0:
+		if q.stuck <= 0: noise.emit(&"locked")
+		q.stuck += dt
+		if q.stuck < STUCK: return
+		q.freed = 5
+	if not under: q.stuck = 0
+	if q.asleep > 0: q.asleep -= dt; return
+	var turn := WATCH_TURN * dt
+	if q.seen > 0 or q.doubt > .3:
+		if q.seen > 0: q.dir += clampf(angle_difference(q.dir, (at - q.at).angle()), -turn, turn)
+		return
+	if q.heed > 0:
+		q.heed -= dt; q.dir += clampf(angle_difference(q.dir, (q.heed_at - q.at).angle()), -turn, turn)
+		return
+	var way := q.way[q.i] - q.at
+	if q.pause > 0:
+		q.pause -= dt
+		var look := way.angle() + 1.25 * sin((WATCH_PAUSE - q.pause) / WATCH_PAUSE * TAU)
+		q.dir += clampf(angle_difference(q.dir, look), -turn, turn)
+		return
+	if way.length() < WATCH_SPEED * dt * 2:
+		if q.loop: q.i = (q.i + 1) % q.way.size()
+		else:
+			if q.i + q.on < 0 or q.i + q.on >= q.way.size(): q.on = -q.on
+			q.i += q.on
+		q.pause = WATCH_PAUSE
+		return
+	q.at += way.normalized() * WATCH_SPEED * dt
+	q.dir += clampf(angle_difference(q.dir, way.angle() + .35 * sin(time * 1.3)), -turn, turn)
+
+## La suivante arrive au bout du chemin le plus éloigné d'elle.
+func _send_back(q: Patrol) -> void:
+	var best := 0
+	for i in q.way.size(): if q.way[i].distance_to(at) > q.way[best].distance_to(at): best = i
+	q.at = q.way[best]; q.away = 0; q.asleep = .8; q.doubt = 0; q.stuck = 0; q.pause = 0
+	q.i = (best + 1) % q.way.size() if q.loop or best < q.way.size() - 1 else best - 1
+	q.on = 1 if q.i > best else -1
+
+## 0 à 1 : à quel point le danger est proche. La musique s'en sert.
+func threat() -> float:
+	var k := worry()
+	if eye_open(): k = maxf(k, clampf(1.35 - at.distance_to(eye) / 900, 0, 1))
+	elif posted: k = clampf(1.35 - at.distance_to(eye) / 800, 0, .8)
+	for q in patrols: if looking(q): k = maxf(k, clampf(1.2 - at.distance_to(q.at) / 420, 0, .6))
+	return k
+
+# ---------- ce qu'on trouve ----------
+
+func program_at(p: Vector2) -> Program:
+	for q in programs: if not q.dead and p.distance_to(q.at) < q.r: return q
+	return null
+
+## Le joueur arrête un programme : le passage s'ouvre, l'ombre disparaît, et ROGUE l'a entendu.
+func stop(q: Program, quiet := false) -> void:
+	q.dead = true; q.since = 99.0 if quiet else 0.0
+	props.erase(q.win); _retouch(q)
+	if quiet: return
+	noise.emit(&"stop"); stopped.emit(q); repaint.emit(); lure(q.at)
+	if target != Vector2.INF: _plan()
+
+func _fade(dt: float) -> void:
+	for q in programs: if q.dead: q.since += dt
+	if grip:
+		grip_t += dt
+		if grip_t >= HOLD: var q := grip; grip = null; stop(q)
+	for f in fuses:
+		if f.lamp.off <= 0: continue
+		var was := f.lamp.off
+		f.lamp.off -= dt
+		if f.lamp.off <= 0: f.lamp.off = 0; _shine(f.lamp); noise.emit(&"day")
+		elif int(was * (2 if was < 3 else 1)) != int(f.lamp.off * (2 if was < 3 else 1)): noise.emit(&"tick")
+
+func _reach_out() -> void:
+	for t: Trace in traces.duplicate():
+		if at.distance_to(t.at) < 34:
+			traces.erase(t); found[t.id] = true; burst = .4
+			noise.emit(&"secret"); read.emit(t.id)
+	for f in fuses:
+		if f.lamp.off <= 0 and at.distance_to(f.at) < 30:
+			f.lamp.off = FUSE; _shine(f.lamp); noise.emit(&"night")
+			if target != Vector2.INF: _plan()
+	if _port != Vector2.INF and at.distance_to(_port) > 64: _port = Vector2.INF
+	for i in links.size():
+		if _port != Vector2.INF or at.distance_to(links[i]) > 24: continue
+		_port = links[i ^ 1]; at = _port; v = Vector2.ZERO; tail.fill(at); target = Vector2.INF; _path.clear()
+		doubt = 0; wait = .12; burst = .7
+		noise.emit(&"passage"); jumped.emit()
+
+func trace_count() -> int: return _things.traces.size() + _things.patrols.filter(func(k: Dictionary) -> bool: return k.has("carry")).size()
 
 # ---------- ce qu'elle touche ----------
 
@@ -500,6 +786,7 @@ func _touch() -> void:
 	for i in range(1, saves.size()):
 		if i != save and at.distance_to(saves[i]) < 44:
 			save = i; burst = maxf(burst, .25); noise.emit(&"save")
+	_reach_out()
 	var z := here()
 	if not awake and not z.knot: awake = true; told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0); noise.emit(&"spot")
 	if z.piece and not pieces.has(z.piece) and at.distance_to(z.goal) < 40:
@@ -507,8 +794,8 @@ func _touch() -> void:
 		var t: Array = Texts.PIECES[z.piece]
 		told.emit(t[0], Texts.piece_help(pieces.size(), total()), 5.0); spoken.emit(t[0])
 	if exit.grow(6).has_point(at):
-		if pieces.size() == total(): guarded.emit()
-		elif doubt == 0 and not _knocked: _knocked = true; told.emit(Texts.SEALED[0], Texts.SEALED[1], 3.0); noise.emit(&"locked")
+		if pieces.size() == total(): busy = true; guarded.emit()
+		elif worry() == 0 and not _knocked: _knocked = true; told.emit(Texts.SEALED[0], Texts.SEALED[1], 3.0); noise.emit(&"locked")
 	elif not exit.grow(60).has_point(at): _knocked = false
 
 func total() -> int: return zones.filter(func(z: Zone) -> bool: return z.piece != "").size()
@@ -525,13 +812,19 @@ func reachable(i: int) -> bool: return zone_of[i] == 0 or zone_of[i] == zone_at(
 func press(p: Vector2) -> void:
 	if over: return
 	var i := pick(p)
-	if i < 0: call_to(p); return
+	if i < 0:
+		grip = program_at(p); grip_t = 0; _press = p
+		if grip == null: call_to(p)
+		return
 	held = i; dragging = false; _refused = false
 	_press = p; _origin = Vector2(wins[i].x, wins[i].y)
 
 func move(p: Vector2, down: bool) -> void:
 	if held < 0:
 		hover = pick(p)
+		hover_program = program_at(p) if hover < 0 else null
+		if grip and hover_program != grip: grip = null
+		if grip: return
 		if down and steer == Vector2.ZERO and p.distance_to(at) > 40 and (target == Vector2.INF or p.distance_to(target) > 30): call_to(p, true)      # bouton maintenu : elle suit
 		return
 	if _refused: return
@@ -562,6 +855,8 @@ func _glide(i: int, to: Vector2) -> void:
 		else: return
 
 func release() -> void:
+	if grip and grip_t < .3: call_to(_press)      # un simple clic : elle s'en approche
+	grip = null
 	if held >= 0 and dragging:
 		var b := wins[held]
 		var was := Rect2(_origin, Vector2(b.w, b.h))
@@ -608,6 +903,13 @@ func reset() -> void:
 
 ## f est fini. how : &"won", &"hid" ou &"fell".
 func resume(f: Fight, how: StringName) -> void:
+	for q in patrols:
+		q.doubt = 0; q.seen = 0
+		if q in f.joined and how == &"won":
+			q.away = AWAY
+			if q.carry: _lay(q.carry, _free(f.dropped)); q.carry = ""
+		elif q.at.distance_to(f.at) < 700: q.asleep = DAZED
+	caller = null; busy = false
 	for p in f.panes:                    # les fenêtres restent où le combat les a laissées, si la place est bonne
 		var b := wins[p.slot]
 		b.x = p.box.position.x; b.y = p.box.position.y
@@ -620,19 +922,33 @@ func resume(f: Fight, how: StringName) -> void:
 	_to = near[0]; _from = _to
 	if how == &"fell":
 		falls += 1; _arrive(saves[save])
-		_to = near[-1]; eye = nodes[_to]; _from = _to      # il repart de loin
+		_to = near[-1]; eye = POST if posted else nodes[_to]; _from = _to      # il repart de loin
 		return
 	if how == &"hid": hides += 1
+	_orders.clear(); _linger = 0
 	at = f.at; v = f.v; life = 1; hot = false; target = Vector2.INF; _path.clear()
 	tail = f.trail.duplicate()
-	var c := _near(at, 12)
-	if not dark(at) and c.x >= 0: at = (Vector2(c) + Vector2(.5, .5)) * CELL
+	at = _free(at)
+
+func _free(p: Vector2) -> Vector2:
+	var c := _near(p, 30)
+	return p if dark(p) or c.x < 0 else (Vector2(c) + Vector2(.5, .5)) * CELL
 
 func leave() -> void: over = true; burst = 1; noise.emit(&"swallow")
 
-func memo() -> Dictionary: return {pieces = pieces.keys(), save = save, awake = awake}
+func memo() -> Dictionary:
+	return {pieces = pieces.keys(), save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
+		fog = Marshalls.raw_to_base64(visited)}
 
 func recall(d: Dictionary) -> void:
 	for p: String in d.get("pieces", []): if Texts.PIECES.has(p): pieces[p] = true
+	for id: String in d.get("traces", []):
+		if not Texts.TRACES.has(id): continue
+		found[id] = true
+		traces = traces.filter(func(t: Trace) -> bool: return t.id != id)
+		for q in patrols: if q.carry == id: q.carry = ""
+	for q in programs: if q.name in d.get("stopped", []) and not q.dead: stop(q, true)
+	var fog := Marshalls.base64_to_raw(d.get("fog", ""))
+	if fog.size() == visited.size(): visited = fog
 	save = clampi(int(d.get("save", 0)), 0, saves.size() - 1); awake = d.get("awake", false)
 	_arrive(saves[save])
