@@ -77,7 +77,7 @@
  "wins":[
   {"kind":"notes","x":790,"y":630,"w":270,"h":210,"t":0.4},
   {"kind":"image","x":1220,"y":620,"w":270,"h":180,"t":0.45}]},
-{"place":3,"night":true,"move":false,"en":5,"par":{"lb":4},
+{"place":3,"night":true,"move":false,"en":5,"par":{"lb":3},
  "doors":{"l":{"x":0,"y":560,"w":80,"h":130,"closed":true},
   "b":{"x":1000,"y":826,"w":140,"h":74,"to":13}},"entry":"l","lamp":{"x":520,"y":760},"cells":[],
  "water":[[600,-20,740,300,58],[740,300,690,620,58],[690,620,800,920,58]],
@@ -95,7 +95,7 @@
  "wins":[
   {"kind":"notes","x":380,"y":230,"w":270,"h":210,"t":0.4},
   {"kind":"image","x":1220,"y":450,"w":270,"h":180,"t":0.45}]},
-{"place":4,"night":true,"move":false,"en":6,"par":{"rt":5},
+{"place":4,"night":true,"move":false,"en":6,"par":{"rt":4},
  "doors":{"r":{"x":1520,"y":620,"w":80,"h":130,"closed":true},
   "t":{"x":420,"y":36,"w":140,"h":74,"to":8}},"entry":"r","lamp":{"x":560,"y":530},"cells":[],
  "props":[

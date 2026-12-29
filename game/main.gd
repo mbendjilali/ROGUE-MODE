@@ -243,7 +243,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_F11: set_full(not facade.full)
 		KEY_ESCAPE when facade.full: set_full(false)
 		KEY_N when not fight: game.toggle()
-		KEY_SPACE when fight: fight.dodge()
+		KEY_SPACE when fight: fight.rush()
 		KEY_E when fight: fight.unleash()
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal and not _through: onward()
@@ -365,7 +365,7 @@ func render(t: float, ease_k: float) -> void:
 	for i in s.exits.size():
 		var r := s.exits[i].box
 		gate[i] = Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
-		gate_k[i] = open_shown if s.exits[i].found else -1.0
+		gate_k[i] = open_shown if s.exits[i].found else -.5      # cachée : elle grésille parfois
 	for i in s.shut.size():
 		var r := s.shut[i]
 		gate[s.exits.size() + i] = Vector4(r.position.x, r.position.y, r.size.x, r.size.y)

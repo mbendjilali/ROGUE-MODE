@@ -100,9 +100,11 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 ### Le cœur du combat [P]
 Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette une ombre**. Il n'y en a qu'un pour deux menaces. Tourné vers la lampe, il laisse passer les coups ; tourné vers le sbire, il laisse passer la lumière. Tout le combat vient de ce dilemme.
 
-- Clavier (WASD, donc ZQSD en AZERTY, par position physique des touches) : se déplacer. Espace : esquive.
+- Clavier (WASD, donc ZQSD en AZERTY, par position physique des touches) : se déplacer.
 - Souris : viser. Clic gauche : épée. Clic droit maintenu : bouclier.
-- L'épée est un curseur de souris volé.
+- L'épée est un curseur de souris volé. [D] Au repos, sa pointe montre toujours la souris.
+- [D] **Espace : ruée**, à la place de l'esquive. [P] MIA file là où pointe l'épée, traverse les Sentinelles et les blesse ; rien ne la touche pendant ce temps. Elle coupe une annonce tant que la direction n'est pas fixée (jaune).
+- [D] **Espace et clic : super-attaque.** [P] Une frappe tournoyante : tout ce qui entoure MIA est blessé et assommé, les fenêtres volent. La ruée suivante se fait alors attendre 2,4 s (barre violette). Elle ne remplace pas le super-combo de la barre pleine (E).
 - L'arène contient des fenêtres. Elles abritent, et un coup d'épée peut les pousser pour changer les ombres.
 - Dans l'ombre, elle récupère. En lumière, elle s'épuise progressivement, sans mourir aussitôt.
 - Un sbire projette aussi une ombre : on peut s'y cacher.
@@ -165,9 +167,9 @@ Six écrans, en deux rangées de trois. MIA passe de l'un à l'autre par les fai
 - Plusieurs sorties : elle prend la plus proche qu'elle peut atteindre. **C'est l'ombre du joueur qui décide où elle va.**
 - L'eau ne se traverse que sur le pont.
 - Les champignons éclairent la nuit, comme les fenêtres claires.
-- Une faille cachée n'apparaît que si son emplacement est à l'ombre. Le sentier n'y mène pas, et la carte dit seulement « something is hidden here ».
+- Une faille cachée n'apparaît que si son emplacement est à l'ombre. Le sentier n'y mène pas, la carte dit seulement « something is hidden here », mais le bord de l'écran grésille de temps en temps à cet endroit, et le journal le dit.
 - Le chêne creux porte un premier morceau d'adresse, « www. », pour la recherche d'URL de l'acte 4. Ses lignes sans heure sont de MIA.
-- Les failles sont à sens unique : pour revenir, on passe par la carte.
+- Les failles sont à sens unique : pour revenir, on passe par la carte. [D] Revenir sur ses pas par les failles : plus tard.
 - Une médaille par traversée, de 2 à 5 coups.
 - Style : sol en gros pixels tramés, comme sur une vieille console, sous des fenêtres nettes ; lumière vert et or ; lucioles la nuit.
 

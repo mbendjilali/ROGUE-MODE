@@ -23,7 +23,7 @@ uniform vec2 body[7];
 uniform vec2 look;
 uniform vec4 ga;                        // faille d'entrée
 uniform vec4 gate[4];                   // failles de sortie
-uniform float gate_k[4];                // leur ouverture ; négative : invisible
+uniform float gate_k[4];                // leur ouverture ; -1 : aucune ; -.5 : cachée, elle grésille de temps en temps
 uniform vec3 ghost;                     // où ira-t-elle ? x, y, présence
 uniform vec3 scan;                      // faisceau : x, présence, avancement
 
@@ -344,7 +344,13 @@ void fragment() {
 	vec3 fc = ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85));
 	c = mix(c, fc * .8, (f1 - r1) * .55);
 	for (int i = 0; i < 4; i++) {
-		if (gate_k[i] < 0.) { continue; }
+		if (gate_k[i] < 0.) {
+			if (gate_k[i] > -.9) {
+				float f0, r0 = rift(P, gate[i], .06, f0), on = time > 0. ? step(.72, h1(vec2(floor(time * 2.6), 4.))) : .5;
+				c = mix(c, fc * 1.1, max(f0, r0) * on * step(.45, h1(floor(P / vec2(26., 9.)) + floor(time * 12.))) * .8);
+			}
+			continue;
+		}
 		float f2, r2 = rift(P, gate[i], .25 + .72 * gate_k[i], f2);
 		c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, gate_k[i]), (f2 - r2) * (.45 + .45 * gate_k[i]));
 		r1 = max(r1, r2);

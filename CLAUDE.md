@@ -63,3 +63,4 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - La nuit est puissante : la plupart des dispositions au hasard se règlent en deux coups. Il faut des fenêtres claires verrouillées près des failles, et vérifier que le niveau est impossible de jour avec la batterie donnée.
 - Chaque niveau doit contenir une fenêtre `notes` : le journal porte l'indice et les messages.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.
+- Les médailles de la forêt ont été corrigées deux fois : chercher plus court avec `search(…, {maxD: par - 1, width: 70, tries: 110})` pendant 45 s par traversée avant de fixer un `par`.

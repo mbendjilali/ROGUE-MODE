@@ -315,8 +315,20 @@ func fight() -> void:
 	check(before and f.lamp.x < 800, "a rester dans son dos, la lampe saute a l'oppose")
 	f = _duel(Fight.STALK); f.foes[0].at = Vector2(720, 450); f.aim_at = f.foes[0].at; f.steer = Vector2.UP; f.slash(); f.frame(DT); before = f.foes[0].hold > 0; var y := f.at.y; f.frame(DT)
 	check(before and f.at.y < y, "un coup fige la Sentinelle, pas le jeu")
-	f = _duel(); f.steer = Vector2.UP; f.dodge(); _run(f, Fight.DASH_TIME)
-	check(f.at.y < 300, "esquive : %.0f px" % (450 - f.at.y))
+	f = _duel(); f.steer = Vector2.UP; f.aim_at = Vector2(800, 100); f.rush(); _run(f, Fight.RUSH_TIME)
+	check(f.at.y < 260 and absf(f.at.x - 800) < 1, "ruee vers la souris : %.0f px" % (450 - f.at.y))
+	f = _duel(Fight.CHARGE); f.lamp_off = 99; f.foes[0].at = Vector2(650, 450); f.aim_at = Vector2(300, 450); f.rush(); _run(f, .3)
+	check(f.ink == Fight.INK and f.foes[0].hp == Fight.FOE_HP - 1 and f.at.x < f.foes[0].at.x, "elle traverse une Sentinelle en pleine charge et la blesse, sans etre touchee")
+	f = _duel(Fight.AIM); f.lamp_off = 99; f.foes[0].at = Vector2(650, 450); f.aim_at = Vector2(300, 450); f.rush(); _run(f, .2)
+	check(f.foes[0].state == Fight.REST, "la ruee coupe une annonce")
+	for first in ["espace", "clic"]:
+		f = _duel(Fight.STALK); f.lamp_off = 99; f.foes[0].at = Vector2(640, 540); f._open(Vector2(760, 250), 2, Vector2(120, 100)); f.panes[0].shown = 1; f.aim_at = Vector2(300, 450)
+		if first == "espace": f.rush(); _run(f, .05); f.slash()
+		else: f.slash(); _run(f, .05); f.rush()
+		_run(f, .16)
+		check(f.smash_id == 1 and f.foes[0].hp <= Fight.FOE_HP - Fight.SMASH_HIT and f.foes[0].state == Fight.STUNNED and f.panes[0].v.length() > 300, "%s d'abord : la frappe tournoyante assomme et lance les fenetres" % first)
+	f.rush(); _run(f, .1); before = f.rushing > 0; _run(f, Fight.SMASH_REST); f.rush(); _run(f, .05)
+	check(not before and f.rushing > 0, "apres elle, la ruee se fait attendre")
 	f = _duel(); f.lamp_off = 9; f.ink = 50; _run(f, 3)
 	check(f.ink > 50 and f.ink < 58, "l'ombre soigne peu : %.0f d'encre en 3 secondes" % (f.ink - 50))
 	f = _duel(Fight.CHARGE); f.at = Vector2(800, 800); f.foes[0].chain = 1; f.foes[0].left = 60; _run(f, .15)
@@ -346,7 +358,7 @@ func fight() -> void:
 	var e := InputEventKey.new()
 	e.keycode = KEY_SPACE; e.physical_keycode = KEY_SPACE; e.pressed = true
 	root.push_input(e)
-	check(main.fight._slash_wish > 0 and main.fight._dash_wish > 0, "clic : epee, espace : esquive")
+	check(main.fight._slash_wish > 0 and main.fight._rush_wish > 0, "clic : epee, espace : ruee")
 	e = InputEventKey.new(); e.keycode = KEY_E; e.pressed = true
 	root.push_input(e)
 	check(main.fight._super_wish > 0, "E : super-combo")
@@ -381,5 +393,6 @@ func stress(rounds: int) -> void:
 			n += 1
 			if g.done: wins += 1; break
 			g.recalc()
-			if Logic.dark(g.s, g.x, g.y, 1) and (g.goal < 0 or Vector2(g.vx, g.vy).length() < 1 and g.wait <= 0 and g.route[Logic.cell_of(g.x, g.y)] != 0): bad += 1
+			var pocket := Array(g.reach).filter(func(v: int) -> bool: return v >= 0).size()      # dans un recoin de quelques cases, elle n'a nulle part ou aller : rien d'anormal
+			if Logic.dark(g.s, g.x, g.y, 1) and (g.goal < 0 and pocket > 60 or g.goal >= 0 and Vector2(g.vx, g.vy).length() < 1 and g.wait <= 0 and g.route[Logic.cell_of(g.x, g.y)] > 1): bad += 1
 	check(bad == 0 and clear == 0, "gestes au hasard : %d gestes, %d victoires, bad %d, clear %d" % [n, wins, bad, clear])

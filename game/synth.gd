@@ -123,7 +123,10 @@ static func _fight(o: Dictionary) -> void:
 	b = buffer(.42); breath(b, 0, .3, 2600, 110, .40); beep(b, 0, 330, .4, SAW, .08, 38); o.kill = [to_stream(b)]
 	b = buffer(.25); breath(b, 0, .04, 5200, 3000, .3); beep(b, 0, 1174, .2, SQUARE, .035); beep(b, 0, 1760, .24, TRIANGLE, .08); o.parry = [to_stream(b)]
 	b = buffer(.6); breath(b, 0, .05, 6000, 3000, .4); beep(b, 0, 1318, .2, SQUARE, .04); beep(b, .06, 1760, .25, SQUARE, .04); beep(b, .12, 2637, .45, TRIANGLE, .10); o.parry_perfect = [to_stream(b)]
-	b = buffer(.17); breath(b, 0, .16, 600, 2800, .26); o.dash = [to_stream(b)]
+	b = buffer(.26); breath(b, 0, .22, 480, 3600, .36); beep(b, 0, 150, .16, TRIANGLE, .16, 48); o.rush = [to_stream(b)]
+	b = buffer(.95)                      # frappe tournoyante : un coup sourd, une grande lame d'air, un accord qui claque
+	_kick(b, 0, 230, 33, .55, .60); breath(b, 0, .10, 7000, 2200, .50); breath(b, .02, .48, 2600, 130, .60, .8)
+	_chord(b, 0, [220.0, 329.6, 440.0, 659.3], .34, .040); o.smash = [to_stream(_scaled(_echo(b, .134, .25), .75))]
 	b = buffer(.56); beep(b, 0, 196, .18, SQUARE, .035, 294); beep(b, .19, 294, .18, SQUARE, .035, 440); beep(b, .38, 440, .17, SQUARE, .04, 660); o.warn = [to_stream(b)]
 	b = buffer(.46); breath(b, 0, .45, 420, 2400, .38); beep(b, 0, 70, .4, TRIANGLE, .18, 130); o.charge = [to_stream(b)]
 	b = buffer(.36); breath(b, 0, .28, 2000, 90, .60); beep(b, 0, 95, .34, TRIANGLE, .32, 34); o.crash = [to_stream(b)]

@@ -59,7 +59,7 @@ const JOURNAL: Array[Array] = [
 	["04:31 two ways out. she takes", "      the nearest one", "      she can reach.", "04:33 so the shade decides."],
 	["04:52 ink and water: only", "      the bridge.", "04:55 the mushrooms glow", "      at night, like my pages."],
 	["nobody logs in here.", "i made this place before", "they gave me a name.", "under the bark it says", "\"www.\" and then nothing."],
-	["05:06 still water.", "05:08 one mushroom grows", "      against the edge, alone.", "05:11 some rifts only show", "      in the shade."],
+	["05:06 still water.", "05:08 the west edge flickers", "      by the lone mushroom.", "05:11 some rifts only show", "      in the shade."],
 	["05:33 the oldest tree.", "05:36 she slept here, before", "      we found her.", "05:40 after it, there is no", "      more wallpaper."]]
 
 const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected.",
@@ -88,6 +88,7 @@ static var terminal := [["$ who", 0], [low.rpad(8) + "tty1   03:12", 1], ["$ kil
 const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. She comes back from the first rift."]
 const FOUND: Array[String] = ["it found her.", "The antivirus found her. She comes back from the first rift."]
 const EMPTY: Array[String] = ["battery empty: Reset.", "Battery empty. Press Reset to try again."]
+const REVEALED: Array[String] = ["there. a rift, in the shade.", "A hidden rift opens where the shade fell. At night she can walk there."]
 const LOCKED := "This window is locked."
 const NIGHT := "The lamp is asleep. Light windows glow, dark windows block their light."
 const DAY := "The lamp is awake."
@@ -127,4 +128,4 @@ static func fight_detail(restarts: int, parries: int) -> String:
 	return "%d restart%s, %d perfect block%s" % [restarts, "" if restarts == 1 else "s", parries, "" if parries == 1 else "s"]
 ## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
 static func fight_help(keys: String) -> Array[String]:
-	return ["07:02 she found a sword.", "      %s, SPACE to dodge" % keys, "      left click: sword", "      hold right: shield", "      orange bar full: E"]
+	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]

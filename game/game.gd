@@ -6,7 +6,6 @@ signal redraw                            # le contenu des fenêtres a changé
 signal spoken(text: String)              # phrase pour les lecteurs d'écran
 signal score_changed                     # batterie ou médailles
 signal shake                             # batterie vide
-signal found                             # une ombre a révélé une faille cachée
 signal passed(door: Logic.Door)          # elle est passée dans le lieu voisin
 signal onward                            # bouton du dialogue de fin
 
@@ -164,7 +163,7 @@ func frame(dt: float) -> void:
 # ---------- chemins ----------
 
 func recalc() -> void:
-	if Logic.seek(s): burst = maxf(burst, .6); noise.emit(&"secret"); found.emit()
+	if Logic.seek(s): burst = maxf(burst, .6); noise.emit(&"secret"); _note(Texts.REVEALED)
 	grid = Logic.shade_grid(s)
 	var c := _near(true)
 	can_exit = false; door = null

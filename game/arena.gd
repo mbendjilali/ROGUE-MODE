@@ -18,6 +18,9 @@ var _cut_angle := 0.0
 var _cut_side := 1.0
 var _cut_heavy := false
 var _stars: Array[Dictionary] = []       # impacts
+var _turn := 9.0                         # depuis la dernière frappe tournoyante
+var _turn_id := 0
+var _streak := 0.0                       # traînée de la ruée, qui s'efface
 var beat := 0.0                          # position dans le battement, donnée par la musique
 
 func on_spark(at: Vector2, dir: Vector2, kind: int, count: int) -> void:
@@ -41,6 +44,9 @@ func advance(dt: float) -> void:
 	if fight.swing_id != _cut_id:
 		_cut_id = fight.swing_id
 		if fight.swing > 0: _cut = 0; _cut_angle = fight.aim.angle(); _cut_side = fight.swing_side; _cut_heavy = fight.combo == 2
+	_turn += dt
+	if fight.smash_id != _turn_id: _turn_id = fight.smash_id; _turn = 0
+	_streak = 1.0 if fight.rushing > 0 else maxf(0, _streak - dt * 6)
 	_danger = lerpf(_danger, 1.0 if fight.dead > 0 else fight.light, 1 - exp(-dt * 12))
 	queue_redraw()
 
@@ -120,10 +126,13 @@ func _draw() -> void:
 	if fight.dead > 0 or fight.won: return
 	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _name(f)
 	if fight.rampage > 0: _selection()
-	else: _sword()
+	else:
+		if _streak > 0: _rush()
+		_sword()
 	var y := 36.0
 	if fight.ink < Fight.INK - 1: _battery(); y += 14
 	if fight.shield < Fight.SHIELD_HP: y = _bar(y, fight.shield / Fight.SHIELD_HP, Color("#8d877c") if fight.broken > 0 else Color("#f6f1ea"))
+	if fight.spent and fight.rush_rest > 0: y = _bar(y, 1 - fight.rush_rest / Fight.SMASH_REST, Color("#b27bf0"))
 	if fight.fury > 0:
 		var full := fight.fury >= Fight.FURY
 		_bar(y, fight.fury / Fight.FURY, Color("#fff3c4") if full and int(_t * 8) % 2 == 0 else Color("#ec6a33"))
@@ -188,37 +197,72 @@ func _arrow(at: Vector2, a: float, alpha: float) -> void:
 
 ## Un curseur de souris volé. Son coup est un grand croissant blanc qui balaie, s'affine et disparaît en un instant,
 ## dans un sens puis dans l'autre ; le troisième est double.
+## Au repos, la pointe montre toujours la souris : c'est là qu'ira le coup, et la ruée.
 const CUT := .20                         # durée du dessin ; le coup lui-même porte pendant Fight.SWING
+const TURN := .30
 
 func _sword() -> void:
-	if _cut >= CUT:
-		_pointer(fight.aim.angle() + (2.2 if fight.guarding else .95), 62 if fight.guarding else 66, 1)
+	var aim := fight.aim.angle()
+	if _turn < TURN:
+		_whirl()
+		return
+	if fight.rushing > 0:
+		_pointer(fight.rush_dir.angle(), 92, 1)
+		return
+	if fight.guarding:                   # sur le côté du bouclier
+		_arrow(fight.at + fight.aim * 50 + fight.aim.orthogonal() * 66, aim, 1)
 		return
 	var size := Fight.REACH * (1.42 if _cut_heavy else 1.2)
+	if _cut >= CUT:                      # elle revient du coup vers la souris
+		var k := ease(clampf((_cut - CUT) / .10, 0, 1), .4)
+		_pointer(lerp_angle(_cut_angle + 1.25 * _cut_side, aim, k), lerpf(size * .80, 68, k), 1)
+		return
 	if _cut_heavy: _crescent(size * .72, .42, _cut - .03, .55)
 	_crescent(size, .40 if _cut_heavy else .34, _cut, 1)
 	var lead := lerpf(-1.25, 1.25, ease(clampf(_cut / .07, 0, 1), .5)) * _cut_side
 	_pointer(_cut_angle + lead, size * .80, 1)
 
+## La ruée laisse une traînée claire, et deux traits de vitesse.
+func _rush() -> void:
+	var end := fight.at - fight.rush_dir * 20 if fight.rushing > 0 else fight.rush_from + fight.rush_dir * Fight.RUSH_SPEED * Fight.RUSH_TIME * .9
+	var side := fight.rush_dir.orthogonal()
+	if fight.rush_from.distance_to(end) < 12: return
+	draw_colored_polygon([fight.rush_from, end + side * 17 * _streak, end - side * 17 * _streak], Color(1, .97, .92, .34 * _streak))
+	for s: float in [-1, 1]:
+		var from := fight.rush_from.lerp(end, .30) + side * 27 * s
+		draw_line(from, from.lerp(end + side * 27 * s, .85), Color(1, .97, .92, .60 * _streak), 3)
+
+## La frappe tournoyante : un anneau blanc et violet fait le tour de MIA, l'épée devant.
+func _whirl() -> void:
+	var a := fight.rush_dir.angle()
+	var size := Fight.SMASH_REACH * 1.08
+	_crescent(size * .66, .34, _turn - .04, .5, a + 1.2, PI - .1, 1, TURN - .04)
+	_crescent(size, .30, _turn, 1, a, PI - .1, 1, TURN)
+	_pointer(a + lerpf(-PI, PI, ease(clampf(_turn / .13, 0, 1), .6)), size * .84, 1)
+
 ## Un croissant : bord extérieur en arc, épais au milieu, pointu aux deux bouts. L'arrière rattrape l'avant.
-func _crescent(r: float, thick: float, t: float, alpha: float) -> void:
+## half : demi-ouverture ; au-delà d'un coup simple, il fait le tour et prend la couleur des failles.
+func _crescent(r: float, thick: float, t: float, alpha: float, angle := _cut_angle, half := 1.3, way := _cut_side, life := CUT) -> void:
 	if t <= 0: return
-	var head := ease(clampf(t / .07, 0, 1), .5)
-	var tail := ease(clampf((t - .05) / (CUT - .05), 0, 1), 1.6)
+	var quick := .07 if half < 2 else .13
+	var head := ease(clampf(t / quick, 0, 1), .5)
+	var tail := ease(clampf((t - quick * .7) / (life - quick * .7), 0, 1), 1.6)
 	if head - tail < .02: return
-	var fat := thick * (1 - .75 * clampf((t - .07) / (CUT - .07), 0, 1))
+	var fat := thick * (1 - .75 * clampf((t - quick) / (life - quick), 0, 1))
+	var steps := 18 if half < 2 else 44
 	for layer in 2:                      # une lueur chaude, puis le blanc
 		var grow := 9.0 if layer == 0 else 0.0
 		var line: PackedVector2Array = []
 		for side in 2:
-			for i in 19:
-				var k := lerpf(tail, head, (i if side == 0 else 18 - i) / 18.0)
-				var a := lerpf(-1.3, 1.3, k)
+			for i in steps + 1:
+				var k := lerpf(tail, head, float(i if side == 0 else steps - i) / steps)
+				var a := lerpf(-half, half, k)
 				var body := pow(maxf(0, sin(PI * inverse_lerp(tail, head, k))), .75)
-				var reach := r * (1 + .06 * cos(a * 1.2)) + grow * body if side == 0 else r * (1 + .06 * cos(a * 1.2)) - (r * fat + grow) * body - .4
-				line.append(fight.at + Vector2.from_angle(_cut_angle + a * _cut_side) * reach)
+				var arc := r * (1 + .06 * cos(a * 1.2)) if half < 2 else r
+				var reach := arc + grow * body if side == 0 else arc - (r * fat + grow) * body - .4
+				line.append(fight.at + Vector2.from_angle(angle + a * way) * reach)
 		if Geometry2D.triangulate_polygon(line).is_empty(): continue
-		draw_colored_polygon(line, Color(1, .62, .34, .30 * alpha) if layer == 0 else Color(1, .985, .95, .96 * alpha))
+		draw_colored_polygon(line, Color(Color(1, .62, .34) if half < 2 else Color(.70, .36, 1), .30 * alpha if half < 2 else .45 * alpha) if layer == 0 else Color(1, .985, .95, .96 * alpha))
 
 ## Là où l'épée touche : une étoile blanche étirée dans le sens du coup.
 func _star(b: Dictionary) -> void:
