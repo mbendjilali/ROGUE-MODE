@@ -21,6 +21,8 @@ var quality := 1.0
 var look := Vector2.ZERO
 var ghost := Vector3.ZERO
 var open_shown := 0.0
+var night_shown := 0.0
+var _peek := 0.0
 var cells_shown := PackedFloat32Array([1, 1, 1, 1])
 var _slow := 0
 var _last_pointer := Vector2.ZERO
@@ -82,13 +84,14 @@ func _show_fight(on: bool) -> void:
 	scene.set_shader_parameter("reach", _all_reach if on else _reach_image)
 	if not on: arena.clear(scene); post.set_shader_parameter("evil", 0.0); sound.leave_fight()
 	else: sound.enter_fight()
+	for m: ShaderMaterial in [scene, post]: _send(m, {night = 0.0, peek = 0.0})
 	facade.set_fighting(on)
 	facade.show_score(game)
 
 func start(i: int) -> void:
 	if fight: fight = null; arena.fight = null; _show_fight(false)
 	power = 1.0 if calm else 0.0
-	open_shown = 0; ghost.z = 0; cells_shown.fill(1)
+	open_shown = 0; ghost.z = 0; night_shown = 0; _peek = 0; cells_shown.fill(1)
 	game.start(i)
 
 func _layout() -> void:
@@ -125,6 +128,7 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 			_last_pointer = p
 	var c := CURSOR_ARROW
 	if game.refused(): c = CURSOR_FORBIDDEN
+	elif game.hover == Game.LAMP and not game.s.can_move_lamp: c = CURSOR_POINTING_HAND
 	elif game.held >= 0 or game.hover >= 0: c = CURSOR_MOVE
 	elif game.on_next_button(p.x, p.y): c = CURSOR_POINTING_HAND
 	facade.screen.mouse_default_cursor_shape = c
@@ -137,6 +141,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_F11:
 			var full := get_window().mode == Window.MODE_FULLSCREEN
 			get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
+		KEY_N when not fight: game.toggle()
 		KEY_SPACE when fight: fight.dodge()
 		KEY_E when fight: fight.unleash()
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
@@ -190,15 +195,18 @@ func render(t: float, ease_k: float) -> void:
 	var fast := minf(1, ease_k * 2.5)
 	var box := PackedVector4Array(); box.resize(8)
 	var info := PackedVector4Array(); info.resize(8)
+	var gives := PackedFloat32Array(); gives.resize(8)
 	for i in s.wins.size():
 		var b := s.wins[i]
 		b.glow = lerpf(b.glow, 1.0 if (game.held if game.held >= 0 else game.hover) == i else 0.0, fast)
 		box[i] = Vector4(b.x, b.y, b.w, b.h)
 		info[i] = Vector4(b.t, i, b.glow, 2 if b.kind == "anti" else 0)
+		gives[i] = 1.0 if b.light else 0.0
 	var n := s.wins.size()
 	if game.modal:
 		box[n] = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y)
 		info[n] = Vector4(.3, 5, 0, 0)
+		gives[n] = -1.0
 		n += 1
 	var cel := PackedVector4Array(); cel.resize(4)
 	for i in s.cells.size():
@@ -229,16 +237,22 @@ func render(t: float, ease_k: float) -> void:
 		for i in px.size(): if _reach_seen[i] >= 0: px[i] = 255
 		_reach_image.update(Image.create_from_data(Logic.NX, Logic.NY, false, Image.FORMAT_R8, px))
 
+	night_shown = lerpf(night_shown, 1.0 if s.night else 0.0, fast)
+	if absf(night_shown - float(s.night)) < .004: night_shown = float(s.night)
+	_peek = lerpf(_peek, 1.0 if s.can_night and game.hover == Game.LAMP and game.held < 0 and not game.done else 0.0, fast)
+	if _peek < .01: _peek = 0.0
+	facade.set_night(night_shown)
+
 	var still := 0.0 if calm else t
 	var ga := Vector4(s.start.position.x, s.start.position.y, s.start.size.x, s.start.size.y)
 	var gb := Vector4(s.exit.position.x, s.exit.position.y, s.exit.size.x, s.exit.size.y)
 	for m: ShaderMaterial in [scene, post]:
-		_send(m, {res = Vector2(view.size), lamp = lamp, time = still, burst = game.burst, ga = ga, gb = gb})
-	_send(scene, {danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, openk = open_shown, alive = game.born,
+		_send(m, {res = Vector2(view.size), lamp = lamp, time = still, burst = game.burst, ga = ga, gb = gb, night = night_shown})
+	_send(scene, {gives = gives, peek = _peek, danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, openk = open_shown, alive = game.born,
 		nb = n, box = box, info = info, nc = s.cells.size(), cel = cel, body = body, look = look, ghost = ghost,
 		scan = Vector3(game.scan_x, 1 if game.scan_on else 0, game.scan_p)})
-	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = _flicker(t),
-		held = 1.0 if s.can_move_lamp and (game.held == Game.LAMP or game.hover == Game.LAMP) else 0.0})
+	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = _flicker(t) * (1 - night_shown),
+		held = 1.0 if (s.can_move_lamp or s.can_night) and (game.held == Game.LAMP or game.hover == Game.LAMP) else 0.0})
 
 func _flicker(t: float) -> float: return 1.0 if calm else 1 + .025 * sin(t * 9) + .02 * sin(t * 23)
 

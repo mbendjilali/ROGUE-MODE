@@ -25,6 +25,7 @@ var _battery: Control
 var _cells := 0
 var _full := 0
 var _blink := false
+var _night := 0.0
 
 ## Fond dessiné par part.gdshader derrière un élément du bandeau.
 static func part(on: Control, kind: int, radius := 4.0) -> ColorRect:
@@ -156,12 +157,18 @@ func show_score(game: Game) -> void:
 
 ## En combat, les touches ne prennent plus le clavier : espace et les flèches servent à MIA.
 func set_fighting(on: bool) -> void:
-	fighting = on
+	fighting = on; _night = 0.0
 	fight_key.latched = on
 	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else Vector3(1, .604, .333))
 	get_viewport().gui_release_focus()
 	for c: Control in keys + [fight_key, reset_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
 	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW
+
+## k : 0 le jour, 1 la nuit. La lueur de l'écran sur le plastique suit.
+func set_night(k: float) -> void:
+	if k == _night: return
+	_night = k
+	_case.material.set_shader_parameter("spill", Vector3(1, .604, .333).lerp(Vector3(.30, .46, .95), k))
 
 ## blink : la prochaine barre dépensée clignote.
 func show_battery(cells: int, full: int, blink: bool) -> void:

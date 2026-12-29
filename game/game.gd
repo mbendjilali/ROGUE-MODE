@@ -10,6 +10,7 @@ signal shake                             # batterie vide
 const LAMP := 99                         # numéro de la lampe parmi les objets, les fenêtres étant 0, 1, 2…
 const SCAN_CALM := 8.2                   # l'antivirus calcule, puis son faisceau traverse l'écran
 const SCAN_PASS := 2.5
+const NIGHT_PACE := 1.4                  # la nuit, elle est chez elle : elle va plus vite
 const DLG := Rect2(620, 330, 356, 174)   # dialogue de fin
 const TAIL := 7
 
@@ -181,7 +182,7 @@ func _step(dt: float) -> void:
 			tx = Logic.cell_x(back); ty = Logic.cell_y(back); speed = 120
 		elif goal >= 0 and route[c] > 0 and not dragging:
 			var k := _look_ahead(c)
-			tx = Logic.cell_x(k); ty = Logic.cell_y(k); speed = 270 if can_exit else 210
+			tx = Logic.cell_x(k); ty = Logic.cell_y(k); speed = (270 if can_exit else 210) * (NIGHT_PACE if s.night else 1.0)
 	var dx := tx - x
 	var dy := ty - y
 	var d := _len(dx, dy)
@@ -283,7 +284,7 @@ func _scan(dt: float) -> void:
 
 ## Objet mobile sous le pointeur, ou -1.
 func pick(px: float, py: float) -> int:
-	if s.can_move_lamp and _len(px - s.lamp_x, py - s.lamp_y) < 54: return LAMP
+	if (s.can_move_lamp or s.can_night) and _len(px - s.lamp_x, py - s.lamp_y) < 54: return LAMP
 	for i in range(s.wins.size() - 1, -1, -1):
 		if not s.wins[i].fixed and Logic.under(s.wins[i], px, py): return i
 	return -1
@@ -327,9 +328,11 @@ func move(px: float, py: float) -> void:
 	var dy := py - _press_y
 	if not dragging:
 		if _len(dx, dy) < 8: return
+		if held == LAMP and not s.can_move_lamp:
+			_refused = true; noise.emit(&"locked")
+			return
 		if energy <= 0:
-			_refused = true
-			noise.emit(&"empty"); shake.emit(); _note(Texts.EMPTY)
+			_refused = true; _empty()
 			return
 		energy -= 1; moves += 1; dragging = true
 		noise.emit(&"lamp" if held == LAMP else &"window")
@@ -347,7 +350,25 @@ func move(px: float, py: float) -> void:
 		elif Logic.legal(s, b, b.x, ny): b.y = ny
 	dirty = true
 
+func _empty() -> void: noise.emit(&"empty"); shake.emit(); _note(Texts.EMPTY)
+
+## Éteint ou rallume la lampe : un coup, toujours payé, car MIA profite aussitôt de l'obscurité.
+func toggle() -> void:
+	if done or held >= 0 or not s.can_night: return
+	if energy <= 0: _empty(); return
+	energy -= 1; moves += 1
+	s.night = not s.night
+	noise.emit(&"night" if s.night else &"day")
+	spoken.emit(Texts.NIGHT if s.night else Texts.DAY)
+	if message: message = ""; redraw.emit()
+	dirty = true
+	score_changed.emit()
+
 func release() -> void:
+	if held == LAMP and not dragging and not _refused:       # un simple clic sur la lampe
+		held = -1
+		toggle()
+		return
 	if held >= 0 and dragging:
 		if _len(held_x() - _from_x, held_y() - _from_y) < 10:      # rendu à sa place : rien n'a bougé, donc rien n'est payé
 			_put(_from_x, _from_y)

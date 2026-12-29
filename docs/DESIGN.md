@@ -65,11 +65,18 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 - Médaille au nombre minimal de coups trouvé par le solveur, record gardé.
 - Cellule solaire : la sortie n'est ouverte que si la cellule est éclairée.
 - Antivirus : un faisceau traverse l'écran toutes les 10,7 s. Seules les fenêtres et les failles protègent.
+- **Nuit**, à partir du niveau 5 ([D] un coup du joueur, [P] le reste). Un clic sur la lampe, ou la touche N, l'éteint ou la rallume, pour une barre.
+  - Tout devient sombre, donc sûr, sauf autour des fenêtres claires : elles éclairent à 150 px à la ronde.
+  - Une fenêtre sombre (photo, terminal) arrête cette lumière. Une fenêtre claire abrite donc le jour et brûle la nuit.
+  - Les fenêtres claires alimentent aussi les cellules solaires.
+  - L'interrupteur n'est jamais remboursé : MIA profite aussitôt de l'obscurité.
+  - Pointeur sur la lampe : un pointillé montre ce que l'autre moment éclairera, sans rien payer.
+  - Elle va plus vite la nuit : elle y est chez elle.
+  - La lampe dort, elle n'est jamais tout à fait éteinte : un croissant de lune y reste allumé, et le journal le dit. L'éteindre pour de bon reste le geste de la fin.
 
 ### Mécaniques à ajouter
 | Élément | Effet | Statut |
 |---|---|---|
-| **Nuit** | Interrupteur, coûte un coup. La lampe s'éteint, les fenêtres claires éclairent et les sombres font de l'ombre | [D] coup du joueur, [P] règle exacte |
 | Dossiers reliés | Elle entre par l'un, sort par l'autre | [P] |
 | Vidéo | Éclaire par intermittence | [P] |
 | Fenêtres publicitaires | S'ouvrent seules | [P] |
@@ -150,7 +157,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 |---|---|---|
 | Acte 1, tranquillité | Ambre doux `#ffcf94` | Même mélodie sur des accords de do majeur, 88 BPM, peu de percussions |
 | Acte 2, mélancolie | Rose fané vers mauve `#e0a0b8` | Le thème actuel, en la mineur, 96 BPM |
-| Nuit | Bleu profond, fenêtres `#cfe0ff` | Mélodie une octave plus bas, moins de percussions, plus d'écho, fondu sans coupure |
+| Nuit | En place : bleu profond, fenêtres blanc-bleu, couleurs du fond éteintes | En place : même thème et même tempo, mélodie une octave plus bas à la flûte, clochettes, nappe, presque pas de percussions, beaucoup d'écho, fondu sans coupure |
 | Acte 3, danger | Orange brûlé vers rouge `#ff6a45` | Basse plus serrée, mode phrygien, 112 BPM |
 | Combat | [D] Rouge sang ; les attaques sont turquoise puis jaunes | En place : le thème en mode phrygien (si bémol), une octave plus bas, haché, 112 BPM, avec un bourdon qui monte de vague en vague |
 | Antivirus | Blanc pur | Toutes les couches, 144 BPM, thème en morceaux |

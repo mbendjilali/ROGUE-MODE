@@ -15,16 +15,25 @@ const HINT: Array[String] = [
 	"Light melts her. Drag \"journal.txt\" so that its shadow links the two rifts.",
 	"The lamp moves too. She crawls to the exit on her own and freezes whenever you touch something. Every move uses one bar.",
 	"Keep the solar cell lit: it opens the exit rift. Nothing can reach her under a window.",
-	"An antivirus sweeps the screen at regular intervals. It does not look under windows."]
+	"An antivirus sweeps the screen at regular intervals. It does not look under windows.",
+	"Click the lamp, or press N, for night. Light windows glow and burn her; dark windows block their light.",
+	"A light window shelters her by day and burns her by night. Switch at the right moment.",
+	"The solar cell takes any light: the lamp, or a light window at night.",
+	"At night, only a dark window hides her from the antivirus."]
 
 ## Le journal enseigne et raconte : 30 caractères par ligne au plus dans les petites fenêtres.
 const JOURNAL: Array[Array] = [
 	["03:12 light melts her.", "03:14 drag this window:", "      my shadow will hide her.", "03:15 open a path for her to", "      the rift on the right.", "03:22 do not turn it off."],
 	["04:02 the lamp moves too.", "04:05 she crawls on her own.", "04:06 when i touch anything,", "      she freezes.", "04:11 one move = one bar."],
 	["05:30 she was in the picture", "      before me.", "05:41 keep the cell in the", "      light: it opens the rift.", "05:58 nothing can reach her", "      under a window."],
-	["06:12 it asked to delete her.", "      i clicked no.", "06:13 it started a scan.", "06:14 it does not look", "      under the windows.", "06:15 she learned my name."]]
+	["06:12 it asked to delete her.", "      i clicked no.", "06:13 it started a scan.", "06:14 it does not look", "      under the windows.", "06:15 she learned my name."],
+	["23:40 i clicked the lamp:", "      night fell.", "23:41 at night my pages glow.", "      their light burns her.", "23:52 the picture hides her."],
+	["01:15 by day i shelter her.", "      by night i burn her.", "01:20 some shadows are best", "      prepared in the dark.", "01:31 the lamp is only asleep."],
+	["02:08 the cell takes any", "      light, even mine.", "02:20 she stopped to look", "      at the picture again."],
+	["03:40 at night, only the dark", "      hides her from it.", "03:45 who wrote 03:46?", "03:46 thank you."]]
 
-const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected."]
+const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected.",
+	"She likes the dark.", "She knows when to wait.", "Any light will do.", "It only saw the windows."]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -32,6 +41,7 @@ const T_NOTES := "journal.txt"
 const T_ANTI := "Antivirus 97"
 const T_IMAGE := "hallway.bmp"
 const T_TERM := "Terminal"
+const T_CLOCK := "Clock"
 const T_END := "Process ended"
 static var alert_title := NAME + " is not responding"
 const ALERT_PID := "pid 1997, unknown owner"
@@ -48,6 +58,8 @@ const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. S
 const FOUND: Array[String] = ["it found her.", "The antivirus found her. She comes back from the first rift."]
 const EMPTY: Array[String] = ["battery empty: Reset.", "Battery empty. Press Reset to try again."]
 const LOCKED := "This window is locked."
+const NIGHT := "The lamp is asleep. Light windows glow, dark windows block their light."
+const DAY := "The lamp is awake."
 
 # Dialogue de fin
 const NEXT := "Next level"

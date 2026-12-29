@@ -91,6 +91,14 @@ static func all() -> Dictionary:
 	b = buffer(.41); beep(b, 0, 120, .4, SAW, .05, 50); o.melt = [to_stream(b)]
 	b = buffer(.19); beep(b, 0, 420, .18, SQUARE, .03, 840); o.open = [to_stream(b)]
 	b = buffer(.19); beep(b, 0, 240, .18, SQUARE, .03, 90); o.close = [to_stream(b)]
+	b = buffer(1.0)                      # l'interrupteur, puis la nuit tombe ; le jour, elle remonte
+	breath(b, 0, .025, 5200, 2600, .30); beep(b, 0, 1318, .03, SQUARE, .03); beep(b, .03, 440, .55, TRIANGLE, .15, 82)
+	for i in 3: beep(b, .10 + i * .09, [659.3, 523.3, 440.0][i], .55, TRIANGLE, .045)
+	o.night = [to_stream(_echo(b, .156, .35))]
+	b = buffer(.7)
+	breath(b, 0, .025, 5200, 3400, .30); beep(b, 0, 1760, .03, SQUARE, .03); beep(b, .02, 110, .30, TRIANGLE, .15, 330)
+	for i in 3: beep(b, .05 + i * .05, [440.0, 554.4, 659.3][i], .28, SQUARE, .022)
+	o.day = [to_stream(b)]
 	o.step = []
 	for n: float in [110, 130.8, 146.8, 164.8, 196, 220]:
 		b = buffer(.07); beep(b, 0, n, .06, TRIANGLE, .13, n * .72); breath(b, 0, .035, 1500 + randf() * 1200, 600, .06, 2); o.step.append(to_stream(b))

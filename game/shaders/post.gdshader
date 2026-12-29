@@ -15,6 +15,7 @@ uniform float power;                    // allumage, de 0 à 1
 uniform vec4 ga;
 uniform vec4 gb;
 uniform float evil;                     // 1 en combat : la lampe est un œil rouge
+uniform float night;                    // 1 : lampe éteinte, il ne reste qu'une veilleuse en croissant de lune
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -39,7 +40,8 @@ void fragment() {
 	// la lampe : une boule de verre
 	vec2 q = P - lamp;
 	float R = 33., d = length(q);
-	vec3 warm = mix(vec3(1., .70, .42), vec3(1., .13, .08), evil);
+	vec3 warm = mix(mix(vec3(1., .70, .42), vec3(1., .13, .08), evil), vec3(.42, .62, 1.), night);
+	c += warm * .13 * exp(-max(d - R, 0.) / 20.) * night;
 	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick;
 	if (d < R + 1.) {
 		float u = clamp(d / R, 0., 1.), lens = 1. - sqrt(max(1. - u * u * .99, 0.));
@@ -56,6 +58,10 @@ void fragment() {
 		g = g * .7 + mix(vec3(1., .80, .54), vec3(1., .20, .09), evil) * (core * 1.3 + .18) * flick;
 		float hi = pow(abs(dot(normalize(q + 1e-3), vec2(-.6, -.8))), 3.);
 		g += mix(warm, vec3(1.), .6) * exp(-pow((R - d - 1.2) / 1.5, 2.)) * (.35 + 1.1 * hi);
+		if (night > 0.) {
+			float slim = smoothstep(.62, .56, length(z)) * smoothstep(.50, .58, length(z - vec2(.27, -.13)));
+			g = g * mix(1., .55, night) + vec3(.72, .86, 1.) * night * slim * (.85 + .10 * sin(time * 1.3)) + vec3(.10, .16, .36) * night;
+		}
 		if (evil > 0.) {
 			vec2 e = z - gaze * .34;
 			float lid = dot(gaze, gaze);
@@ -68,12 +74,12 @@ void fragment() {
 
 	// halo et couleurs
 	vec3 b = S(P, 3.) * .3 + S(P, 4.) * .35 + S(P, 5.) * .35;
-	c += b * b * .30 + max(b - .45, 0.) * mix(vec3(.62, .22, .08), vec3(.62, .06, .05), evil) * .5;
+	c += b * b * .30 + max(b - .45, 0.) * mix(mix(vec3(.62, .22, .08), vec3(.62, .06, .05), evil), vec3(.14, .24, .52), night) * .5;
 	c = mix(c, 1. - .3 * exp(-(c - .7) / .3), step(.7, c));
 	float l = dot(c, vec3(.3, .59, .11));
 	c = mix(vec3(l), c, .84);
 	c = mix(c, c * c * (3. - 2. * c), .30);
-	c = vec3(.030, .020, .036) + c * (vec3(1., .955, .875) - vec3(.030, .020, .036));
+	c = vec3(.030, .020, .036) + c * (mix(vec3(1., .955, .875), vec3(.93, .97, .98), night) - vec3(.030, .020, .036));
 
 	// tube : lignes de balayage, triades, bande qui défile
 	l = clamp(dot(c, vec3(.3, .59, .11)), 0., 1.);

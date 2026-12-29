@@ -3,6 +3,7 @@ extends Node
 ## près de la sortie, la mélodie.
 
 const STEMS := ["bass", "arp", "lead", "hat"]
+const NIGHT_STEMS := ["bass", "arp", "lead", "hat"]               # écrites par tools/night_music.gd, calées sur celles du jour
 const FIGHT_STEMS := ["bass", "arp", "lead", "hat", "dread"]      # écrites par tools/fight_music.gd
 const PULSE := 8 * 5906.0 / 44100        # le cœur : deux coups toutes les deux noires, comme la grosse caisse
 const LEAD_AFTER := 10.0                 # la mélodie attend quatre mesures
@@ -11,6 +12,7 @@ var volume := .7: set = set_volume
 var _music := AudioStreamPlayer.new()
 var _mix := AudioStreamSynchronized.new()
 var _gain := [1.0, 1.0, .0001, 1.0]
+var _moon := 0.0                         # 0 : jour, 1 : nuit
 var _war := AudioStreamPlayer.new()      # la musique de combat, à part : les deux se fondent l'une dans l'autre
 var _war_mix := AudioStreamSynchronized.new()
 var _war_gain := [.0001, .0001, .0001, .0001, .0001]
@@ -32,12 +34,17 @@ func _ready() -> void:
 	for n in ["Music", "Effects"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
+	var limit := AudioEffectHardLimiter.new()                      # quand tout sonne à la fois, rien ne sature
+	limit.ceiling_db = -.5
+	AudioServer.add_bus_effect(0, limit)
 	_filter.cutoff_hz = _cut
 	_filter.resonance = 1.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), _filter)
 	set_volume(volume)
-	_mix.stream_count = 4
-	for i in 4: _mix.set_sync_stream(i, load("res://music/%s.wav" % STEMS[i]))
+	_mix.stream_count = 8                # jour puis nuit : tout avance ensemble, le fondu ne se remarque pas
+	for i in 4:
+		_mix.set_sync_stream(i, load("res://music/%s.wav" % STEMS[i]))
+		_mix.set_sync_stream(i + 4, load("res://music/night/%s.wav" % NIGHT_STEMS[i]))
 	_music.stream = _mix
 	_music.bus = &"Music"
 	add_child(_music)
@@ -130,6 +137,7 @@ func follow(game: Game, dt: float) -> void:
 		_cut = maxf(110, _cut * pow(110.0 / 3500, dt / .35))
 		_filter.cutoff_hz = _cut
 		return
+	_moon = move_toward(_moon, 1.0 if game.s.night else 0.0, dt / .6)
 	var held := game.dragging
 	var out := game.s.exit.get_center()
 	var from := game.s.start.get_center()
@@ -146,4 +154,5 @@ static func _to(v: float, target: float, dt: float, tau: float) -> float: return
 
 func _layer(i: int, target: float, dt: float, tau: float) -> void:
 	_gain[i] = _to(_gain[i], target, dt, tau)
-	_mix.set_sync_stream_volume(i, linear_to_db(_gain[i]))
+	_mix.set_sync_stream_volume(i, linear_to_db(maxf(.0001, _gain[i] * cos(_moon * PI / 2))))
+	_mix.set_sync_stream_volume(i + 4, linear_to_db(maxf(.0001, _gain[i] * sin(_moon * PI / 2))))

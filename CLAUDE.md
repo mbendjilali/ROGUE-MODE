@@ -12,25 +12,28 @@ Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne 
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play`, `-- fight` ou `-- stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play`, `-- night`, `-- fight` ou `-- stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
+- Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps.
+- Musique de nuit : comme celle de combat, avec `tools/night_music.gd`. Après `--import`, vérifier `edit/loop_mode=2` dans les `.wav.import`.
 - Musique de combat : `godot --headless --path game -s "$PWD/tools/fight_music.gd"` la réécrit en quelques secondes, puis `--import`.
 - Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.
 
 ## Fichiers de `game/`
 - `logic.gd` : règles pures, sans affichage. Mêmes règles que `tools/logic.js`, utilisé par le solveur.
 - `game.gd` : une partie (MIA, antivirus, gestes du joueur). Aucun affichage : elle émet des signaux.
-- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus.
+- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus, `night` = la lampe a un interrupteur.
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, records.
 - `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
 - `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
-- `sound.gd` : musique en 4 pistes synchronisées (`music/`), 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
+- `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit jouées en même temps (`music/night/`), 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
 - Écran logique 1600 × 900. Grille de 160 × 90 cases de 10 px pour les chemins.
 - **Ombre :** une fenêtre de hauteur `t` couvre tout ce qui est entre elle et son agrandissement `1+t` vu de la lampe. Test exact dans `box_shade`, distance approchée par recherche ternaire dans le shader (`shade_of`). Changer l'un oblige à changer l'autre.
+- **Nuit :** `glowing` dans `logic.gd`, `moon` dans le shader, `glowing` dans `tools/logic.js` : changer l'un oblige à changer les autres. Est éclairé ce qui est à moins de `GLOW` d'une fenêtre claire, sauf si une fenêtre sombre coupe la ligne vers son centre.
 - **Ombre en combat :** même forme, donnée par six demi-plans (`Fight.shadow_of`) que la règle et le shader lisent tous les deux. Le test `fight` la compare à `box_shade`.
 - **`INSET = 9` :** une case n'est sombre qu'à 9 px du bord. Deux ombres ne communiquent que si elles se recouvrent vraiment à l'écran. Ne pas réduire : c'est ce qui empêchait de tricher.
 - **Instinct :** `rest()` choisit la case atteignable la plus proche de la sortie.
@@ -50,4 +53,6 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Une fenêtre verrouillée ne doit pas couvrir l'orbite de la lampe (`_clear_of_lamp`) : rien ne pourrait plus l'en écarter.
 - Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.
 - Ce qui ne sert qu'au combat dans `scene.gdshader` doit être remis à zéro par `arena.clear()`, sinon le puzzle suivant en garde la trace.
+- La nuit est puissante : la plupart des dispositions au hasard se règlent en deux coups. Il faut des fenêtres claires verrouillées près des failles, et vérifier que le niveau est impossible de jour avec la batterie donnée.
+- Chaque niveau doit contenir une fenêtre `notes` : le journal porte l'indice et les messages.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.

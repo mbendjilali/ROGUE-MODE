@@ -46,6 +46,7 @@ func _draw() -> void:
 			"anti": _anti(b.w, b.h, b.fixed)
 			"image": _image(b.w, b.h, b.fixed)
 			"term": _term(b.w, b.h, b.fixed)
+			"clock": _clock(b.w, b.h, b.fixed)
 	if game.modal:
 		_o = _slot(END_SLOT)
 		_end(Game.DLG.size.x, Game.DLG.size.y)
@@ -126,6 +127,23 @@ func _term(w: float, h: float, fixed: bool) -> void:
 	_rect(0, 28, w, h - 28, Color("#2c0f24"))
 	var tint := [Color("#e9dccf"), Color("#c9adba"), Color("#ff7f4a")]
 	for i in Texts.terminal.size(): _text(Texts.terminal[i][0], 12, 44 + i * 23, 21, tint[Texts.terminal[i][1]], MONO, w - 20)
+
+## L'horloge du bureau, à l'heure du journal.
+func _clock(w: float, h: float, fixed: bool) -> void:
+	_frame(w, h, Texts.T_CLOCK, fixed)
+	_rect(0, 28, w, h - 28, Color("#dfe3dc"))
+	var c := Vector2(w / 2, 28 + (h - 28) / 2)
+	var r := minf(w, h - 28) / 2 - 12
+	_disc(c.x, c.y, r + 3, Color("#8d877c"))
+	_disc(c.x, c.y, r, Color("#fbfaf5"))
+	for i in 12:
+		var d := Vector2.from_angle(i * TAU / 12)
+		draw_line(_o + (c + d * r * (.78 if i % 3 == 0 else .88)) * _k, _o + (c + d * r * .95) * _k, INK, (4 if i % 3 == 0 else 2) * _k)
+	var at: String = Texts.JOURNAL[game.level][0]
+	var m := at.substr(3, 2).to_int()
+	for hand: Array in [[(at.left(2).to_int() + m / 60.0) / 12, .52, 6, INK], [m / 60.0, .80, 4, INK]]:
+		draw_line(_o + c * _k, _o + (c + Vector2.from_angle(hand[0] * TAU - PI / 2) * r * hand[1]) * _k, hand[3], hand[2] * _k)
+	_disc(c.x, c.y, 6, ORANGE)
 
 func _image(w: float, h: float, fixed: bool) -> void:
 	_frame(w, h, Texts.T_IMAGE, fixed)

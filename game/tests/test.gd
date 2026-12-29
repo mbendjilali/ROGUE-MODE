@@ -1,6 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|stress|fight]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|night|stress|fight]
 ## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
+## night : l'interrupteur et la lumière des fenêtres.
 ## fight : les règles du combat, puis souris et clavier dans l'arène.
 ## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
 
@@ -8,7 +9,11 @@ const SOLUTIONS := [
 	[[2, 515, 462]],
 	[[2, 508, 589], [99, 40, 557]],
 	[[1, 489, 56], [99, 1558, 112], [99, 43, 278], [1, 1173, 194]],
-	[[1, 245, 322], [2, 987, 613], [99, 241, 139]]]
+	[[1, 245, 322], [2, 987, 613], [99, 241, 139]],
+	[[], [2, 752, 157]],                 # [] : l'interrupteur
+	[[], [2, 1123, 475], []],
+	[[2, 106, 498], [2, 840, 588], [], [2, 1235, 330]],
+	[[2, 1190, 662], [], []]]
 const DT := 1.0 / 60
 var failed := false
 
@@ -18,6 +23,7 @@ func run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "agree" in only: agree()
 	if only.is_empty() or "play" in only: await play()
+	if only.is_empty() or "night" in only: await night()
 	if only.is_empty() or "fight" in only: await fight()
 	if only.is_empty() or "stress" in only: stress(80)
 	print("ECHEC" if failed else "TOUT EST BON")
@@ -38,7 +44,7 @@ func agree() -> void:
 	var bad := 0
 	for c: Dictionary in all:
 		var s := Logic.Situation.new(levels[c.level])
-		s.lamp_x = c.lamp[0]; s.lamp_y = c.lamp[1]
+		s.lamp_x = c.lamp[0]; s.lamp_y = c.lamp[1]; s.night = int(c.night) == 1
 		for i in s.wins.size(): s.wins[i].x = c.wins[i][0]; s.wins[i].y = c.wins[i][1]
 		var g := Logic.shade_grid(s)
 		var m := s.start.get_center()
@@ -63,6 +69,10 @@ func play() -> void:
 			for i in 1500:
 				main._process(DT)
 				if _settled(game) and (not game.s.beam or game.scan_t < 3.5): break
+			if a.is_empty():                 # l'interrupteur : un clic sur la lampe
+				var on := Vector2(game.s.lamp_x, game.s.lamp_y)
+				_mouse(main, on); _button(main, on, true); _button(main, on, false)
+				continue
 			var lamp := int(a[0]) == Game.LAMP
 			var from := Vector2(game.s.lamp_x, game.s.lamp_y) if lamp else Vector2(game.s.wins[a[0]].x + 100, game.s.wins[a[0]].y + 14)
 			var to := Vector2(a[1], a[2]) + (Vector2.ZERO if lamp else Vector2(100, 14))
@@ -77,6 +87,39 @@ func play() -> void:
 	_mouse(main, Game.DLG.end - Vector2(94, 30)); _button(main, Game.DLG.end - Vector2(94, 30), true)
 	check(game.level == 0 and not game.modal, "bouton du dialogue de fin : retour au niveau 1")
 	main.queue_free()
+
+func night() -> void:
+	var g := Game.new()
+	g.levels.append({night = true, en = 3, par = 1, start = {x = 0, y = 400, w = 80, h = 130, e = "l"}, exit = {x = 1520, y = 400, w = 80, h = 130, e = "r"}, lamp = {x = 800, y = 800},
+		cells = [], wins = [{kind = "notes", x = 600, y = 300, w = 200, h = 200, t = .4}, {kind = "image", x = 850, y = 300, w = 100, h = 200, t = .4}]})
+	g.start(0)
+	g.toggle()
+	check(not g.s.night and g.moves == 0, "pas d'interrupteur dans les premiers niveaux")
+	var s := Logic.Situation.new(g.levels[-1])
+	var points := [[700, 400], [500, 400], [440, 400], [900, 400], [960, 400], [700, 160], [700, 140]]
+	s.night = true
+	check(points.map(func(p: Array) -> bool: return Logic.dark(s, p[0], p[1], 0)) == [false, false, true, true, true, false, true],
+		"la nuit : une fenetre claire eclaire a 150 px, une fenetre sombre arrete sa lumiere")
+	s.night = false
+	check(Logic.dark(s, 700, 400) and Logic.dark(s, 900, 400) and not Logic.dark(s, 440, 400), "le jour : les deux abritent, le reste est eclaire")
+	g.s = s; g.energy = 1; g.moves = 0; g.wait = 0
+	g.press(800, 800); g.release(); g.frame(DT)
+	check(g.s.night and g.energy == 0 and g.moves == 1, "un clic sur la lampe : la nuit, pour un coup")
+	g.toggle()
+	check(g.s.night and g.moves == 1, "batterie vide : l'interrupteur refuse")
+	g.energy = 2; g.press(800, 800); g.move(900, 800); g.release()
+	check(g.s.night and g.moves == 1 and g.s.lamp_x == 800, "tirer une lampe fixe ne l'eteint pas")
+	g.x = 700; g.y = 400; g.frame(.5)
+	check(g.hot and g.life < 1, "la nuit, elle brule sous une fenetre claire")
+	var bad := 0
+	for i in 300:                        # le calcul rapide de la grille donne la meme chose que le test case par case
+		for b in s.wins: b.x = randf_range(0, 1300); b.y = randf_range(40, 650)
+		s.night = i % 4 > 0; s.lamp_x = randf_range(40, 1560); s.lamp_y = randf_range(76, 860)
+		var grid := Logic.shade_grid(s)
+		for n in 200:
+			var c := randi() % grid.size()
+			if (grid[c] != 0) != Logic.dark(s, Logic.cell_x(c), Logic.cell_y(c)): bad += 1
+	check(bad == 0, "grille et test exact : %d ecarts sur 60000 cases" % bad)
 
 func _settled(g: Game) -> bool:
 	return g.done or g.goal >= 0 and not g.can_exit and g.wait <= 0 and Vector2(g.vx, g.vy).length() < 2 \
@@ -214,7 +257,7 @@ func stress(rounds: int) -> void:
 	var g := Game.new()
 	var bad := 0; var clear := 0; var wins := 0; var n := 0
 	for k in rounds:
-		g.start(k % 3)
+		g.start(k % 3 if k % 2 else 4 + k / 2 % 3)        # sans l'antivirus, qui la ferait fondre
 		for turn in 4:
 			var free := g.s.wins.filter(func(b: Logic.Win) -> bool: return not b.fixed)
 			for q in 60:
@@ -222,7 +265,8 @@ func stress(rounds: int) -> void:
 				var x := randf() * (Logic.W - b.w)
 				var y := Logic.TOP + randf() * (Logic.H - Logic.TOP - b.h)
 				if Logic.legal(g.s, b, x, y): b.x = x; b.y = y; break
-			if g.level and randf() < .5: g.s.lamp_x = randf_range(60, 1540); g.s.lamp_y = randf_range(90, 840)
+			if g.s.can_night and randf() < .5: g.energy = 9; g.toggle()
+			if g.s.can_move_lamp and randf() < .5: g.s.lamp_x = randf_range(60, 1540); g.s.lamp_y = randf_range(90, 840)
 			g.dirty = true
 			for i in 420:
 				if g.done: break

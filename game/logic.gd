@@ -11,6 +11,9 @@ const CELL := 10
 const NX := 160
 const NY := 90
 const INSET := 9.0                       # deux ombres ne communiquent que si elles se recouvrent vraiment. Ne pas réduire.
+const GLOW := 150.0                      # la nuit, une fenêtre claire éclaire tout autour d'elle jusqu'à cette distance,
+const FAR := 50.0                        # et une fenêtre sombre arrête cette lumière, aussi loin qu'elle porte
+const LIGHTS := ["notes", "alert", "anti", "clock"]      # fenêtres claires. Les autres, "image" et "term", sont sombres
 const LAMP_MIN := Vector2(40, 76)
 const LAMP_MAX := Vector2(1560, 860)
 
@@ -22,6 +25,7 @@ class Win:                               # une fenêtre. Positions en double pr�
 	var h: float
 	var t: float
 	var fixed: bool
+	var light: bool                      # claire : elle éclaire la nuit
 	var glow := 0.0
 
 class Situation:
@@ -34,23 +38,27 @@ class Situation:
 	var lamp_y: float
 	var can_move_lamp: bool
 	var beam: bool
+	var can_night: bool                  # la lampe a un interrupteur
+	var night := false
 	var open := true
 
 	func _init(l: Dictionary) -> void:
 		for d: Dictionary in l.wins:
 			var b := Win.new()
 			b.kind = d.kind; b.x = d.x; b.y = d.y; b.w = d.w; b.h = d.h; b.t = d.t; b.fixed = d.get("fixed", false)
+			b.light = b.kind in LIGHTS
 			wins.append(b)
 		for c: Dictionary in l.cells: cells.append(Vector2(c.x, c.y))
 		start = Rect2(l.start.x, l.start.y, l.start.w, l.start.h)
 		exit = Rect2(l.exit.x, l.exit.y, l.exit.w, l.exit.h)
 		exit_side = l.exit.e
 		lamp_x = l.lamp.x; lamp_y = l.lamp.y
-		can_move_lamp = l.get("move", false); beam = l.get("beam", false)
+		can_move_lamp = l.get("move", false); beam = l.get("beam", false); can_night = l.get("night", false)
 
 ## Le segment entre le point et son image à la hauteur de la fenêtre la touche-t-il ? m : marge vers l'intérieur.
-static func box_shade(b: Win, lx: float, ly: float, px: float, py: float, m: float) -> bool:
-	var a := 1.0 / (1.0 + b.t)
+## t : hauteur de la fenêtre, la sienne si rien n'est précisé.
+static func box_shade(b: Win, lx: float, ly: float, px: float, py: float, m: float, t := -1.0) -> bool:
+	var a := 1.0 / (1.0 + (b.t if t < 0.0 else t))
 	var c := 1.0
 	var dx := px - lx
 	var dy := py - ly
@@ -74,12 +82,28 @@ static func within(r: Rect2, x: float, y: float) -> bool:
 static func under(b: Win, x: float, y: float) -> bool:
 	return x > b.x and y > b.y and x < b.x + b.w and y < b.y + b.h
 
+## La nuit : le point est-il éclairé par une fenêtre claire ? Sa lumière part de son centre, seule une fenêtre sombre l'arrête.
+static func glowing(s: Situation, x: float, y: float, m: float) -> bool:
+	for b in s.wins:
+		if not b.light or not _in_glow(b, x, y, m): continue
+		var hidden := false
+		for o in s.wins:
+			if not o.light and box_shade(o, b.x + b.w / 2, b.y + b.h / 2, x, y, m, FAR): hidden = true; break
+		if not hidden: return true
+	return false
+
+static func _in_glow(b: Win, x: float, y: float, m: float) -> bool:
+	var dx := maxf(maxf(b.x - x, x - b.x - b.w), 0.0)
+	var dy := maxf(maxf(b.y - y, y - b.y - b.h), 0.0)
+	return dx * dx + dy * dy < (GLOW + m) * (GLOW + m)
+
 static func shaded(s: Situation, x: float, y: float, m: float) -> bool:
+	if s.night: return not glowing(s, x, y, m)
 	for b in s.wins:
 		if box_shade(b, s.lamp_x, s.lamp_y, x, y, m): return true
 	return false
 
-## Les cellules solaires alimentent la sortie : une seule à l'ombre, et la faille se referme.
+## Les cellules solaires alimentent la sortie : une seule sans lumière, et la faille se referme.
 static func lit(s: Situation, c: Vector2) -> bool: return not shaded(s, c.x, c.y, -4.0)
 
 static func dark(s: Situation, x: float, y: float, m := INSET) -> bool:
@@ -91,9 +115,14 @@ static func shade_grid(s: Situation) -> PackedByteArray:
 	s.open = true
 	for c in s.cells:
 		if not lit(s, c): s.open = false
+	if s.night:
+		g.fill(1)
+		for b in s.wins:
+			if b.light: _fill_glow(g, s, b)
+	else:
+		for b in s.wins: _fill_shadow(g, b, s.lamp_x, s.lamp_y)
 	_fill_rect(g, s.start)
 	if s.open: _fill_rect(g, s.exit)
-	for b in s.wins: _fill_shadow(g, b, s.lamp_x, s.lamp_y)
 	return g
 
 static func _fill_rect(g: PackedByteArray, r: Rect2) -> void:
@@ -104,27 +133,53 @@ static func _fill_rect(g: PackedByteArray, r: Rect2) -> void:
 ## Sur une ligne, l'ombre d'une fenêtre est un seul intervalle : on le calcule au lieu de tester les 160 cases.
 ## Ses deux bouts sont ensuite ajustés avec le test exact.
 static func _fill_shadow(g: PackedByteArray, b: Win, lx: float, ly: float) -> void:
+	for j in NY:
+		var r := _shadow_row(b, lx, ly, j, b.t)
+		for k in range(j * NX + r.x, j * NX + r.y + 1): g[k] = 1
+
+## Première et dernière case à l'ombre de b sur la ligne j ; la première après la dernière s'il n'y en a pas.
+static func _shadow_row(b: Win, lx: float, ly: float, j: int, t: float) -> Vector2i:
 	var x0 := b.x + INSET - lx
 	var x1 := b.x + b.w - INSET - lx
 	var y0 := b.y + INSET - ly
 	var y1 := b.y + b.h - INSET - ly
-	for j in NY:
+	var y := j * CELL + 5.0
+	var dy := y - ly
+	var a := 1.0 / (1.0 + t)
+	var c := 1.0
+	if absf(dy) < 1e-6:
+		if y0 > 0.0 or y1 < 0.0: return Vector2i(0, -1)
+	else:
+		a = maxf(a, minf(y0 / dy, y1 / dy)); c = minf(c, maxf(y0 / dy, y1 / dy))
+		if a > c: return Vector2i(0, -1)
+	var i0 := clampi(ceili((lx + (x0 / c if x0 >= 0.0 else x0 / a) - 5.0) / CELL), 0, NX)
+	var i1 := clampi(floori((lx + (x1 / a if x1 >= 0.0 else x1 / c) - 5.0) / CELL), -1, NX - 1)
+	while i0 > 0 and box_shade(b, lx, ly, (i0 - 1) * CELL + 5.0, y, INSET, t): i0 -= 1
+	while i0 <= i1 and not box_shade(b, lx, ly, i0 * CELL + 5.0, y, INSET, t): i0 += 1
+	while i1 < NX - 1 and i1 >= i0 and box_shade(b, lx, ly, (i1 + 1) * CELL + 5.0, y, INSET, t): i1 += 1
+	while i1 >= i0 and not box_shade(b, lx, ly, i1 * CELL + 5.0, y, INSET, t): i1 -= 1
+	return Vector2i(i0, i1)
+
+## La nuit : retire les cases éclairées par la fenêtre claire b, sauf celles qu'une fenêtre sombre protège.
+static func _fill_glow(g: PackedByteArray, s: Situation, b: Win) -> void:
+	var r := GLOW + INSET
+	var lx := b.x + b.w / 2
+	var ly := b.y + b.h / 2
+	for j in range(maxi(0, floori((b.y - r) / CELL)), mini(NY, ceili((b.y + b.h + r) / CELL))):
 		var y := j * CELL + 5.0
-		var dy := y - ly
-		var a := 1.0 / (1.0 + b.t)
-		var c := 1.0
-		if absf(dy) < 1e-6:
-			if y0 > 0.0 or y1 < 0.0: continue
-		else:
-			a = maxf(a, minf(y0 / dy, y1 / dy)); c = minf(c, maxf(y0 / dy, y1 / dy))
-			if a > c: continue
-		var i0 := clampi(ceili((lx + (x0 / c if x0 >= 0.0 else x0 / a) - 5.0) / CELL), 0, NX)
-		var i1 := clampi(floori((lx + (x1 / a if x1 >= 0.0 else x1 / c) - 5.0) / CELL), -1, NX - 1)
-		while i0 > 0 and box_shade(b, lx, ly, (i0 - 1) * CELL + 5.0, y, INSET): i0 -= 1
-		while i0 <= i1 and not box_shade(b, lx, ly, i0 * CELL + 5.0, y, INSET): i0 += 1
-		while i1 < NX - 1 and i1 >= i0 and box_shade(b, lx, ly, (i1 + 1) * CELL + 5.0, y, INSET): i1 += 1
-		while i1 >= i0 and not box_shade(b, lx, ly, i1 * CELL + 5.0, y, INSET): i1 -= 1
-		for k in range(j * NX + i0, j * NX + i1 + 1): g[k] = 1
+		var i0 := maxi(0, floori((b.x - r) / CELL))
+		var i1 := mini(NX - 1, ceili((b.x + b.w + r) / CELL))
+		while i0 <= i1 and not _in_glow(b, i0 * CELL + 5.0, y, INSET): i0 += 1
+		while i1 >= i0 and not _in_glow(b, i1 * CELL + 5.0, y, INSET): i1 -= 1
+		if i0 > i1: continue
+		var hidden: Array[Vector2i] = []
+		for o in s.wins:
+			if not o.light: hidden.append(_shadow_row(o, lx, ly, j, FAR))
+		for i in range(i0, i1 + 1):
+			var safe := false
+			for h in hidden:
+				if i >= h.x and i <= h.y: safe = true
+			if not safe: g[j * NX + i] = 0
 
 static func cell_of(x: float, y: float) -> int:
 	return clampi(int(y / CELL), 0, NY - 1) * NX + clampi(int(x / CELL), 0, NX - 1)
