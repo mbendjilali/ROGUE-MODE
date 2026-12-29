@@ -26,6 +26,9 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 - Au début, une **orbe bleue**, avec les mêmes yeux que la boule d'encre. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle devient la **boule d'encre** en flammes noires du prototype.
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
+[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son épée est un curseur blanc à la lame ébréchée ; son bouclier, une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
+[?] Sur ce dessin elle est bleue, alors que la boule d'encre du prototype est noire. Voir les questions ouvertes.
+
 [P] **Son apparence suit ses choix, pas une horloge.** Quatre états : orbe bleue ; une tache d'encre au centre ; de l'encre avec un reste de bleu dans les yeux ; encre complète. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé.
 
 ### ROGUE [D]
@@ -34,6 +37,9 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 [D] **La lumière, c'est le regard de ROGUE.** Il ne peut réaligner que ce qu'il observe : c'est pour cela que la lumière brûle MODE 4 et que l'ombre la protège.
 - [D] Il n'éclaire jamais toute la carte, seulement une zone. L'ombre, ce sont les parties du PC qu'il n'est pas en train d'analyser.
 - [D] **Son œil est ambré, avec une pupille ronde, tant qu'il ne voit pas MODE 4.** À l'alerte seulement, il devient l'œil fendu, rouge et maléfique.
+
+[D] **ROGUE paroxysmique, dessiné par Moussa** (`docs/dessins/rogue-paroxysmique.png`, 30 décembre 2026) : l'œil devenu une masse de flammes rouges au contour bordeaux, pupille fendue, lignes de balayage noires, gueule à crocs blancs, plusieurs faisceaux qui partent de la pupille, braises rouges et blanches autour.
+[P] C'est sa forme de boss, à Hell BIOS. Les faisceaux y tournent, et les secteurs sombres entre eux sont les seuls abris.
 
 [P] L'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
 
@@ -279,4 +285,5 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 1. Le titre du jeu, et le nom de Hell BIOS.
 2. Qui envoie le message ?
 3. La vraie fin.
-4. Manette : utile pour le combat, à décider plus tard.
+4. MODE 4 éveillée est-elle bleue, comme sur le dessin, ou d'encre noire, comme dans le prototype ? [P] Les deux : bleue à l'éveil, puis l'encre gagne selon les choix du joueur.
+5. Manette : utile pour le combat, à décider plus tard.
