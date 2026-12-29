@@ -14,7 +14,8 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
 - Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play`, `-- fight` ou `-- stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
-- Pour une capture sans bruit : `--audio-driver Dummy`.
+- Musique de combat : `godot --headless --path game -s "$PWD/tools/fight_music.gd"` la réécrit en quelques secondes, puis `--import`.
+- Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.
 
 ## Fichiers de `game/`
 - `logic.gd` : règles pures, sans affichage. Mêmes règles que `tools/logic.js`, utilisé par le solveur.
@@ -24,7 +25,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, records.
 - `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
 - `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
-- `sound.gd` : musique en 4 pistes synchronisées (`music/`) et bruitages. `synth.gd` fabrique les bruitages au démarrage.
+- `sound.gd` : musique en 4 pistes synchronisées (`music/`), 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
@@ -46,5 +47,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Un niveau dessiné à la main est souvent insoluble : toujours passer par le solveur.
 - Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé.
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
+- Une fenêtre verrouillée ne doit pas couvrir l'orbite de la lampe (`_clear_of_lamp`) : rien ne pourrait plus l'en écarter.
+- Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.
 - Ce qui ne sert qu'au combat dans `scene.gdshader` doit être remis à zéro par `arena.clear()`, sinon le puzzle suivant en garde la trace.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.

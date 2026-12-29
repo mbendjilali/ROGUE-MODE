@@ -29,10 +29,10 @@ func _draw() -> void:
 			_o = _slot(p.slot)
 			var s := p.box.size
 			match p.kind:
-				0: _notes(s.x, s.y, false, help, fight.note)
-				1: _alert(s.x, s.y, false)
-				2: _image(s.x, s.y, false)
-				3: _term(s.x, s.y, false)
+				0: _notes(s.x, s.y, p.fixed, help, fight.note)
+				1: _alert(s.x, s.y, p.fixed)
+				2: _image(s.x, s.y, p.fixed)
+				3: _term(s.x, s.y, p.fixed)
 		if fight.gone >= 1:
 			_o = _slot(END_SLOT)
 			_fight_end(Game.DLG.size.x, Game.DLG.size.y)
@@ -197,6 +197,9 @@ func _wave() -> void:
 	var fresh := fight.pause > .5
 	if fresh: _rect(700, 4, 200, 28, ORANGE)
 	_text(name, 800, 19, 22, Color("#2a0d14") if fresh else Color("#e8dfd3"), TITLE, 0, 1)
+	if fight.fury >= Fight.FURY and not fight.won:      # super-combo prêt
+		_rect(452, 4, 232, 28, ORANGE)
+		_text(Texts.SUPER, 568, 19, 22, Color("#2a0d14"), TITLE, 0, 1)
 	for i in fight.to_come + fight.foes.size():
 		_rect(920 + i * 22, 11, 16, 14, Color("#4fd1b3"))
 		_rect(920 + i * 22, 11, 16, 4, Color("#8d877c"))

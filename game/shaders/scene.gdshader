@@ -34,9 +34,12 @@ uniform vec3 edge[72];                  // ombres : six demi-plans chacune, le p
 uniform int nf;
 uniform vec4 foe[8];                    // Sentinelle : x, y, direction, annonce (0 à 1 ; 2 : en charge)
 uniform vec4 foe_is[8];                 // vie, présence, assommée, touchée
-uniform vec4 foe_size;                  // demi-taille de la fenêtre, demi-largeur et longueur de la charge
+uniform vec3 foe_size;                  // demi-taille de la fenêtre, demi-largeur de la charge
+uniform vec2 foe_big[8];                // taille (1, ou plus pour un super-sbire), longueur de la charge
+uniform float evil;                     // 1 en combat : la lumière devient rouge
 uniform vec4 shield;                    // x, y, inclinaison, présence (2 : parade parfaite possible)
 uniform vec2 shield_size;
+uniform float shield_worn;              // 0 neuf, 1 brisé
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 float noise(vec2 p) {
@@ -53,6 +56,7 @@ float sb(vec2 p, vec4 b, float r) {      // distance signée à un rectangle arr
 vec2 turned(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x + s * v.y, c * v.y - s * v.x); }
 const vec3 TEAL = vec3(.42, .95, .82);   // la lumière du scan
 const vec3 ALARM = vec3(.95, .25, .12);
+const vec3 HOT = vec3(1., .80, .26);     // attaque imminente : du jaune, pour rester visible dans la lumière rouge
 vec4 soft4(sampler2D t, vec2 uv, vec2 texel, float foot) {
 	vec2 o = texel * .25 * max(foot, 0.);
 	return .25 * (texture(t, uv + o) + texture(t, uv - o) + texture(t, uv + vec2(o.x, -o.y)) + texture(t, uv + vec2(-o.x, o.y)));
@@ -127,8 +131,12 @@ void fragment() {
 	}
 	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
 	float at = 1. / (1. + pow(d / 640., 2.)), wrap = clamp(.94 + .42 * dot(n, D / max(d, 1.)), .72, 1.4);
-	vec3 warm = mix(vec3(1., .74, .50), vec3(1., .90, .74), at);
+	vec3 warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
+	warm *= mix(1., .70 + .60 * noise(P * .0075 + vec2(time * .16, -time * .23)), evil);     // elle fume
+	vec3 pale = mix(vec3(1., .90, .80), vec3(1., .46, .36), evil);
 	vec3 L = mix(warm * (.36 + .84 * at) * wrap * sh * beam.z, vec3(.80, .74, .70), bar);
+	float relief = dot(alb, vec3(.45, .40, .15));            // les plis du fond se creusent, comme de la chair
+	L *= mix(1., clamp(relief * relief * 4.4, .48, 1.25), evil * step(dk.a, .5) * (1. - bar));
 	float rc = texture(reach, UV).r;
 	vec3 c = alb * (mix(vec3(.060, .060, .105), vec3(.170, .085, .250), smoothstep(.2, .8, rc)) + L);
 	c += warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * step(36., P.y) * beam.z;
@@ -143,10 +151,10 @@ void fragment() {
 		float k = foe[i].w;
 		if (k <= 0. || k > 1.) { continue; }
 		vec2 q = turned(P - foe[i].xy, foe[i].z);
-		float side = foe_size.z - abs(q.y), on = step(0., q.x) * smoothstep(1., -1., q.x - foe_size.w) * step(36., P.y);
-		float g = step(0., side) * (.10 + .24 * step(q.x, k * foe_size.w) + .8 * exp(-pow((q.x - k * foe_size.w) / 6., 2.))) + .75 * exp(-pow(side / 2.2, 2.));
+		float side = foe_size.z * foe_big[i].x - abs(q.y), on = step(0., q.x) * smoothstep(1., -1., q.x - foe_big[i].y) * step(36., P.y);
+		float g = step(0., side) * (.10 + .24 * step(q.x, k * foe_big[i].y) + .8 * exp(-pow((q.x - k * foe_big[i].y) / 6., 2.))) + .75 * exp(-pow(side / 2.2, 2.));
 		g *= on * (.8 + .35 * h1(vec2(floor(q.x / 4.), floor(time * 30.))));
-		if (k < .68) { c += TEAL * g; } else { c = mix(c, vec3(.90, .07, .09), min(g * 1.7, 1.)); }
+		if (k < .68) { c += TEAL * g; } else { c = mix(c, HOT, min(g * 1.7, 1.)); }
 	}
 
 	// cellules solaires
@@ -179,9 +187,9 @@ void fragment() {
 			vec4 t = soft4(atlas, (tl + f * 2. + 1.) / 2048., vec2(1. / 2048.), 3200. / res.x);
 			vec2 w = lamp - P;
 			float dd = length(w), aw = beam.z / (1. + pow(dd / 600., 2.));
-			vec3 k = t.rgb * (vec3(.44, .40, .44) + vec3(1., .90, .80) * (.18 * beam.z + .48 * aw));
+			vec3 k = t.rgb * (vec3(.44, .40, .44) + pale * (.18 * beam.z + .48 * aw));
 			vec2 g = vec2(sb(P + vec2(1., 0.), b, 8.) - sb(P - vec2(1., 0.), b, 8.), sb(P + vec2(0., 1.), b, 8.) - sb(P - vec2(0., 1.), b, 8.)) * .5;
-			k += vec3(1., .74, .48) * exp(-pow((q + 1.2) / 1.5, 2.)) * max(dot(g, w / max(dd, 1.)), 0.) * (.30 + .9 * aw);
+			k += mix(vec3(1., .74, .48), vec3(1., .22, .14), evil) * exp(-pow((q + 1.2) / 1.5, 2.)) * max(dot(g, w / max(dd, 1.)), 0.) * (.30 + .9 * aw);
 			if (info[i].w > 1.5) {       // barre d'avancement de l'antivirus
 				vec4 br = vec4(20., b.w - 46., b.z - 40., 22.);
 				vec2 e = f - br.xy;
@@ -202,14 +210,15 @@ void fragment() {
 
 	// Sentinelles : de petites fenêtres de l'antivirus, avec un œil. Leur barre est leur vie.
 	for (int i = 0; i < nf; i++) {
-		vec2 h = foe_size.xy;
+		float big = foe_big[i].x;
+		vec2 h = foe_size.xy * big;
 		vec4 b = vec4(foe[i].xy - h, h * 2.), st = foe_is[i];
 		vec2 f = P - b.xy;
 		if (foe[i].w > 0.) { f.x += (h1(vec2(floor(f.y / 6.), floor(time * 20.))) - .5) * (foe[i].w > 1. ? 26. : 12.) * step(.55, h1(vec2(floor(f.y / 6.), floor(time * 20.) + 5.))); }
 		float q = sb(f, vec4(0., 0., h * 2.), 6.);
 		if (q > 70.) { continue; }
 		float here = step(h1(floor(f / vec2(13., 7.)) + floor(time * 14.)), st.y), hot = foe[i].w > 1. ? 1. : step(.68, foe[i].w);
-		vec3 glow = mix(TEAL, ALARM * 1.1, hot) * (1. - st.z);
+		vec3 glow = mix(TEAL, HOT, hot) * (1. - st.z);
 		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q) * st.y;
 		c += glow * .22 * exp(-max(q, 0.) / 16.) * step(0., q) * st.y;
 		if (q < .8 && here > 0.) {
@@ -219,19 +228,19 @@ void fragment() {
 			}
 			if (f.y > 14.) {
 				t = vec3(.05, .10, .09) + .035 * step(.5, fract(f.y / 6.));
-				vec2 g = floor((f - vec2(h.x, 31.)) / 3.) * 3. + 1.5, look_at = vec2(cos(foe[i].z), sin(foe[i].z)) * vec2(9., 4.);
+				vec2 g = (floor((f - vec2(h.x, h.y + (big > 1. ? 1. : 0.))) / 3.) * 3. + 1.5) / big, look_at = vec2(cos(foe[i].z), sin(foe[i].z)) * vec2(9., 4.);
 				float open_eye = mix(1., .16, st.z), white = step(length(g / vec2(23., 12.5 * open_eye)), 1.);
-				t = mix(t, mix(vec3(.62, .95, .86), vec3(1., .62, .40), hot), white);
-				t = mix(t, vec3(.03, .06, .06), step(length(g - look_at), 6.5) * white * (1. - st.z));
-				vec2 e = f - vec2(6., h.y * 2. - 13.);
-				if (e.x > 0. && e.y > 0. && e.x < h.x * 2. - 12. && e.y < 7.) {
+				t = mix(t, mix(vec3(.62, .95, .86), vec3(1., .90, .55), hot), white);
+				t = mix(t, vec3(.03, .06, .06), step(length((g - look_at) / (big > 1. ? vec2(4., 10.) : vec2(6.5))), 1.) * white * (1. - st.z));
+				vec2 e = f - vec2(6., h.y * 2. - 6. - 7. * big);
+				if (e.x > 0. && e.y > 0. && e.x < h.x * 2. - 12. && e.y < 7. * big) {
 					float at_x = e.x / (h.x * 2. - 12.);
-					t = mix(vec3(.10, .17, .16), mix(vec3(.30, .82, .70), ALARM, hot), step(at_x, st.x) * step(.12, fract(at_x * 5.)));
+					t = mix(vec3(.10, .17, .16), mix(vec3(.30, .82, .70), HOT, hot), step(at_x, st.x) * step(.12, fract(at_x * (big > 1. ? 14. : 5.))));
 				}
 			}
 			vec2 w = lamp - P;
 			float dd = length(w), aw = beam.z / (1. + pow(dd / 600., 2.));
-			vec3 k = t * (vec3(.62, .60, .62) + vec3(1., .90, .80) * (.18 * beam.z + .42 * aw)) + t * glow * .25;
+			vec3 k = t * (vec3(.62, .60, .62) + pale * (.18 * beam.z + .42 * aw)) + t * glow * .25;
 			k = mix(k, vec3(.80, .76, .74) * (.55 + .4 * aw), .62 * st.z);      // « not responding » : elle pâlit
 			k += glow * .55 * exp(-pow((q + 1.2) / 1.6, 2.));
 			k = mix(k, vec3(1., .96, .90), st.w);
@@ -283,8 +292,10 @@ void fragment() {
 			for (int j = 0; j < 3; j++) {
 				t = mix(t, j == 0 ? vec3(.925, .416, .200) : vec3(.553, .529, .486), smoothstep(.6, -.6, length(v - vec2(5.5, -shield_size.y + 9. + float(j) * 10.)) - 3.));
 			}
-			vec3 k = t * (vec3(.62, .58, .60) + vec3(1., .90, .80) * .66 * beam.z / (1. + pow(length(w) / 600., 2.)));
+			vec3 k = t * (vec3(.62, .58, .60) + pale * .66 * beam.z / (1. + pow(length(w) / 600., 2.)));
 			k += vec3(1., .42, .18) * .6 * exp(-pow((q + 1.4) / 1.8, 2.));
+			float gap = step(h1(floor((v + 60.) / vec2(5., 7.)) + floor(time * 9.) * .01), shield_worn * shield_worn * .75);
+			k = mix(k, mix(vec3(.012, .006, .018), vec3(.55, .20, .85), step(.75, h1(floor(v / 5.) + floor(time * 9.)))), gap);
 			k = mix(k, vec3(1., .96, .90), .7 * step(1.5, shield.w));
 			c = mix(c, k, smoothstep(.8, -.6, q));
 		}

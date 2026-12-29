@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 // La coque du moniteur et le creux moulé qui suit le galbe du verre.
+uniform vec3 spill = vec3(1., .604, .333);  // lueur de l'écran sur le plastique, rouge en combat
 uniform vec2 size;                      // coque, sans la marge
 uniform float margin;                   // place laissée autour pour l'ombre portée
 uniform vec4 hollow;                    // creux : x, y, largeur, hauteur
@@ -46,7 +47,7 @@ void fragment() {
 	float ga = fwidth(g) * .7;
 	k = mix(k, ramp(clamp(u.y, 0., 1.), vec3(.216, .188, .169), vec3(.427, .388, .353), vec3(.725, .678, .624), .5), smoothstep(48. + ga, 48. - ga, g));
 	vec3 deep = ramp(clamp(u.y, 0., 1.), vec3(.078, .063, .055), vec3(.227, .200, .180), vec3(.459, .412, .373), .55);
-	deep = mix(deep, vec3(1., .604, .333), .42 * clamp(1. - length(u - vec2(.5, 1.02)) / .62, 0., 1.));
+	deep = mix(deep, spill, .42 * clamp(1. - length(u - vec2(.5, 1.02)) / .62, 0., 1.));
 	k = mix(k, deep, smoothstep(40. + ga, 40. - ga, g));
 	k = mix(k, vec3(.043, .031, .027), smoothstep(26., 4., g));
 	k = mix(k, vec3(.024, .016, .020), smoothstep(5. + ga, 5. - ga, g));

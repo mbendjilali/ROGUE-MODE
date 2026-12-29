@@ -80,7 +80,8 @@ func _show_fight(on: bool) -> void:
 	for draw: Node2D in [$Atlas/Draw, $Desk/Draw]: draw.fight = fight
 	_painted = []
 	scene.set_shader_parameter("reach", _all_reach if on else _reach_image)
-	if not on: arena.clear(scene)
+	if not on: arena.clear(scene); post.set_shader_parameter("evil", 0.0); sound.leave_fight()
+	else: sound.enter_fight()
 	facade.set_fighting(on)
 	facade.show_score(game)
 
@@ -137,6 +138,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			var full := get_window().mode == Window.MODE_FULLSCREEN
 			get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
 		KEY_SPACE when fight: fight.dodge()
+		KEY_E when fight: fight.unleash()
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal: start((game.level + 1) % game.levels.size())
 
@@ -170,15 +172,17 @@ func play_fight(dt: float) -> void:
 	fight.frame(dt)
 	fight.burst = 0.0 if calm else maxf(0, fight.burst - dt * 2.2)
 	arena.advance(dt)
+	arena.beat = sound.heartbeat()
 	facade.show_battery(ceili(fight.ink / 10), 10, fight.ink < 35 and int(time / .22) % 2 == 1)
 	sound.follow_fight(fight, dt)
 	var shown := [fight.wave, fight.to_come + fight.foes.size(), fight.pause > .5, fight.note, arena.ended()]
+	shown.append(fight.fury >= Fight.FURY)
 	for w in fight.panes: shown.append([w.slot, w.kind])
 	if shown != _painted: _painted = shown; _repaint()
 	arena.send(scene, calm)
 	for m: ShaderMaterial in [scene, post]:
 		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = arena.GONE, gb = arena.rift()})
-	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time), held = 0.0})
+	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time) * arena.heart(calm), held = 0.0, evil = 1.0, gaze = arena.gaze()})
 
 ## Envoie l'état aux shaders. ease : vitesse des petites transitions, .1 à 60 images par seconde.
 func render(t: float, ease_k: float) -> void:

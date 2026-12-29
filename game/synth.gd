@@ -119,6 +119,14 @@ static func _fight(o: Dictionary) -> void:
 	b = buffer(.34); breath(b, 0, .12, 1500, 200, .4); beep(b, 0, 175, .32, SAW, .09, 42); o.hurt = [to_stream(b)]
 	b = buffer(.75); chip_note(b, 0, 440, .1); chip_note(b, .12, 523.3, .1); chip_note(b, .24, 659.3, .45, true); o.wave = [to_stream(b)]
 
+	b = buffer(.7); breath(b, 0, .1, 5200, 1800, .5); breath(b, .06, .5, 2600, 300, .3); beep(b, 0, 520, .5, SAW, .07, 48); beep(b, .05, 1480, .12, SQUARE, .03, 620); o.shield_break = [to_stream(b)]
+	b = buffer(.3); beep(b, 0, 587, .1, TRIANGLE, .10); beep(b, .09, 880, .2, TRIANGLE, .10); o.shield_back = [to_stream(b)]
+	b = buffer(.5); for i in 4: beep(b, i * .07, [440, 554.4, 659.3, 880][i], .16, SQUARE, .035); o.ready = [to_stream(b)]
+	b = buffer(.45); breath(b, 0, .24, 500, 5200, .4); beep(b, 0, 110, .24, SAW, .07, 880); beep(b, .22, 1760, .2, SQUARE, .035); o.super = [to_stream(b)]
+	b = buffer(.16); breath(b, 0, .07, 5200, 1100, .45); beep(b, 0, 330, .14, SQUARE, .07, 82); o.super_hit = [to_stream(b)]
+	b = buffer(1.3); breath(b, 0, 1.2, 160, 420, .5, 2); beep(b, 0, 55, 1.2, SAW, .16, 41); beep(b, 0, 58.3, 1.2, SAW, .16, 43); o.big = [to_stream(b)]
+	b = buffer(.7); beep(b, 0, 98, .3, SAW, .11, 104); beep(b, .32, 98, .34, SAW, .13, 139); beep(b, .32, 208, .3, SQUARE, .03, 294); o.big_warn = [to_stream(b)]
+
 ## Frottement d'une fenêtre qu'on traîne : une seconde de bruit filtré, en boucle.
 static func rub() -> AudioStreamWAV:
 	var long := buffer(1.1)

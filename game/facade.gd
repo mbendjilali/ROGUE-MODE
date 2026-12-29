@@ -158,6 +158,7 @@ func show_score(game: Game) -> void:
 func set_fighting(on: bool) -> void:
 	fighting = on
 	fight_key.latched = on
+	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else Vector3(1, .604, .333))
 	get_viewport().gui_release_focus()
 	for c: Control in keys + [fight_key, reset_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
 	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW

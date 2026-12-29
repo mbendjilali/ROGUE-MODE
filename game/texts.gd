@@ -71,9 +71,10 @@ static func clock(d: Dictionary) -> String:
 const FIGHT := "Fight"
 const FIGHT_WON := "They will send more."
 const FIGHT_AGAIN := "Again"
+const SUPER := "E: select all, delete"
 ## Dernière ligne du journal, une par vague.
-const WAVE_NOTES: Array[String] = ["they are under the scan.", "stay in the shadows.", "they do not stop at one.", "the light is growing.",
-	"use the windows.", "she is getting tired.", "this is all of them."]
+const WAVE_NOTES: Array[String] = ["they are under the scan.", "stay in the shadows.", "stay behind what is locked.", "something heavy is coming.",
+	"they do not stop at one.", "something heavy, again.", "this is all of them."]
 const T_FIGHT_END := "Sentinels ended"
 const FOE_NAME := "sentinel"
 static func wave(i: int, total: int) -> String: return "wave %d of %d" % [i + 1, total]
@@ -82,4 +83,4 @@ static func fight_detail(restarts: int, parries: int) -> String:
 	return "%d restart%s, %d perfect block%s" % [restarts, "" if restarts == 1 else "s", parries, "" if parries == 1 else "s"]
 ## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
 static func fight_help(keys: String) -> Array[String]:
-	return ["07:02 she found a sword.", "      %s, SPACE to dodge" % keys, "      left click: sword", "      hold right: shield", "07:03 the lamp is theirs now."]
+	return ["07:02 she found a sword.", "      %s, SPACE to dodge" % keys, "      left click: sword", "      hold right: shield", "      orange bar full: E"]

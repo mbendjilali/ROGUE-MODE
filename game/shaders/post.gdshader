@@ -14,6 +14,8 @@ uniform float burst;
 uniform float power;                    // allumage, de 0 à 1
 uniform vec4 ga;
 uniform vec4 gb;
+uniform float evil;                     // 1 en combat : la lampe est un œil rouge
+uniform vec2 gaze;                      // où il regarde ; zéro : fermé
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 vec3 S(vec2 P, float l) { return textureLod(screen, P / vec2(1600., 900.), l).rgb; }
@@ -37,7 +39,7 @@ void fragment() {
 	// la lampe : une boule de verre
 	vec2 q = P - lamp;
 	float R = 33., d = length(q);
-	vec3 warm = vec3(1., .70, .42);
+	vec3 warm = mix(vec3(1., .70, .42), vec3(1., .13, .08), evil);
 	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick;
 	if (d < R + 1.) {
 		float u = clamp(d / R, 0., 1.), lens = 1. - sqrt(max(1. - u * u * .99, 0.));
@@ -51,16 +53,22 @@ void fragment() {
 		g /= w;
 		vec2 z = q / R, z1 = z - .2 * vec2(sin(time * .6), cos(time * .5)), z2 = z + .3 * vec2(cos(time * .4), sin(time * .7));
 		float core = .9 * exp(-dot(z1, z1) * 4.5) + .5 * exp(-dot(z2, z2) * 8.);
-		g = g * .7 + vec3(1., .80, .54) * (core * 1.3 + .18) * flick;
+		g = g * .7 + mix(vec3(1., .80, .54), vec3(1., .20, .09), evil) * (core * 1.3 + .18) * flick;
 		float hi = pow(abs(dot(normalize(q + 1e-3), vec2(-.6, -.8))), 3.);
 		g += mix(warm, vec3(1.), .6) * exp(-pow((R - d - 1.2) / 1.5, 2.)) * (.35 + 1.1 * hi);
+		if (evil > 0.) {
+			vec2 e = z - gaze * .34;
+			float lid = dot(gaze, gaze);
+			g += vec3(1., .55, .12) * .55 * evil * lid * exp(-pow((length(e / vec2(.62, .74)) - .62) * 4., 2.));
+			g = mix(g, vec3(.03, 0., .01), evil * smoothstep(1.12, .86, length(e / vec2(mix(.9, .17, lid), mix(.05, .66, lid)))));
+		}
 		c = mix(c, g, smoothstep(R + .7, R - .7, d));
 	}
 	c += vec3(1., .42, .18) * .7 * held * exp(-pow((d - R - 9.) / 1.7, 2.));
 
 	// halo et couleurs
 	vec3 b = S(P, 3.) * .3 + S(P, 4.) * .35 + S(P, 5.) * .35;
-	c += b * b * .30 + max(b - .45, 0.) * vec3(.62, .22, .08) * .5;
+	c += b * b * .30 + max(b - .45, 0.) * mix(vec3(.62, .22, .08), vec3(.62, .06, .05), evil) * .5;
 	c = mix(c, 1. - .3 * exp(-(c - .7) / .3), step(.7, c));
 	float l = dot(c, vec3(.3, .59, .11));
 	c = mix(vec3(l), c, .84);

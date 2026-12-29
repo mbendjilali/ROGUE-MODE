@@ -82,6 +82,10 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 ## 5. Le combat
 [D] Énergique, en temps réel, pas de commandes à taper. Seulement à certains moments. MIA porte une épée et un bouclier et doit passer à travers les sbires.
 [D] Le combat a exactement la charte graphique des puzzles : même bureau, mêmes fenêtres, même lumière, même MIA.
+[D] En combat, la lumière est rouge et maléfique, et la musique plus inquiétante. [P] La lampe est un œil fendu qui suit MIA et bat comme un cœur, en rythme avec la musique.
+[D] Certaines fenêtres sont verrouillées. [P] Ce sont « Task manager » et « Terminal », avec le cadenas des puzzles.
+[D] Le bouclier se brise s'il est trop brûlé ou frappé : 5 s pour se refaire, 3 s s'il n'est pas brisé. [P] Une parade parfaite ne l'use pas.
+[D] Un super-combo quand la barre de combo est pleine. [P] « Select all, delete », touche E : un rectangle de sélection fige tout autour de MIA, puis les curseurs frappent six fois.
 [D] Il doit être exigeant : faisceau large, soin faible, Sentinelles nombreuses et agressives, sans leur donner plus de vie.
 [D] **Pendant le combat, la lampe appartient à l'ennemi.** Il a deux façons de la détruire : la frapper par ses sbires, ou l'exposer à la lumière.
 
@@ -97,10 +101,10 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 
 Essayé dans le prototype [P], à confirmer en jouant :
 - La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles encerclent MIA, la première à l'opposé de la lampe : le dilemme vient d'elles.
-- Une Sentinelle est une petite fenêtre de l'antivirus, avec un œil. Sa charge est annoncée par la lumière du scan, qui vire au rouge quand la direction est fixée. Assommée, elle pâlit comme un programme qui ne répond plus.
-- Une charge dans le vide s'enchaîne sur une autre à partir de la vague 3. Une Sentinelle frappée sans être assommée riposte.
+- Une Sentinelle est une petite fenêtre de l'antivirus, avec un œil. Sa charge est annoncée par la lumière du scan, qui vire au jaune quand la direction est fixée (du rouge ne se verrait pas dans la lumière du combat). Assommée, elle pâlit comme un programme qui ne répond plus.
+- Une charge dans le vide s'enchaîne sur une autre à partir de la vague 4. Une Sentinelle frappée sans être assommée riposte.
 - Bouclier levé au dernier moment : parade parfaite, la lampe s'éteint 1,8 s.
-- Une charge qui finit dans une fenêtre assomme la Sentinelle, mais la fenêtre glisse et se casse au troisième choc.
+- Une charge qui finit dans une fenêtre assomme la Sentinelle, mais la fenêtre glisse et se casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
 - Une fenêtre lancée à l'épée blesse, même celle qui abritait MIA.
 - Les ombres suivent la même règle que dans les puzzles, un peu plus longues.
 - Une fenêtre abîmée se couvre de glitchs, ceux des failles.
@@ -115,6 +119,7 @@ Essayé dans le prototype [P], à confirmer en jouant :
 | Sentinelle | Charge courte, annoncée | Balaie lentement en cône | Aller d'abri en abri |
 | Quarantaine | Cage qui rétrécit | Éclaire l'intérieur de la cage | Esquiver, briser |
 | Mise à jour | Répare et renforce les autres | Rallume les zones d'ombre | Choisir sa cible |
+| Super-sbire, vagues 4, 6 et 7 [D] | Trois charges qui traversent les fenêtres ordinaires et plient le bouclier [P] | La même | L'attirer contre un mur ou une fenêtre verrouillée, ou le parer parfaitement |
 | Gardien | Blocs de lumière | Lampe fixe et puissante | Parer et renvoyer |
 | **Antivirus** | Réunit les quatre, en trois phases | Il *est* la lampe | Éteindre la lumière |
 
@@ -145,7 +150,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 | Acte 2, mélancolie | Rose fané vers mauve `#e0a0b8` | Le thème actuel, en la mineur, 96 BPM |
 | Nuit | Bleu profond, fenêtres `#cfe0ff` | Mélodie une octave plus bas, moins de percussions, plus d'écho, fondu sans coupure |
 | Acte 3, danger | Orange brûlé vers rouge `#ff6a45` | Basse plus serrée, mode phrygien, 112 BPM |
-| Combat | Blanc froid du scan `#d8fff2` contre rouge | Thème haché, percussions pleines, 132 BPM |
+| Combat | [D] Rouge sang ; les attaques sont turquoise puis jaunes | En place : le thème en mode phrygien (si bémol), une octave plus bas, haché, 112 BPM, avec un bourdon qui monte de vague en vague |
 | Antivirus | Blanc pur | Toutes les couches, 144 BPM, thème en morceaux |
 | Évasion | Noir, puis une aube | Le thème seul, une voix, do majeur |
 

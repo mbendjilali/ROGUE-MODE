@@ -3,12 +3,18 @@ extends Node
 ## près de la sortie, la mélodie.
 
 const STEMS := ["bass", "arp", "lead", "hat"]
+const FIGHT_STEMS := ["bass", "arp", "lead", "hat", "dread"]      # écrites par tools/fight_music.gd
+const PULSE := 8 * 5906.0 / 44100        # le cœur : deux coups toutes les deux noires, comme la grosse caisse
 const LEAD_AFTER := 10.0                 # la mélodie attend quatre mesures
 
 var volume := .7: set = set_volume
 var _music := AudioStreamPlayer.new()
 var _mix := AudioStreamSynchronized.new()
 var _gain := [1.0, 1.0, .0001, 1.0]
+var _war := AudioStreamPlayer.new()      # la musique de combat, à part : les deux se fondent l'une dans l'autre
+var _war_mix := AudioStreamSynchronized.new()
+var _war_gain := [.0001, .0001, .0001, .0001, .0001]
+var _fade := 0.0                         # 0 : puzzle, 1 : combat
 var _filter := AudioEffectLowPassFilter.new()
 var _cut := 9000.0
 var _hush := 0.0                         # après une victoire, la musique reste étouffée un instant
@@ -34,6 +40,11 @@ func _ready() -> void:
 	_music.stream = _mix
 	_music.bus = &"Music"
 	add_child(_music)
+	_war_mix.stream_count = 5
+	for i in 5: _war_mix.set_sync_stream(i, load("res://music/fight/%s.wav" % FIGHT_STEMS[i]))
+	_war.stream = _war_mix
+	_war.bus = &"Music"
+	add_child(_war)
 	for p: AudioStreamPlayer in [_rub, _hum]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
 	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.hum()))
 	_music.play()
@@ -68,20 +79,40 @@ func dragged(game: Game, speed: float) -> void:
 	if game.held == Game.LAMP: _hum.pitch_scale = (82 + 138 * (1 - game.s.lamp_y / Logic.H) + 40 * game.s.lamp_x / Logic.W) / 110
 	else: _rub_target = minf(.09, speed * .006)
 
-## Combat : toutes les couches, trois demi-tons plus haut donc un peu plus vite. La lumière étouffe le son.
+func enter_fight() -> void:
+	_war_gain.fill(.0001)
+	_war.play()
+
+func leave_fight() -> void: _played = LEAD_AFTER
+
+func _blend(target: float, dt: float) -> void:
+	_fade = move_toward(_fade, target, dt / .5)
+	_music.volume_linear = cos(_fade * PI / 2)
+	_war.volume_linear = sin(_fade * PI / 2)
+	if _fade == 0 and _war.playing: _war.stop()
+
+## Où en est le battement, en secondes. La lampe bat avec la musique.
+func heartbeat() -> float: return fmod(_war.get_playback_position() + AudioServer.get_time_since_last_mix(), PULSE)
+
+## Combat : la mélodie se tait entre les vagues, le bourdon monte de vague en vague et quand un super-sbire est là.
+## La lumière étouffe le son.
 func follow_fight(f: Fight, dt: float) -> void:
-	_music.pitch_scale = 1.1892
+	_blend(1, dt)
 	_rub_gain = 0; _rub.volume_linear = 0; _hum_gain = 0; _hum.volume_linear = 0
 	var calm := f.won or f.dead > 0
-	_layer(0, 1.0, dt, .1)
-	_layer(1, .3 if calm else .95, dt, .25)
-	_layer(2, .0001 if calm else 1.1 if f.pause <= 0 else .5, dt, .25)
-	_layer(3, .0001 if calm else 1.3, dt, .1)
+	var threat := float(f.wave) / (Fight.WAVES.size() - 1)
+	var big := f.foes.any(func(o: Fight.Foe) -> bool: return o.big)
+	var goal := [.50, .55 + .3 * threat, .40, .42 + .12 * threat, .40 + .25 * threat + (.25 if big else 0.0)]
+	if f.pause > 0: goal[2] = .0001; goal[1] = .25
+	if calm: goal = [.0001 if f.won else .3, .0001, .0001, .0001, .55]
+	for i in 5:
+		_war_gain[i] = _to(_war_gain[i], goal[i], dt, .25)
+		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
 	_cut = _to(_cut, 420.0 if f.dead > 0 else 1500.0 if f.light > .3 else 9000.0, dt, .08)
 	_filter.cutoff_hz = _cut
 
 func follow(game: Game, dt: float) -> void:
-	_music.pitch_scale = 1.0
+	_blend(0, dt)
 	_played += dt
 	_rub_gain = _to(_rub_gain, _rub_target, dt, .03)
 	_rub_target = _to(_rub_target, 0, dt, .05)
