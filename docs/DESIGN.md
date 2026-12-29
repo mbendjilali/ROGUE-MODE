@@ -86,7 +86,7 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 [D] Certaines fenêtres sont verrouillées. [P] Ce sont « Task manager » et « Terminal », avec le cadenas des puzzles.
 [D] Le bouclier se brise s'il est trop brûlé ou frappé : 5 s pour se refaire, 3 s s'il n'est pas brisé. [P] Une parade parfaite ne l'use pas.
 [D] Un super-combo quand la barre de combo est pleine. [P] « Select all, delete », touche E : un rectangle de sélection fige tout autour de MIA, puis les curseurs frappent six fois.
-[D] Il doit être exigeant : faisceau large, soin faible, Sentinelles nombreuses et agressives, sans leur donner plus de vie.
+[D] Il doit être exigeant : faisceau large, soin faible, Sentinelles peu nombreuses mais réactives et dangereuses, difficiles à étourdir, sans leur donner plus de vie. La difficulté et la musique actuelles plaisent : les garder.
 [D] **Pendant le combat, la lampe appartient à l'ennemi.** Il a deux façons de la détruire : la frapper par ses sbires, ou l'exposer à la lumière.
 
 ### Le cœur du combat [P]
@@ -102,9 +102,11 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 Essayé dans le prototype [P], à confirmer en jouant :
 - La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles encerclent MIA, la première à l'opposé de la lampe : le dilemme vient d'elles.
 - Une Sentinelle est une petite fenêtre de l'antivirus, avec un œil. Sa charge est annoncée par la lumière du scan, qui vire au jaune quand la direction est fixée (du rouge ne se verrait pas dans la lumière du combat). Assommée, elle pâlit comme un programme qui ne répond plus.
-- Une charge dans le vide s'enchaîne sur une autre à partir de la vague 4. Une Sentinelle frappée sans être assommée riposte.
+- Une charge dans le vide s'enchaîne sur une autre à partir de la vague 4. Une Sentinelle frappée sans être assommée riposte. Elle vise où MIA va être, passe dans le dos du bouclier, s'écarte parfois de l'épée et mord si MIA reste collée à elle.
+- Une parade simple ou un mur la repoussent sans l'assommer. Fenêtre percutée, fenêtre reçue ou parade parfaite l'assomment, puis elle résiste 3 s.
+- Le super-sbire s'emporte à la moitié de sa vie : ses annonces raccourcissent.
 - Bouclier levé au dernier moment : parade parfaite, la lampe s'éteint 1,8 s.
-- Une charge qui finit dans une fenêtre assomme la Sentinelle, mais la fenêtre glisse et se casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
+- Une charge qui finit dans une fenêtre assomme brièvement la Sentinelle, mais la fenêtre glisse et se casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
 - Une fenêtre lancée à l'épée blesse, même celle qui abritait MIA.
 - Les ombres suivent la même règle que dans les puzzles, un peu plus longues.
 - Une fenêtre abîmée se couvre de glitchs, ceux des failles.

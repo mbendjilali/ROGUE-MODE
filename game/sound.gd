@@ -14,6 +14,7 @@ var _gain := [1.0, 1.0, .0001, 1.0]
 var _war := AudioStreamPlayer.new()      # la musique de combat, à part : les deux se fondent l'une dans l'autre
 var _war_mix := AudioStreamSynchronized.new()
 var _war_gain := [.0001, .0001, .0001, .0001, .0001]
+var _was_super := false
 var _fade := 0.0                         # 0 : puzzle, 1 : combat
 var _filter := AudioEffectLowPassFilter.new()
 var _cut := 9000.0
@@ -105,8 +106,13 @@ func follow_fight(f: Fight, dt: float) -> void:
 	var goal := [.50, .55 + .3 * threat, .40, .42 + .12 * threat, .40 + .25 * threat + (.25 if big else 0.0)]
 	if f.pause > 0: goal[2] = .0001; goal[1] = .25
 	if calm: goal = [.0001 if f.won else .3, .0001, .0001, .0001, .55]
+	var quick := .25
+	if f.rampage > 0:                    # le super-combo prend toute la place, puis la musique revient d'un coup
+		goal = [.0001, .0001, .0001, .0001, .10]; quick = .04
+	elif _was_super: quick = .03
+	_was_super = f.rampage > 0 or f.freeze > 0 and _was_super
 	for i in 5:
-		_war_gain[i] = _to(_war_gain[i], goal[i], dt, .25)
+		_war_gain[i] = _to(_war_gain[i], goal[i], dt, quick)
 		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
 	_cut = _to(_cut, 420.0 if f.dead > 0 else 1500.0 if f.light > .3 else 9000.0, dt, .08)
 	_filter.cutoff_hz = _cut

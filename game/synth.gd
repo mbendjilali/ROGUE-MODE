@@ -121,11 +121,60 @@ static func _fight(o: Dictionary) -> void:
 
 	b = buffer(.7); breath(b, 0, .1, 5200, 1800, .5); breath(b, .06, .5, 2600, 300, .3); beep(b, 0, 520, .5, SAW, .07, 48); beep(b, .05, 1480, .12, SQUARE, .03, 620); o.shield_break = [to_stream(b)]
 	b = buffer(.3); beep(b, 0, 587, .1, TRIANGLE, .10); beep(b, .09, 880, .2, TRIANGLE, .10); o.shield_back = [to_stream(b)]
-	b = buffer(.5); for i in 4: beep(b, i * .07, [440, 554.4, 659.3, 880][i], .16, SQUARE, .035); o.ready = [to_stream(b)]
-	b = buffer(.45); breath(b, 0, .24, 500, 5200, .4); beep(b, 0, 110, .24, SAW, .07, 880); beep(b, .22, 1760, .2, SQUARE, .035); o.super = [to_stream(b)]
-	b = buffer(.16); breath(b, 0, .07, 5200, 1100, .45); beep(b, 0, 330, .14, SQUARE, .07, 82); o.super_hit = [to_stream(b)]
+	_super(o)
 	b = buffer(1.3); breath(b, 0, 1.2, 160, 420, .5, 2); beep(b, 0, 55, 1.2, SAW, .16, 41); beep(b, 0, 58.3, 1.2, SAW, .16, 43); o.big = [to_stream(b)]
 	b = buffer(.7); beep(b, 0, 98, .3, SAW, .11, 104); beep(b, .32, 98, .34, SAW, .13, 139); beep(b, .32, 208, .3, SQUARE, .03, 294); o.big_warn = [to_stream(b)]
+
+## Le super-combo, en trois temps : la barre pleine s'annonce en la majeur, seule lumière dans une musique sombre ;
+## la sélection aspire le son ; six coups montent la gamme ; puis tout explose.
+static func _super(o: Dictionary) -> void:
+	const SCALE := [440.0, 554.4, 659.3, 880.0, 1108.7, 1318.5]
+	var b := buffer(1.5)
+	for i in 4: beep(b, i * .055, SCALE[i], .16, SQUARE, .07)
+	_chord(b, .22, [440.0, 659.3, 880.0, 1108.7], .85, .045)
+	_kick(b, .22, 170, 52, .30, .42)
+	o.ready = [to_stream(_echo(b, .134, .38))]
+	b = buffer(.26)                      # aspiration : tout monte et enfle, puis se coupe net
+	var n := int(.22 * RATE); var p := 0.0; var y := 0.0
+	for i in n:
+		var t := float(i) / n
+		y += (.04 + .5 * t * t) * (randf() * 2 - 1 - y)
+		p = fposmod(p + 110 * pow(12, t) / RATE, 1.0)
+		b[i] += (y * .55 + wave(p, .01, SAW) * .16) * t * t
+	beep(b, 0, 2637, .03, SQUARE, .06)
+	o.super = [to_stream(b)]
+	for i in 6:
+		var k := 1 + i * .09
+		b = buffer(.34)
+		_kick(b, 0, 210 + i * 14, 58, .13, .46 * k)
+		breath(b, 0, .07, 6000, 1500, .42 * k)
+		beep(b, 0, SCALE[i], .30, SAW, .11 * k); beep(b, 0, SCALE[i] * 1.007, .30, SAW, .09 * k); beep(b, 0, SCALE[i] * 2, .16, SQUARE, .035 * k)
+		o["super_hit_%d" % (i + 1)] = [to_stream(_scaled(b, .62))]
+	b = buffer(2.3)
+	_kick(b, 0, 190, 27, 1.25, .62)
+	breath(b, 0, .09, 7000, 2500, .55); breath(b, 0, 1.1, 2600, 90, .75, .7)
+	_chord(b, 0, [110.0, 220.0, 329.6, 440.0, 554.4, 659.3, 880.0], 1.25, .050)
+	for i in 12: beep(b, .03 + i * .045 + randf() * .03, randf_range(2100, 5200), .13, TRIANGLE, .055 * (1 - i / 14.0))      # éclats
+	o.super_end = [to_stream(_scaled(_echo(b, .134, .34), .70))]
+
+static func _chord(b: PackedFloat32Array, at: float, notes: Array, d: float, g: float) -> void:
+	for f: float in notes: beep(b, at, f, d, SAW, g); beep(b, at, f * 1.008, d, SAW, g * .8)
+
+static func _kick(b: PackedFloat32Array, at: float, f0: float, f1: float, d: float, g: float) -> void:
+	var n := int(d * RATE); var o := int(at * RATE); var p := 0.0
+	for i in mini(n, b.size() - o):
+		var t := float(i) / n
+		b[o + i] += sin(p * TAU) * g * pow(1 - t, 1.5)
+		p += lerpf(f1, f0, pow(1 - t, 5)) / RATE
+
+static func _scaled(b: PackedFloat32Array, k: float) -> PackedFloat32Array:
+	for i in b.size(): b[i] *= k
+	return b
+
+static func _echo(b: PackedFloat32Array, gap: float, wet: float) -> PackedFloat32Array:
+	var d := int(gap * RATE)
+	for i in range(d, b.size()): b[i] += b[i - d] * wet
+	return b
 
 ## Frottement d'une fenêtre qu'on traîne : une seconde de bruit filtré, en boucle.
 static func rub() -> AudioStreamWAV:
