@@ -1,14 +1,13 @@
 """Joue les quatre niveaux avec leur solution."""
-import asyncio, pathlib
+import asyncio
 from playwright.async_api import async_playwright
-PAGE = (pathlib.Path(__file__).parent.parent / 'dist' / 'test.html').as_uri()
-ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+from navigateur import PAGE, lancer
 import sys
 SOL=[[('w',2,515,462)],[('w',2,508,589),('L',40,557)],[('w',1,489,56),('L',1558,112),('L',43,278),('w',1,1173,194)],[('w',1,245,322),('w',2,987,613),('L',241,139)]]
 only=[int(x) for x in sys.argv[1:]] or [0,1,2,3]
 async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(channel='chrome',args=ARGS)
+    b=await lancer(p)
     pg=await b.new_page(viewport={'width':700,'height':560});pg.on('pageerror',lambda e:print('ERR',e));pg.on('console',lambda m:m.type=='error' and 'fonts' not in m.text and print('console',m.text[:200]))
     await pg.goto(PAGE);await pg.wait_for_timeout(900);ev=lambda s:pg.evaluate('s=>ev(s)',s)
     async def at(x,y):
