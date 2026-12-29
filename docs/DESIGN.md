@@ -6,6 +6,7 @@ Repères : **[D]** décidé par Moussa, **[P]** proposé et non rejeté, à conf
 [D] Dans un vieil ordinateur, on aide un petit programme bogué, qui semble avoir une conscience, à échapper à l'antivirus et à s'évader sur Internet.
 
 - [D] PC uniquement, clavier et souris. Pas de version téléphone.
+- [D] Un vrai programme de bureau, sans navigateur web comme base : ni page web, ni Electron, ni Tauri. Moteur choisi : Godot 4.
 - [D] Tout le texte du jeu est en anglais.
 - [D] Priorité au plaisir de jeu et à des mécaniques intéressantes, avec un style graphique mature.
 - [P] 50 à 60 niveaux, 4 à 6 heures.
@@ -14,7 +15,7 @@ Repères : **[D]** décidé par Moussa, **[P]** proposé et non rejeté, à conf
 [D] Un assistant conversationnel autonome des années 90 qui a bogué, et qu'on veut désormais sauver. Le nom « Ombre » est abandonné, et l'idée doit encore évoluer.
 
 [P] Nom de travail : **MIA**, « My Interactive Assistant ». Depuis le bogue, le système la note *Missing In Action*. Pendant l'histoire, elle passe d'**assistant**, qui répond quand on l'appelle, à **daemon**, un programme qui vit seul.
-[?] Le nom final. Il est écrit en dur dans quelques textes de `src/index.html`, à regrouper dans une constante.
+[?] Le nom final. Il se change à un seul endroit : `NAME`, dans `game/texts.gd`.
 
 Elle est vue comme une masse d'encre à deux yeux. La lumière la détruit.
 
@@ -85,7 +86,7 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 ### Le cœur du combat [P]
 Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette une ombre**. Il n'y en a qu'un pour deux menaces. Tourné vers la lampe, il laisse passer les coups ; tourné vers le sbire, il laisse passer la lumière. Tout le combat vient de ce dilemme.
 
-- Clavier (WASD, donc ZQSD en AZERTY, par `event.code`) : se déplacer. Espace : esquive.
+- Clavier (WASD, donc ZQSD en AZERTY, par position physique des touches) : se déplacer. Espace : esquive.
 - Souris : viser. Clic gauche : épée. Clic droit maintenu : bouclier.
 - L'épée est un curseur de souris volé.
 - L'arène contient des fenêtres. Elles abritent, et un coup d'épée peut les pousser pour changer les ombres.
@@ -122,7 +123,7 @@ Les fenêtres restent toujours par-dessus : c'est un vieux PC dont le fond d'éc
 
 ## 7. Lumière et musique
 [D] La teinte de la lumière et la musique suivent l'histoire, de la tranquillité à la mélancolie, puis au danger. [D] La nuit garde la même musique, avec une variation.
-Le thème actuel (`src/music.js`, la mineur, 96 BPM) plaît beaucoup : il reste le thème unique, et tout le reste en est une variation.
+Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste le thème unique, et tout le reste en est une variation.
 
 | Moment | Lumière [P] | Musique [P] |
 |---|---|---|

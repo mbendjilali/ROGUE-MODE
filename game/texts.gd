@@ -1,0 +1,68 @@
+class_name Texts
+## Tous les textes du jeu et le nom du personnage. Rien n'est écrit en dur ailleurs.
+
+const NAME := "MIA"                      # nom de travail : le changer ici suffit
+static var low := NAME.to_lower()
+
+const YEAR := "1997"
+const RESET := "Reset"
+const MENU: Array[String] = ["Applications", "Places", "System"]
+const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+
+## Consigne de chaque niveau, lue par les lecteurs d'écran.
+const HINT: Array[String] = [
+	"Light melts her. Drag \"journal.txt\" so that its shadow links the two rifts.",
+	"The lamp moves too. She crawls to the exit on her own and freezes whenever you touch something. Every move uses one bar.",
+	"Keep the solar cell lit: it opens the exit rift. Nothing can reach her under a window.",
+	"An antivirus sweeps the screen at regular intervals. It does not look under windows."]
+
+## Le journal enseigne et raconte : 30 caractères par ligne au plus dans les petites fenêtres.
+const JOURNAL: Array[Array] = [
+	["03:12 light melts her.", "03:14 drag this window:", "      my shadow will hide her.", "03:15 open a path for her to", "      the rift on the right.", "03:22 do not turn it off."],
+	["04:02 the lamp moves too.", "04:05 she crawls on her own.", "04:06 when i touch anything,", "      she freezes.", "04:11 one move = one bar."],
+	["05:30 she was in the picture", "      before me.", "05:41 keep the cell in the", "      light: it opens the rift.", "05:58 nothing can reach her", "      under a window."],
+	["06:12 it asked to delete her.", "      i clicked no.", "06:13 it started a scan.", "06:14 it does not look", "      under the windows.", "06:15 she learned my name."]]
+
+const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected."]
+
+# Titres et contenu des fenêtres
+const T_ALERT := "Task manager"
+const T_NOTES := "journal.txt"
+const T_ANTI := "Antivirus 97"
+const T_IMAGE := "hallway.bmp"
+const T_TERM := "Terminal"
+const T_END := "Process ended"
+static var alert_title := NAME + " is not responding"
+const ALERT_PID := "pid 1997, unknown owner"
+const ALERT_WAIT := "Wait"
+const ALERT_KILL := "Force quit"
+const ANTI_SCAN := "Scan in progress"
+static var anti_threat := "threat: %s (pid 1997)" % low
+const ANTI_SKIP := "under windows: skipped"
+## Texte, puis couleur : 0 commande, 1 réponse, 2 refus.
+static var terminal := [["$ who", 0], [low.rpad(8) + "tty1   03:12", 1], ["$ kill -9 " + low, 0], ["permission denied", 2], ["$ who", 0], [low.rpad(8) + "here   05:41", 1]]
+
+# Messages en cours de partie : [ligne du journal, phrase complète]
+const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. She comes back from the first rift."]
+const FOUND: Array[String] = ["it found her.", "The antivirus found her. She comes back from the first rift."]
+const EMPTY: Array[String] = ["battery empty: Reset.", "Battery empty. Press Reset to try again."]
+const LOCKED := "This window is locked."
+
+# Dialogue de fin
+const NEXT := "Next level"
+const BACK := "Back to 1"
+const MEDAL := "medal earned"
+
+static func moves(n: int) -> String: return "%d move%s" % [n, "s" if n > 1 else ""]
+static func score(n: int, best: int) -> String: return "%s, best %d" % [moves(n), best]
+static func medal_at(n: int) -> String: return "medal at " + moves(n)
+static func end_spoken(level: int, n: int, par: int) -> String: return "%s %s, medal at %d." % [ENDING[level], moves(n), par]
+static func battery(n: int, total: int) -> String: return "Moves left: %d of %d" % [n, total]
+static func level_name(i: int, best: int, medal: bool) -> String:
+	return "Level %d%s" % [i + 1, ", medal" if medal else ", done in %d moves" % best if best else ""]
+const SCREEN := "Game desktop: drag the windows or the lamp to cast a path of shadow from one rift to the other"
+const VOLUME := "Volume"
+
+static func clock(d: Dictionary) -> String:
+	return "%s %d %s  %02d:%02d" % [DAYS[d.weekday], d.day, MONTHS[d.month - 1], d.hour, d.minute]

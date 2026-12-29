@@ -1,0 +1,132 @@
+extends SceneTree
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|stress]
+## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
+## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
+
+const SOLUTIONS := [
+	[[2, 515, 462]],
+	[[2, 508, 589], [99, 40, 557]],
+	[[1, 489, 56], [99, 1558, 112], [99, 43, 278], [1, 1173, 194]],
+	[[1, 245, 322], [2, 987, 613], [99, 241, 139]]]
+const DT := 1.0 / 60
+var failed := false
+
+func _initialize() -> void: run.call_deferred()
+
+func run() -> void:
+	var only := OS.get_cmdline_user_args()
+	if only.is_empty() or "agree" in only: agree()
+	if only.is_empty() or "play" in only: await play()
+	if only.is_empty() or "stress" in only: stress(80)
+	print("ECHEC" if failed else "TOUT EST BON")
+	quit(1 if failed else 0)
+
+func check(ok: bool, what: String) -> void:
+	print("  ok     " if ok else "  ECHEC  ", what)
+	if not ok: failed = true
+
+func _hash(a: Variant) -> int:
+	var h := 0
+	for v: int in a: h = (h * 31 + v + 7) % 1000003
+	return h
+
+func agree() -> void:
+	var levels: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels.json"))
+	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/agreement.json"))
+	var bad := 0
+	for c: Dictionary in all:
+		var s := Logic.Situation.new(levels[c.level])
+		s.lamp_x = c.lamp[0]; s.lamp_y = c.lamp[1]
+		for i in s.wins.size(): s.wins[i].x = c.wins[i][0]; s.wins[i].y = c.wins[i][1]
+		var g := Logic.shade_grid(s)
+		var m := s.start.get_center()
+		var d := Logic.flood(g, [Logic.cell_of(m.x, m.y)])
+		var same := int(s.open) == int(c.open) and _hash(g) == int(c.grid) and _hash(d) == int(c.reach) and Logic.rest(s, g, d) == int(c.rest)
+		same = same and Array(Logic.exit_cells(s)) == c.exits.map(func(v: float) -> int: return int(v))
+		for t: Array in c.tries: same = same and Logic.legal(s, s.wins[-1], t[0], t[1]) == (int(t[2]) == 1)
+		if not same: bad += 1
+	check(bad == 0, "regles identiques a celles du solveur : %d situations, %d ecarts" % [all.size(), bad])
+
+func play() -> void:
+	var main: Control = load("res://main.tscn").instantiate()
+	main.records_path = ""               # ne touche pas aux vrais records
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	var game: Game = main.game
+	for level in SOLUTIONS.size():
+		_click(main.facade.keys[level].get_global_rect().get_center())
+		check(game.level == level, "touche du niveau %d" % (level + 1))
+		for a: Array in SOLUTIONS[level]:
+			for i in 1500:
+				main._process(DT)
+				if _settled(game) and (not game.s.beam or game.scan_t < 3.5): break
+			var lamp := int(a[0]) == Game.LAMP
+			var from := Vector2(game.s.lamp_x, game.s.lamp_y) if lamp else Vector2(game.s.wins[a[0]].x + 100, game.s.wins[a[0]].y + 14)
+			var to := Vector2(a[1], a[2]) + (Vector2.ZERO if lamp else Vector2(100, 14))
+			_mouse(main, from); _button(main, from, true)
+			for i in range(1, 9): _mouse(main, from.lerp(to, i / 8.0)); main._process(DT)
+			_button(main, to, false)
+		for i in 1500:
+			main._process(DT)
+			if game.modal: break
+		check(game.modal and game.moves == game.par() and game.burns == 0, "niveau %d fini en %d coups, %d brulure" % [level + 1, game.moves, game.burns])
+		check(game.has_medal(level), "medaille du niveau %d" % (level + 1))
+	_mouse(main, Game.DLG.end - Vector2(94, 30)); _button(main, Game.DLG.end - Vector2(94, 30), true)
+	check(game.level == 0 and not game.modal, "bouton du dialogue de fin : retour au niveau 1")
+	main.queue_free()
+
+func _settled(g: Game) -> bool:
+	return g.done or g.goal >= 0 and not g.can_exit and g.wait <= 0 and Vector2(g.vx, g.vy).length() < 2 \
+		and Vector2(g.x - Logic.cell_x(g.goal), g.y - Logic.cell_y(g.goal)).length() < 14
+
+## Coordonnées du jeu vers la fenêtre : l'inverse du galbe, par approches successives.
+func _on_glass(main: Control, p: Vector2) -> Vector2:
+	var v := p / Vector2(800, 450) - Vector2.ONE
+	var s := v
+	for i in 30: s = v / (Vector2.ONE + Vector2(.032 * s.y * s.y, .055 * s.x * s.x))
+	return main.facade.screen.get_global_rect().position + (s * .5 + Vector2(.5, .5)) * main.facade.screen.size
+
+func _send(e: InputEventMouse, at: Vector2) -> void:
+	e.position = at
+	e.global_position = e.position
+	root.push_input(e, true)
+
+func _mouse(main: Control, p: Vector2) -> void: _send(InputEventMouseMotion.new(), _on_glass(main, p))
+
+func _button(main: Control, p: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
+	_send(e, _on_glass(main, p))
+
+func _click(at: Vector2) -> void:
+	_send(InputEventMouseMotion.new(), at)
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
+		_send(e, at)
+
+func stress(rounds: int) -> void:
+	var g := Game.new()
+	var bad := 0; var clear := 0; var wins := 0; var n := 0
+	for k in rounds:
+		g.start(k % 3)
+		for turn in 4:
+			var free := g.s.wins.filter(func(b: Logic.Win) -> bool: return not b.fixed)
+			for q in 60:
+				var b: Logic.Win = free.pick_random()
+				var x := randf() * (Logic.W - b.w)
+				var y := Logic.TOP + randf() * (Logic.H - Logic.TOP - b.h)
+				if Logic.legal(g.s, b, x, y): b.x = x; b.y = y; break
+			if g.level and randf() < .5: g.s.lamp_x = randf_range(60, 1540); g.s.lamp_y = randf_range(90, 840)
+			g.dirty = true
+			for i in 420:
+				if g.done: break
+				var x := g.x; var y := g.y; var burns := g.burns
+				g.frame(.017)
+				if not g.done and burns == g.burns and (x != g.x or y != g.y) and not Logic.dark(g.s, g.x, g.y, 1): clear += 1
+			n += 1
+			if g.done: wins += 1; break
+			g.recalc()
+			if Logic.dark(g.s, g.x, g.y, 1) and (g.goal < 0 or Vector2(g.vx, g.vy).length() < 1 and g.wait <= 0 and g.route[Logic.cell_of(g.x, g.y)] != 0): bad += 1
+	check(bad == 0 and clear == 0, "gestes au hasard : %d gestes, %d victoires, bad %d, clear %d" % [n, wins, bad, clear])

@@ -1,0 +1,84 @@
+shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+// Seconde passe : le verre bombé, la lampe, le halo, le balayage et l'allumage du tube.
+// Galbe : contenu = s * (1 + (.032, .055) * s.yx²). Mêmes constantes dans facade.gd (souris) et case.gdshader (creux).
+
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+uniform vec2 res;
+uniform vec2 lamp;
+uniform float time;
+uniform float held;
+uniform float seed;
+uniform float flick;
+uniform float burst;
+uniform float power;                    // allumage, de 0 à 1
+uniform vec4 ga;
+uniform vec4 gb;
+
+float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+vec3 S(vec2 P, float l) { return textureLod(screen, P / vec2(1600., 900.), l).rgb; }
+
+void fragment() {
+	vec2 px = vec2(UV.x, 1. - UV.y) * res;           // pixels comptés depuis le bas, comme le balayage
+	vec2 s = UV * 2. - 1.;
+	vec2 v = s * (1. + vec2(.032, .055) * s.yx * s.yx);
+	float py = smoothstep(.0, .55, power), pxx = smoothstep(.0, .18, power);
+	v /= vec2(max(pxx, .02), max(py, .006));
+	vec2 P = (v * .5 + .5) * vec2(1600., 900.);
+	float r2 = dot(s, s);
+	float edge = smoothstep(1.002, .994, max(abs(v.x), abs(v.y)));
+	// les failles déchirent quelques lignes autour d'elles
+	float row = floor(P.y / 6.), T = floor(time * 10.), t0 = h1(vec2(row, T));
+	float near = max(exp(-abs(P.y - ga.y - ga.w * .5) / 70.) * exp(-P.x / 260.), exp(-length(P - gb.xy - gb.zw * .5) / 170.));
+	P.x += (h1(vec2(row, T + 3.)) - .5) * (step(.80, t0) * near * 70. + step(.75, t0) * burst * 160.);
+	vec2 ca = s * (.12 + r2 * .45 + burst * 9.);
+	vec3 c = vec3(S(P + ca, 0.).r, S(P, 0.).g, S(P - ca, 0.).b);
+
+	// la lampe : une boule de verre
+	vec2 q = P - lamp;
+	float R = 33., d = length(q);
+	vec3 warm = vec3(1., .70, .42);
+	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick;
+	if (d < R + 1.) {
+		float u = clamp(d / R, 0., 1.), lens = 1. - sqrt(max(1. - u * u * .99, 0.));
+		vec3 g = vec3(0.), w = vec3(0.);
+		for (int i = 0; i < 12; i++) {
+			float x = (float(i) + .5) / 12.;
+			vec3 k = clamp(1.5 - abs(4. * x - vec3(1., 2., 3.)), 0., 1.);
+			g += S(lamp + q * (.55 - lens * (1.1 + .5 * x)), 2.2) * k;
+			w += k;
+		}
+		g /= w;
+		vec2 z = q / R, z1 = z - .2 * vec2(sin(time * .6), cos(time * .5)), z2 = z + .3 * vec2(cos(time * .4), sin(time * .7));
+		float core = .9 * exp(-dot(z1, z1) * 4.5) + .5 * exp(-dot(z2, z2) * 8.);
+		g = g * .7 + vec3(1., .80, .54) * (core * 1.3 + .18) * flick;
+		float hi = pow(abs(dot(normalize(q + 1e-3), vec2(-.6, -.8))), 3.);
+		g += mix(warm, vec3(1.), .6) * exp(-pow((R - d - 1.2) / 1.5, 2.)) * (.35 + 1.1 * hi);
+		c = mix(c, g, smoothstep(R + .7, R - .7, d));
+	}
+	c += vec3(1., .42, .18) * .7 * held * exp(-pow((d - R - 9.) / 1.7, 2.));
+
+	// halo et couleurs
+	vec3 b = S(P, 3.) * .3 + S(P, 4.) * .35 + S(P, 5.) * .35;
+	c += b * b * .30 + max(b - .45, 0.) * vec3(.62, .22, .08) * .5;
+	c = mix(c, 1. - .3 * exp(-(c - .7) / .3), step(.7, c));
+	float l = dot(c, vec3(.3, .59, .11));
+	c = mix(vec3(l), c, .84);
+	c = mix(c, c * c * (3. - 2. * c), .30);
+	c = vec3(.030, .020, .036) + c * (vec3(1., .955, .875) - vec3(.030, .020, .036));
+
+	// tube : lignes de balayage, triades, bande qui défile
+	l = clamp(dot(c, vec3(.3, .59, .11)), 0., 1.);
+	float ln = res.x > 700. ? 1. : .5;
+	c *= 1. - ln * (.085 - .05 * l) * (1. + cos(px.y * 2.0944));
+	float tr = mod(px.x, 3.);
+	c *= 1. + ln * .028 * (vec3(tr < 1. ? 1. : 0., tr >= 1. && tr < 2. ? 1. : 0., tr >= 2. ? 1. : 0.) * 3. - 1.);
+	c *= 1.12 + .035 * exp(-pow((fract(s.y * .5 + .5 - time * .06) - .5) * 7., 2.));
+	c *= 1. - .42 * smoothstep(.75, 2.05, r2);
+	c += (h1(px + seed * 61.) - .5) * (.012 + .036 * sqrt(l) * (1. - .6 * l));
+	c += vec3(1., .9, .95) * .018 * smoothstep(.9, .0, length(s - vec2(-.55, -.75)));
+	c += vec3(1., .92, .85) * (1. - py) * 1.3;
+	float st = 1. - smoothstep(.45, 1., power);
+	c = mix(c, vec3(h1(floor(px / 2.) + seed * 7. + fract(time) * 91.)) * vec3(.75, .68, .72), st * .75);
+	COLOR = vec4(c * edge, 1.);
+}

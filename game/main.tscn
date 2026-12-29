@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="Script" path="res://facade.gd" id="2"]
+[ext_resource type="Script" path="res://sound.gd" id="3"]
+[ext_resource type="Script" path="res://windows.gd" id="4"]
+[ext_resource type="Shader" path="res://shaders/room.gdshader" id="5"]
+[ext_resource type="Shader" path="res://shaders/scene.gdshader" id="6"]
+[ext_resource type="Shader" path="res://shaders/post.gdshader" id="7"]
+
+[sub_resource type="ShaderMaterial" id="room"]
+shader = ExtResource("5")
+
+[sub_resource type="ShaderMaterial" id="scene"]
+shader = ExtResource("6")
+
+[sub_resource type="ShaderMaterial" id="post"]
+shader = ExtResource("7")
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1")
+
+[node name="Room" type="ColorRect" parent="."]
+material = SubResource("room")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Facade" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2")
+
+[node name="Sound" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="Atlas" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(2048, 2048)
+render_target_update_mode = 0
+
+[node name="Draw" type="Node2D" parent="Atlas"]
+script = ExtResource("4")
+
+[node name="Desk" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(2400, 1350)
+render_target_update_mode = 0
+
+[node name="Draw" type="Node2D" parent="Desk"]
+script = ExtResource("4")
+is_desk = true
+
+[node name="View" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1302, 732)
+render_target_update_mode = 4
+
+[node name="Scene" type="ColorRect" parent="View"]
+material = SubResource("scene")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Post" type="ColorRect" parent="View"]
+material = SubResource("post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0

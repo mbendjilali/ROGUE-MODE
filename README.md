@@ -3,24 +3,26 @@
 Jeu de puzzle et d'action pour PC. Un petit programme oublié depuis 1997 tente de s'échapper d'un vieil ordinateur.
 
 ## Lancer le jeu
+Installer Godot 4.8 (`winget install GodotEngine.GodotEngine` sous Windows), puis double-cliquer sur `Jouer.bat`, ou :
 ```
-python3 build.py
+godot --path game
 ```
-puis ouvrir `dist/index.html` dans un navigateur récent (WebGL 2). Aucune autre dépendance.
+Pour ouvrir le projet dans l'éditeur : `godot --path game -e`.
+
+Souris : déplacer les fenêtres et la lampe. R : recommencer. M : couper le son. F11 : plein écran.
 
 ## Tester
 ```
-pip install playwright          # une seule fois ; Google Chrome doit être installé
-python3 tests/play.py           # joue les quatre niveaux avec leur solution
-python3 tests/stress.py         # gestes au hasard, "bad" et "clair" doivent valoir 0
-python3 tests/shots.py          # captures dans tests/shots
-node tools/solver.js 3          # nombre minimal de coups du niveau 3
-node tools/generate.js 4 120    # cherche des niveaux "antivirus" pendant 120 secondes
+godot --headless --path game -s tests/test.gd      # règles, niveaux joués à la souris, gestes au hasard
+node tools/solver.js 3                             # nombre minimal de coups du niveau 3
+node tools/generate.js 4 120                       # cherche des niveaux "antivirus" pendant 120 secondes
 ```
 
 ## Lire ensuite
 - `docs/DESIGN.md` : le jeu complet, ce qui est décidé et ce qui reste ouvert.
-- `docs/ROADMAP.md` : l'ordre de travail, avec la première demande à donner à Claude Code.
+- `docs/ROADMAP.md` : l'ordre de travail.
 - `CLAUDE.md` : lu automatiquement par Claude Code.
+
+`src/`, `build.py` et `tests/` contiennent l'ancienne version web, gardée comme modèle le temps de valider la nouvelle.
 
 Polices intégrées : VT323, Jersey 10 et Michroma, toutes trois sous licence libre SIL OFL.
