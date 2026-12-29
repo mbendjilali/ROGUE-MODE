@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://arena.gd" id="9"]
 [ext_resource type="Script" path="res://hud.gd" id="10"]
 [ext_resource type="Shader" path="res://shaders/forest.gdshader" id="11"]
+[ext_resource type="Shader" path="res://shaders/board.gdshader" id="12"]
+[ext_resource type="Script" path="res://board.gd" id="13"]
+[ext_resource type="Script" path="res://world_view.gd" id="14"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -22,6 +25,9 @@ shader = ExtResource("7")
 
 [sub_resource type="ShaderMaterial" id="forest"]
 shader = ExtResource("11")
+
+[sub_resource type="ShaderMaterial" id="board"]
+shader = ExtResource("12")
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -77,6 +83,35 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 
+[node name="Board" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1600, 900)
+render_target_update_mode = 0
+
+[node name="Varnish" type="ColorRect" parent="Board"]
+material = SubResource("board")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Draw" type="Node2D" parent="Board"]
+script = ExtResource("13")
+
+[node name="BoardIs" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1600, 900)
+render_target_update_mode = 0
+
+[node name="Black" type="ColorRect" parent="BoardIs"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Draw" type="Node2D" parent="BoardIs"]
+script = ExtResource("13")
+is_map = true
+
 [node name="View" type="SubViewport" parent="."]
 disable_3d = true
 size = Vector2i(1302, 732)
@@ -93,6 +128,10 @@ anchor_bottom = 1.0
 [node name="Arena" type="Node2D" parent="View"]
 visible = false
 script = ExtResource("9")
+
+[node name="World" type="Node2D" parent="View"]
+visible = false
+script = ExtResource("14")
 
 [node name="Hud" type="Node2D" parent="View"]
 script = ExtResource("10")

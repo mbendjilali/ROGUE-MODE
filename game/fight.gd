@@ -1,6 +1,7 @@
 class_name Fight extends RefCounted
 ## Le combat contre les Sentinelles. Aucun affichage ici : arena.gd dessine, main.gd transmet les commandes.
-## Deux terrains : l'arène de la touche DEBUG, et un lieu de la forêt quand MIA atteint une faille gardée (ambush).
+## Trois terrains : l'arène de la touche DEBUG, un lieu de la forêt quand MIA atteint une faille gardée (ambush),
+## et la grande carte quand l'œil de ROGUE la voit (hunt) : là, on peut aussi s'en sortir en se cachant.
 ##
 ## Le dilemme : un seul bouclier pour deux menaces. Tourné vers la lampe il fait de l'ombre, tourné vers la Sentinelle
 ## il arrête sa charge. Les Sentinelles se placent exprès à l'opposé de la lampe.
@@ -128,6 +129,15 @@ const TRAP := 3.0                        # la faille se referme, la lampe s'éte
 const TRAP_LIGHT := 1.3                  # …et se rallume, rouge, ce temps avant la fin
 const TRUNK := -8.0                      # on entre un peu sous le feuillage, pas dans le tronc
 const TAKE := 2.2                        # elle brandit l'objet
+# une poursuite sur la grande carte : une vague de plus en plus fournie, puis le calme
+const HUNTS := [[[2, 2, 1, 1, .42, .75, 0]], [[3, 2, 2, 1, .46, .80, 0]], [[4, 3, 2, 1, .50, .85, 0]], [[4, 3, 2, 2, .54, .90, 0]]]
+const GATE := [[3, 2, 2, 1, .48, .85, 0], [4, 3, 2, 2, .54, .95, 1]]      # la sortie est gardée
+const HUNT_REACH := 1250.0               # l'œil éclaire plus loin qu'en patrouille, mais jamais toute la carte
+const SIGHT := 440.0                     # une Sentinelle la voit de là, si rien n'est entre elles
+const SIGHT_UNDER := 130.0               # …ou de là, quand elle est sous une fenêtre
+const HUNT_DRAIN := 15.0                 # l'œil y brûle moins que dans l'arène : l'ombre est plus loin
+const LOSE := 3.2                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
+const UNSEEN := .25                      # au-delà, elles la cherchent là où elles l'ont vue
 
 enum { ARRIVE, STALK, AIM, CHARGE, REST, STUNNED }
 
@@ -172,6 +182,19 @@ class Foe:
 	var look_in := 0.0                   # temps avant de regarder à nouveau
 
 # terrain
+var field := FIELD                       # là où l'on peut aller
+var middle := FIELD.get_center()         # l'œil tourne autour de ce point ; en poursuite, il suit MODE 4
+var hunting := false
+var sealed := false                      # pas de fuite possible
+var drain := LIGHT_DRAIN
+var light_reach := INF                         # portée de la lumière
+var ducts: Array[PackedFloat64Array] = []      # faisceaux de câbles : on ne les traverse pas, mais on voit par-dessus
+var known := Vector2.ZERO                # là où ils l'ont vue pour la dernière fois
+var lost := 0.0                          # depuis combien de temps ils ne la voient plus
+var outcome := &""                       # fin d'une poursuite : won, hid ou fell
+var _world: World
+var _near_t := 0.0
+var _plan_area := FIELD
 var waves: Array = WAVES
 var layout: Array = DESK                 # fenêtres au début d'une vague : coin, taille, sorte, verrouillée
 var exit := EXIT
@@ -280,25 +303,81 @@ func ambush(s: Logic.Situation, door: Logic.Door, from: Vector2) -> void:
 	note = Texts.HELP_ME; burst = 1
 	noise.emit(&"trap"); spoken.emit(Texts.TRAPPED)
 
+## L'œil l'a vue. Le combat commence là où elle est, avec les fenêtres là où elles sont, et la suit partout.
+func hunt(w: World, plan: Array, closed := false) -> void:
+	waves = plan; hunting = true; sealed = closed; _world = w; light_reach = World.EYE_REACH; drain = HUNT_DRAIN
+	field = Rect2(Vector2.ZERO, w.size); home = w.at; middle = w.at; known = w.at
+	layout = []
+	for i in w.wins.size():
+		var b := w.wins[i]
+		if w.zone_of[i] == 0: layout.append([Vector2(b.x, b.y), Vector2(b.w, b.h), 0, false, i])
+	_gather()
+	start()
+	cone = World.EYE_CONE; at = w.at; v = w.v; trail = w.tail.duplicate(); safe_for = .9; pause = .35
+	lamp = w.eye if w.eye_open() and w.eye.distance_to(at) < 1400 else at + Vector2(900, -500)
+	_lamp_from = lamp; _lamp_in = 0; beam = (at - lamp).angle(); _seen = 1.6
+	lamp_a = ((lamp - middle) / Vector2(715, 350)).angle()
+
+## Ce qui l'entoure : inutile d'examiner toute la carte à chaque pas.
+func _gather() -> void:
+	_near_t = .4
+	props = _world.props.filter(func(o: Logic.Win) -> bool: return at.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < 1500)
+	solid = props
+	ducts.assign((_world.walls + _world.mouths).filter(func(a: PackedFloat64Array) -> bool: return World._to_line(at, a) < 1300))
+
+## La voient-ils encore ? Assez longtemps hors de vue, ils abandonnent.
+func _watch(dt: float) -> void:
+	_near_t -= dt
+	if _near_t <= 0: _gather()
+	var far := SIGHT_UNDER if covered() else SIGHT
+	if light > 0 or rampage > 0 or foes.any(func(f: Foe) -> bool: return f.state != ARRIVE and f.at.distance_to(at) < far * (1.15 if f.big else 1.0) and _sight(f.at, at)):
+		known = at; lost = maxf(0, lost - dt * 4)
+		return
+	lost += dt
+	if lost < LOSE or sealed: return
+	won = true; outcome = &"hid"
+	for f in foes: spark.emit(f.at, Vector2.ZERO, 2, 14)
+	foes.clear(); to_come = 0; lamp_off = 1e9
+	noise.emit(&"lose"); spoken.emit(Texts.HID[0])
+
+func _sight(a: Vector2, b: Vector2) -> bool:
+	for o in solid: if Geometry2D.segment_intersects_circle(a, b, Vector2(o.x + o.w / 2, o.y + o.h / 2), o.w / 2 - 6) >= 0: return false
+	for w in panes:
+		if w.box.has_point(b) or w.box.has_point(a): continue
+		if Geometry2D.intersect_polyline_with_polygon([a, b], [w.box.position, Vector2(w.box.end.x, w.box.position.y), w.box.end, Vector2(w.box.position.x, w.box.end.y)]): return false
+	return true
+
+## Le calme revient : l'œil se ferme, elle peut déjà bouger, puis l'exploration reprend.
+func _settle(dt: float) -> void:
+	dusk = minf(1, dusk + dt / 1.1)
+	guard = false; light = 0; swing = 0; smash = 0; _rush_wish = 0; lamp_off = 1e9; lost = 0
+	_move_mia(dt); _drag_trail(dt)
+
+func finished() -> bool: return hunting and outcome != &"" and (outcome == &"fell" or dusk >= 1)
+
 ## Tout près de p, à découvert et sans arbre.
 func _free_spot(p: Vector2) -> Vector2:
 	for r: float in [110, 150, 190, 230, 270]:
 		for i in 24:
 			var q := p + Vector2.from_angle(i * TAU / 24) * r
-			if FIELD.grow(-60).has_point(q) and _clear(q, 40) == q and not layout.any(func(l: Array) -> bool: return Rect2(l[0], l[1]).grow(30).has_point(q)): return q
+			if field.grow(-60).has_point(q) and _clear(q, 40) == q and not layout.any(func(l: Array) -> bool: return Rect2(l[0], l[1]).grow(30).has_point(q)): return q
 	return p
 
 ## Le même point, repoussé hors des troncs et des rochers.
 func _clear(p: Vector2, r: float) -> Vector2:
 	for o in solid:
 		var c := Vector2(o.x + o.w / 2, o.y + o.h / 2)
-		var reach := o.w / 2 + TRUNK + r
-		if p.distance_to(c) < reach: p = c + (c.direction_to(p) if p != c else Vector2.RIGHT) * reach
+		var edge := o.w / 2 + TRUNK + r
+		if p.distance_to(c) < edge: p = c + (c.direction_to(p) if p != c else Vector2.RIGHT) * edge
+	for a in ducts:
+		var c := Geometry2D.get_closest_point_to_segment(p, Vector2(a[0], a[1]), Vector2(a[2], a[3]))
+		if p.distance_to(c) < a[4] + r: p = c + (c.direction_to(p) if p != c else Vector2(a[3] - a[1], a[0] - a[2]).normalized()) * (a[4] + r)
 	return p
 
 func restart_wave() -> void:
 	if trap > 0 or prize_at != Vector2.INF: return
-	if won: start()
+	if hunting: outcome = &"fell"
+	elif won: start()
 	else:
 		restarts += 1; _begin_wave()
 		note = Texts.MELTED[0]
@@ -306,7 +385,7 @@ func restart_wave() -> void:
 func _begin_wave() -> void:
 	foes.clear(); panes.clear()
 	for i in layout.size(): _open(layout[i][0], layout[i][2], layout[i][1], layout[i][3], i)
-	for p in panes: p.shown = 1
+	for p in panes: p.shown = 1; if hunting: p.slot = layout[p.place][4]
 	opened = 0; gone = 0
 	at = home; v = Vector2.ZERO; ink = INK; dead = 0; safe_for = 1; rushing = 0; smash = 0; rush_rest = 0; swing = 0; guard_for = 0
 	shield = SHIELD_HP; broken = 0; rampage = 0; marked.clear()
@@ -315,9 +394,10 @@ func _begin_wave() -> void:
 	lamp_off = 0; _seen = 0; boom = 0; blind = 0
 	to_come = waves[wave][0]; pause = 1.4
 	burst = .8
-	noise.emit(&"hiss"); _announce()
+	noise.emit(&"alarm" if hunting else &"hiss"); _announce()
 
 func _announce() -> void:
+	if hunting: return
 	note = Texts.GUARD_NOTES[wave] if prize else Texts.WAVE_NOTES[wave]
 	spoken.emit(Texts.wave(wave, waves.size()))
 
@@ -366,7 +446,7 @@ static func _corners(center: Vector2, half: Vector2, angle := 0.0) -> PackedVect
 func _cast() -> void:
 	shades.clear()
 	for w in panes:
-		if w.shown > .5: shades.append(shadow_of(lamp, _corners(w.box.get_center(), w.box.size / 2), PANE_T))
+		if w.shown > .5 and not (hunting and w.box.grow(20).has_point(lamp)): shades.append(shadow_of(lamp, _corners(w.box.get_center(), w.box.size / 2), PANE_T))
 	for f in foes:
 		if f.state != ARRIVE: shades.append(shadow_of(lamp, _corners(f.at, FOE_BOX * f.k), FOE_T))
 	if guarding: shades.append(shadow_of(lamp, _corners(shield_center(), SHIELD, aim.angle()), SHIELD_T))
@@ -374,7 +454,7 @@ func _cast() -> void:
 func shield_center() -> Vector2: return at + aim * SHIELD_AT
 
 func in_beam(p: Vector2) -> bool:
-	return lamp_off <= 0 and (absf(angle_difference(beam, (p - lamp).angle())) < cone or p.distance_to(lamp) < AURA)
+	return lamp_off <= 0 and p.distance_to(lamp) < light_reach and (absf(angle_difference(beam, (p - lamp).angle())) < cone or p.distance_to(lamp) < AURA)
 
 func lit(p: Vector2) -> bool:
 	if not in_beam(p): return false
@@ -382,7 +462,7 @@ func lit(p: Vector2) -> bool:
 		var inside := true
 		for k in s: if k.x * p.x + k.y * p.y + k.z > 0: inside = false; break
 		if inside: return false
-	for o in props: if Logic.box_shade(o, lamp.x, lamp.y, p.x, p.y, 0): return false
+	for o in props: if not (hunting and lamp.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < o.w / 2 + 20) and Logic.box_shade(o, lamp.x, lamp.y, p.x, p.y, 0): return false
 	return true
 
 func covered() -> Pane:                  # la fenêtre sous laquelle elle se cache, ou null
@@ -403,6 +483,7 @@ func _step(dt: float) -> void:
 	_move_lamp(dt)
 	if trap > 0: _trapped(dt); return
 	_move_panes(dt)
+	if won and hunting: _settle(dt); return
 	if won: _leave(dt); return
 	if prize_at != Vector2.INF: _collect(dt); return
 	if dead > 0:
@@ -418,6 +499,7 @@ func _step(dt: float) -> void:
 	for f in foes.duplicate(): _move_foe(f, dt)
 	_expose(dt)
 	_drag_trail(dt)
+	if hunting: _watch(dt); if won: return
 	_run_wave(dt)
 
 ## La faille se referme sur elle et la repousse. Le joueur ne peut encore rien faire.
@@ -460,24 +542,26 @@ func _leave(dt: float) -> void:
 
 func _run_wave(dt: float) -> void:
 	_reopen -= dt
-	if panes.size() < layout.size() and _reopen <= 0:
+	if panes.size() < layout.size() and _reopen <= 0 and not layout.is_empty():
 		_reopen = 5
 		var i: int = range(layout.size()).filter(func(k: int) -> bool: return not panes.any(func(w: Pane) -> bool: return w.place == k)).pick_random()
 		var s: Vector2 = layout[i][1]
-		for n in 40:                     # une nouvelle fenêtre s'ouvre là où il y a de la place ; dans la forêt, d'abord à son ancienne place
-			var r := Rect2(layout[i][0] if n == 0 and prize else Vector2(randf_range(80, 1520 - s.x), randf_range(90, 840 - s.y)), s)
+		for n in 1 if hunting else 40:   # une nouvelle fenêtre s'ouvre là où il y a de la place ; dans la forêt, d'abord à son ancienne place
+			var r := Rect2(layout[i][0] if n == 0 and (prize or hunting) else Vector2(randf_range(80, 1520 - s.x), randf_range(90, 840 - s.y)), s)
 			if panes.any(func(w: Pane) -> bool: return w.box.grow(40 if n else 8).intersects(r)) or r.grow(60).has_point(at): continue
 			if n and (layout[i][3] and not _clear_of_lamp(r) or solid.any(func(o: Logic.Win) -> bool: return r.grow(10).intersects(Rect2(o.x, o.y, o.w, o.h)))): continue
 			_open(r.position, layout[i][2], s, layout[i][3], i); noise.emit(&"window")
+			if hunting: panes[-1].slot = layout[i][4]
 			break
 	if pause > 0: pause -= dt; return
 	if to_come == 0 and foes.is_empty():
 		if wave == waves.size() - 1 and prize:
-			prize_at = _clear(_last_fall.clamp(FIELD.position + Vector2(120, 120), FIELD.end - Vector2(120, 120)), 30)
+			prize_at = _clear(_last_fall.clamp(field.position + Vector2(120, 120), field.end - Vector2(120, 120)), 30)
 			lamp_off = 1e9; burst = 1; noise.emit(&"night"); note = Texts.PRIZE_FALLS; spoken.emit(Texts.PRIZE_FALLS)
 			return
 		if wave == waves.size() - 1:
-			won = true; burst = 1; noise.emit(&"open"); spoken.emit(Texts.FIGHT_WON)
+			won = true; burst = 1; noise.emit(&"lose" if hunting else &"open"); spoken.emit(Texts.FIGHT_WON)
+			if hunting: outcome = &"won"
 			return
 		wave += 1; to_come = waves[wave][0]; pause = 2.6
 		ink = minf(INK, ink + WAVE_GAIN)
@@ -487,11 +571,19 @@ func _run_wave(dt: float) -> void:
 		var total: int = waves[wave][0]
 		if to_come in ([1] if prize and waves[wave][6] else [[], [total / 2], [total * 2 / 3, 1]][waves[wave][6]]):      # au milieu de la vague, le second pour finir
 			f.big = true; f.k = BIG; f.hp = BIG_HP; f.clock = 1.3
-		var a := (at - FIELD.get_center()).angle() + PI + randf_range(-1.1, 1.1)      # loin d'elle
-		f.at = _clear(FIELD.get_center() + Vector2(cos(a) * 690, sin(a) * 340), FOE * f.k)
+		var a := (at - middle).angle() + PI + randf_range(-1.1, 1.1)      # loin d'elle
+		f.at = _landing(FOE * f.k) if hunting else _clear((middle + Vector2(cos(a) * 690, sin(a) * 340)).clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), FOE * f.k)
 		_place += 1; f.place = _place % PLACES.size()
 		foes.append(f); to_come -= 1; pause = .5
 		noise.emit(&"big" if f.big else &"alert")
+
+## Sur la grande carte, une Sentinelle arrive dans le terrain ouvert, jamais derrière la clôture d'un nœud : elle y serait hors d'atteinte.
+func _landing(r: float) -> Vector2:
+	var p := at
+	for i in 60:
+		p = middle + Vector2.from_angle(randf() * TAU) * Vector2(690, 390) * randf_range(.6, 1)
+		if field.grow(-70).has_point(p) and p.distance_to(at) > 260 and _world.zone_at(p) == 0 and not _blocked(p, r + 6): return p
+	return _clear(p.clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), r)
 
 # ---------- la lampe appartient à l'ennemi ----------
 
@@ -500,16 +592,17 @@ func _move_lamp(dt: float) -> void:
 	lamp_a += dt * ORBIT
 	blind = blind + dt if dead <= 0 and lamp_off <= 0 and at.distance_to(lamp) < BLIND and absf(angle_difference(beam, (at - lamp).angle())) > cone else maxf(0, blind - dt * 2)
 	if blind > BLIND_FOR: _leap()
-	lamp = FIELD.get_center() + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
+	if hunting: middle = middle.lerp(known, 1 - exp(-dt * 1.7)); light_reach = move_toward(light_reach, HUNT_REACH, dt * 900)
+	lamp = middle + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
 	if _lamp_in < 1:
-		if trap <= 0: _lamp_in = minf(1, _lamp_in + dt / 3)
+		if trap <= 0: _lamp_in = minf(1, _lamp_in + dt / (1.4 if hunting else 3.0))
 		lamp = _lamp_from.lerp(lamp, smoothstep(0, 1, _lamp_in))
 	_seen = 1.6 if light > 0 else maxf(0, _seen - dt)
 	var turn: float = waves[wave][4]
-	cone = move_toward(cone, waves[wave][5], dt * .05)
+	cone = move_toward(cone, waves[wave][5], dt * (.5 if hunting else .05))
 	var want := (at - lamp).angle()
 	if _seen <= 0:                       # elle l'a perdue : elle balaie autour du centre
-		want = (FIELD.get_center() - lamp).angle() + .85 * sin(time * .55)
+		want = (middle - lamp).angle() + .85 * sin(time * .55)
 		turn *= .9
 	beam += clampf(angle_difference(beam, want), -turn * dt, turn * dt)
 
@@ -517,7 +610,7 @@ func _move_lamp(dt: float) -> void:
 func _leap() -> void:
 	spark.emit(lamp, Vector2.ZERO, 2, 18)
 	blind = 0; _lamp_in = 1; lamp_a += PI; lamp_off = maxf(lamp_off, LEAP); _seen = 1.6
-	lamp = FIELD.get_center() + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
+	lamp = middle + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
 	beam = (at - lamp).angle(); burst = maxf(burst, .45)
 	noise.emit(&"leap"); spark.emit(lamp, Vector2.ZERO, 2, 18)
 
@@ -530,7 +623,7 @@ func _expose(dt: float) -> void:
 	if rampage > 0: light = 0
 	if light > 0:
 		shade_for = 0
-		ink -= LIGHT_DRAIN * light * dt
+		ink -= drain * light * dt
 		_scorch -= dt * light
 		if _scorch <= 0: _scorch = .22; noise.emit(&"scorch"); spark.emit(at, (at - lamp).normalized(), 0, 2)
 	else:
@@ -552,14 +645,14 @@ func _move_panes(dt: float) -> void:
 			spark.emit(w.box.get_center(), Vector2.ZERO, 2, 26); noise.emit(&"close")
 			continue
 		if w.fixed: w.v = Vector2.ZERO; continue
-		if w.box.grow(24).has_point(lamp):   # posée sur la lampe, elle éteindrait toute l'arène : la lampe la repousse
+		if not hunting and w.box.grow(24).has_point(lamp):   # posée sur la lampe, elle éteindrait toute l'arène : la lampe la repousse
 			w.v = w.v.lerp((FIELD.get_center() - lamp).normalized() * 420, 1 - exp(-dt * 6))
 		if w.v.length() < 8: w.v = Vector2.ZERO; w.thrown = false; continue
 		w.box.position += w.v * dt
 		w.v *= exp(-PANE_DRAG * dt)
 		for i in 2:                      # rebond sur les bords
-			if w.box.position[i] < FIELD.position[i]: w.box.position[i] = FIELD.position[i]; w.v[i] = absf(w.v[i]) * .45
-			if w.box.end[i] > FIELD.end[i]: w.box.position[i] = FIELD.end[i] - w.box.size[i]; w.v[i] = -absf(w.v[i]) * .45
+			if w.box.position[i] < field.position[i]: w.box.position[i] = field.position[i]; w.v[i] = absf(w.v[i]) * .45
+			if w.box.end[i] > field.end[i]: w.box.position[i] = field.end[i] - w.box.size[i]; w.v[i] = -absf(w.v[i]) * .45
 		for o in solid:                  # rebond sur un tronc ou un rocher
 			var c := Vector2(o.x + o.w / 2, o.y + o.h / 2)
 			var d := c.clamp(w.box.position, w.box.end) - c
@@ -620,7 +713,7 @@ func _move_mia(dt: float) -> void:
 		var goal := steer.limit_length(1) * (GUARD_SPEED if guarding else SPEED)
 		v = v.lerp(goal, 1 - exp(-dt * (16 if v.length() < SPEED * 1.15 else 7)))
 	at += v * dt
-	at = _clear(at, BODY).clamp(FIELD.position + Vector2(BODY, BODY), FIELD.end - Vector2(BODY, BODY))
+	at = _clear(at, BODY).clamp(field.position + Vector2(BODY, BODY), field.end - Vector2(BODY, BODY))
 
 ## La ruée blesse et écarte ce qu'elle traverse, et coupe une annonce tant que la direction n'est pas fixée.
 func _ram() -> void:
@@ -781,7 +874,8 @@ func _move_foe(f: Foe, dt: float) -> void:
 	if f in marked: return
 	if f.hold > 0: f.hold -= dt; return
 	f.clock -= dt; f.poise -= dt; f.slip -= dt; f.slip_rest -= dt
-	var to := at - f.at
+	var there := at if not hunting or lost < UNSEEN else known      # hors de vue, elles vont là où elles l'ont vue
+	var to := there - f.at
 	var ahead := to + v.limit_length(SPEED) * LEAD
 	match f.state:
 		ARRIVE:
@@ -789,8 +883,8 @@ func _move_foe(f: Foe, dt: float) -> void:
 		STALK:
 			# elle vise la place opposée à la lampe : MIA se retrouve entre la lumière et le coup
 			# mais si le bouclier est levé, elle passe dans son dos
-			var back := (-aim if guarding else (at - lamp).normalized()).rotated(PLACES[f.place] * (.6 if guarding else 1.0))
-			var spot := _clear((at + back * (250 + 45 * (f.place % 2))).clamp(FIELD.position + Vector2(45, 45), FIELD.end - Vector2(45, 45)), FOE * f.k)
+			var back := (-aim if guarding else (there - lamp).normalized()).rotated(PLACES[f.place] * (.6 if guarding else 1.0))
+			var spot := _clear((there + back * ((250 if there == at else 90) + 45 * (f.place % 2))).clamp(field.position + Vector2(45, 45), field.end - Vector2(45, 45)), FOE * f.k)
 			var go := f.at.direction_to(spot) * (BIG_SPEED if f.big else FOE_SPEED) * minf(1, f.at.distance_to(spot) / 40)
 			f.look_in -= dt
 			if f.look_in <= 0: f.look_in = .12; f.round = not _open_way(f.at, spot)
@@ -804,13 +898,13 @@ func _move_foe(f: Foe, dt: float) -> void:
 			f.dir = f.dir.slerp(to.normalized(), minf(1, dt * 8)) if to.length() > 1 else f.dir
 			f.patience += dt
 			f.near_for = f.near_for + dt if to.length() < SNAP_NEAR * f.k else 0.0
-			if f.near_for > SNAP_AFTER and covered() == null:
+			if f.near_for > SNAP_AFTER and covered() == null and there == at:
 				f.near_for = 0; f.snap = true; f.chain = 0
 				_aim(f, SNAP_WARN)
 				return
 			var busy := foes.filter(func(o: Foe) -> bool: return o.state in [AIM, CHARGE]).size()
 			var hidden := covered() != null
-			if f.clock <= 0 and busy < waves[wave][2] and (to.length() < 470 or f.patience > FED_UP) and (not hidden or f.patience > 1.8):
+			if there == at and f.clock <= 0 and busy < waves[wave][2] and (to.length() < 470 or f.patience > FED_UP) and (not hidden or f.patience > 1.8):
 				f.patience = 0; f.chain = BIG_CHAIN if f.big else waves[wave][3] - 1
 				_aim(f, (BIG_WARN if f.big else WARN) * (.7 if f.raging else 1.0))
 		AIM:
@@ -828,7 +922,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 			f.v *= exp(-dt * 6)
 			if f.clock <= 0: f.state = STALK; f.clock = randf_range(.15, .55)
 	f.at += f.v * dt
-	var kept := f.at.clamp(FIELD.position + Vector2(FOE, FOE) * f.k, FIELD.end - Vector2(FOE, FOE) * f.k)
+	var kept := f.at.clamp(field.position + Vector2(FOE, FOE) * f.k, field.end - Vector2(FOE, FOE) * f.k)
 	if kept != f.at and f.state == CHARGE: _stagger(f, STAGGER * (2 if f.big else 1)); f.v = -f.dir * 200; noise.emit(&"thud"); burst = maxf(burst, .1)
 	f.at = kept
 	_bump_solid(f)
@@ -844,19 +938,22 @@ func _open_way(a: Vector2, b: Vector2) -> bool:
 func _blocked(p: Vector2, r: float) -> bool:
 	for w in panes: if w.box.grow(r).has_point(p): return true
 	for o in solid: if p.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < o.w / 2 + TRUNK + r: return true
+	for a in ducts: if World._to_line(p, a) < a[4] + r: return true
 	return false
 
 ## La direction à prendre pour contourner : de maille en maille, vers MIA. Le plan est refait quatre fois par seconde, si besoin.
 func _way_round(p: Vector2) -> Vector2:
-	var nx := int(FIELD.size.x / STEP)
-	var ny := int(FIELD.size.y / STEP)
+	if time - _plan_at > .25 or time < _plan_at:
+		_plan_area = Rect2((known - Vector2(800, 440)).snappedf(STEP), Vector2(1600, 880)).intersection(field) if hunting else field
+	var nx := int(_plan_area.size.x / STEP)
+	var ny := int(_plan_area.size.y / STEP)
 	if time - _plan_at > .25 or time < _plan_at:
 		_plan_at = time
 		_plan.resize(nx * ny); _plan.fill(-1)
 		for i in nx * ny:
 			@warning_ignore("integer_division")
-			if _blocked(FIELD.position + Vector2(i % nx + .5, i / nx + .5) * STEP, FOE * .9): _plan[i] = -2
-		var first := Vector2i(((at - FIELD.position) / STEP).clamp(Vector2.ZERO, Vector2(nx - 1, ny - 1)))
+			if _blocked(_plan_area.position + Vector2(i % nx + .5, i / nx + .5) * STEP, FOE * .9): _plan[i] = -2
+		var first := Vector2i((((known if hunting else at) - _plan_area.position) / STEP).clamp(Vector2.ZERO, Vector2(nx - 1, ny - 1)))
 		var todo := PackedInt32Array([first.y * nx + first.x])
 		_plan[todo[0]] = 0
 		var h := 0
@@ -864,7 +961,7 @@ func _way_round(p: Vector2) -> Vector2:
 			var c := todo[h]; h += 1
 			for n: int in [c - 1 if c % nx else -1, c + 1 if c % nx < nx - 1 else -1, c - nx, c + nx]:
 				if n >= 0 and n < _plan.size() and _plan[n] == -1: _plan[n] = _plan[c] + 1; todo.append(n)
-	var me := Vector2i(((p - FIELD.position) / STEP).clamp(Vector2.ZERO, Vector2(nx - 1, ny - 1)))
+	var me := Vector2i(((p - _plan_area.position) / STEP).clamp(Vector2.ZERO, Vector2(nx - 1, ny - 1)))
 	var best := _plan[me.y * nx + me.x]
 	if best < 0: best = 1 << 20
 	var to := Vector2.ZERO
@@ -872,7 +969,7 @@ func _way_round(p: Vector2) -> Vector2:
 		for i in range(maxi(0, me.x - 1), mini(nx, me.x + 2)):
 			var v := _plan[j * nx + i]
 			if v < 0 or v >= best or i != me.x and j != me.y and (_plan[me.y * nx + i] < 0 or _plan[j * nx + me.x] < 0): continue
-			best = v; to = p.direction_to(FIELD.position + Vector2(i + .5, j + .5) * STEP)
+			best = v; to = p.direction_to(_plan_area.position + Vector2(i + .5, j + .5) * STEP)
 	return to
 
 func _aim(f: Foe, seconds: float) -> void:
@@ -882,7 +979,7 @@ static func reach_of(f: Foe) -> float: return SNAP_LENGTH if f.snap else BIG_LEN
 
 ## Un tronc ou un rocher : une charge s'y écrase, même celle du super-sbire ; sinon elle le contourne.
 func _bump_solid(f: Foe) -> void:
-	if f.state == ARRIVE or solid.is_empty(): return
+	if f.state == ARRIVE or solid.is_empty() and ducts.is_empty(): return
 	var free := _clear(f.at, FOE * f.k)
 	if free == f.at: return
 	var n := (free - f.at).normalized()

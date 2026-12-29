@@ -6,7 +6,7 @@ signal chosen(what: StringName, value: float)
 
 const BAR := 36.0
 const MENU_X := [44.0, 150.0, 222.0]
-const ITEMS := [[&"debug"], [&"world"], [&"full", &"volume", &"reset", &"quit"]]
+const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume", &"reset", &"quit"]]
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const MAP := Rect2(160, 84, 1280, 734)
@@ -19,6 +19,8 @@ var open := &""                          # "", "menu", "map"
 var menu := 0
 var full := false
 var volume := .7
+var board: Texture2D                     # le sol de la grande carte
+var bar: Texture2D                       # le bureau, dont on redessine la barre par-dessus la carte qui défile
 var night := 0.0
 var picked := 0                          # lieu choisi sur la carte
 var _at := Vector2(-1, -1)               # pointeur
@@ -56,6 +58,8 @@ func show_map(on: bool) -> void:
 
 func close() -> void: open = &""; queue_redraw()
 
+func idle() -> bool: return _banner_t <= 0 and open == &""
+
 ## Ce que la carte cache, lampe comprise.
 func over_lamp() -> Vector4: return Vector4(MAP.position.x, MAP.position.y, MAP.size.x, MAP.size.y) if open == &"map" else Vector4.ZERO
 
@@ -71,11 +75,12 @@ func takes(kind: String, p: Vector2) -> bool:
 func over_something() -> bool:
 	if FULL.has_point(_at) or _title_at(_at) >= 0: return true
 	if open == &"menu": return _item_at(_at) >= 0
+	if world: return open == &"map" and _close_box().has_point(_at)
 	return open == &"map" and (_tile_at(_at) >= 0 or _close_box().has_point(_at) or _go_box().has_point(_at))
 
 func _hover() -> void:
 	if open == &"menu" and _title_at(_at) >= 0: menu = _title_at(_at)
-	if open == &"map" and _tile_at(_at) >= 0: picked = _tile_at(_at)
+	if open == &"map" and not world and _tile_at(_at) >= 0: picked = _tile_at(_at)
 
 func _press(p: Vector2) -> bool:
 	var t := _title_at(p)
@@ -91,6 +96,9 @@ func _press(p: Vector2) -> bool:
 		close()
 		if what: chosen.emit(what, 0)
 		return true
+	if open == &"map" and world:
+		if not MAP.has_point(p) or _close_box().has_point(p): close()
+		return true
 	if open == &"map":
 		if _tile_at(p) >= 0: _go(_tile_at(p))
 		elif _go_box().has_point(p): _go(picked)
@@ -105,6 +113,7 @@ func key(k: int) -> bool:
 	if open == &"": return false
 	if k == KEY_ESCAPE: close(); return true
 	if open != &"map": return false
+	if world: if k == KEY_TAB: close(); return true
 	match k:
 		KEY_TAB: close()
 		KEY_LEFT: _pick(Vector2.LEFT)
@@ -149,13 +158,15 @@ static func _wide(t: String, size: int, font: Font = TITLE) -> float: return fon
 func _draw() -> void:
 	if game == null or game.s == null: return
 	_k = 1.0; _o = Vector2.ZERO
-	for r in game.s.locked if not fight or fight.prize else []: padlock(self, r.get_center().clamp(Vector2(30, 80), Vector2(1570, 860)), 4, Color("#e8b04a"))
+	for r in game.s.locked if not world and (not fight or fight.prize) else []: padlock(self, r.get_center().clamp(Vector2(30, 80), Vector2(1570, 860)), 4, Color("#e8b04a"))
 	if _banner_t > 0 and open == &"": _draw_banner()
 	_draw_bar()
 	if open == &"menu": _draw_menu()
-	if open == &"map": _draw_map()
+	if open == &"map" and world: _draw_region()
+	elif open == &"map": _draw_map()
 
 func _draw_bar() -> void:
+	if world and bar: draw_texture_rect_region(bar, Rect2(0, 0, 1600, BAR), Rect2(0, 0, bar.get_width(), bar.get_height() * BAR / 900), Color(.42, .46, .62))
 	var hot := _title_at(_at)
 	if open == &"menu": hot = menu
 	if hot >= 0:
@@ -172,7 +183,12 @@ func _draw_bar() -> void:
 
 ## La batterie du jeu, ou l'encre de MIA en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:
-	if game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
+	if world:                            # les moitiés d'adresse trouvées
+		for i in world.total():
+			var on := i < world.pieces.size()
+			_rect(1118 + i * 40, 8, 34, 20, Color("#ffc65a") * _tint if on else Color("#1c1a17"))
+			for n in 3: _rect(1123 + i * 40 + n * 9, 14, 6, 8, Color("#5a3410") if on else Color("#4a4740"))
+	elif game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
 	if _total <= 0: return
 	var w := _total * CELL_W + 8
 	var x := 1356 - w + (roundf(sin(_shake * 60) * 5) if _shake > 0 else 0.0)
@@ -212,6 +228,35 @@ func _draw_banner() -> void:
 	_rect(800 - w / 2, y, w, 3, Color(ORANGE, a))
 	_text(_banner, 800, y + 42, 64, Color(PAPER, a), TITLE, 0, 1)
 	_text(_under, 800, y + 86, 24, Color(.95, .72, .45, a), MONO, 0, 1)
+
+# ---------- carte de la forêt ----------
+
+func _draw_region() -> void:
+	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .45))
+	_o = MAP.position
+	_rect(8, 10, MAP.size.x, MAP.size.y, Color(0, 0, 0, .35))
+	_frame(MAP.size.x, MAP.size.y, Texts.THREADS, false)
+	_rect(0, 28, MAP.size.x, MAP.size.y - 28, Color("#0b1016"))
+	_text(Texts.MAP_CLOSE, MAP.size.x - 16, 15, 20, Color("#a89f92"), MONO, 0, 2)
+	_o = Vector2.ZERO
+	var r := Rect2(MAP.position + Vector2(40, 42), Vector2(1200, 675))
+	var k := r.size.x / world.size.x
+	draw_texture_rect(board, r, false, Color(.92, .98, 1.0))
+	for l in world.lamps: draw_circle(r.position + l.at * k, l.r * k, Color(1, .72, .36, .20)); draw_circle(r.position + l.at * k, 5, Color("#ffd28a"))
+	for j in 9:                          # brouillard : ce qu'elle n'a pas vu
+		for i in 16:
+			if not world.visited[j * 16 + i]: draw_rect(Rect2(r.position + Vector2(i, j) * 75, Vector2(75, 75)), Color(.035, .05, .07, .90))
+	for i in world.saves.size(): if world.visited[int(world.saves[i].y / 300) * 16 + int(world.saves[i].x / 300)]: draw_circle(r.position + world.saves[i] * k, 6, Color("#8fb4ff") if i == world.save else Color("#5a6f94"))
+	for z in world.zones:
+		if z.piece == "" or world.pieces.has(z.piece): continue
+		var p := r.position + z.goal * k
+		_rect(p.x - 13, p.y - 8, 26, 16, Color("#ffc65a")); for n in 3: _rect(p.x - 9 + n * 7, p.y - 3, 4, 6, Color("#5a3410"))
+	var out := r.position + world.exit.get_center() * k
+	if world.pieces.size() < world.total(): padlock(self, out, 2.4, Color("#e8b04a"))
+	else: _rect(out.x - 6, out.y - 22, 12, 44, Color("#c9a6e8"))
+	var me := r.position + (fight.at if fight else world.at) * k      # deux yeux dans l'encre : elle est ici
+	draw_circle(me, 15, Color("#8fb4ff")); draw_circle(me, 13, Color("#0a060c"))
+	for s: float in [-4, 4]: _rect(me.x + s - 1.5, me.y - 5, 3, 7, Color("#ffe9c8"))
 
 # ---------- carte ----------
 

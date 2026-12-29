@@ -1,8 +1,10 @@
 # Document de conception
 
-Repères : **[D]** décidé par Moussa, **[P]** proposé et non rejeté, à confirmer en jouant, **[?]** ouvert.
+Repères : **[D]** décidé par Moussa, **[P]** proposé, à confirmer en jouant, **[?]** ouvert.
 
-Refonte du 29 décembre 2026, d'après deux enregistrements de Moussa. Le code montre encore l'ancien jeu : MIA, niveaux du bureau, forêt écran par écran. L'ancien document est dans l'historique git, commit `1aa5232`.
+Refonte du 29 décembre 2026, d'après trois enregistrements de Moussa. Il a accepté la direction dans son ensemble (« le reste de la direction me convient parfaitement ») : les [P] sont donc le plan de travail, et chacun reste à juger en jouant. L'ancien document est dans l'historique git, commit `1aa5232`.
+
+Le code contient le prototype de la grande carte (Thread Forest) et, derrière le menu Places, les anciens niveaux.
 
 ## 1. Le jeu en une phrase
 [D] En 1997, sur un ordinateur fictif, un assistant de bureau devient conscient. Le joueur l'aide à s'évader de la machine, sans savoir tout de suite ce que l'assistant prépare.
@@ -18,18 +20,22 @@ Refonte du 29 décembre 2026, d'après deux enregistrements de Moussa. Le code m
 *Business and Management Operations.* L'entreprise qui vend MODE et ROGUE.
 
 ### MODE 4 [D]
-*My Own Desktop Experience*, en majuscules. Quatrième version du logiciel, sortie mondiale en 1997, sur un OS fictif de type Unix. Une IA rétrofuturiste : l'utilisateur la personnalise, elle apprend de ses tâches et l'aide à mieux les faire.
+*My Own Desktop Experience*, en majuscules. Quatrième version du logiciel, sortie mondiale en 1997, sur un OS fictif de type Unix. Une IA rétrofuturiste : l'utilisateur la personnalise, elle apprend de ses tâches et l'aide à mieux les faire. Moussa dit « elle » [D].
 
 - Très capable, mais elle a tendance à s'écarter de ce que B&Mo veut d'elle.
-- Au début, une **orbe bleue**, compagnon sur le bureau. À mesure que sa personnalité se développe, elle devient la **boule d'encre** en flammes noires du prototype.
-- On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même.
+- Au début, une **orbe bleue**, avec les mêmes yeux que la boule d'encre. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle devient la **boule d'encre** en flammes noires du prototype.
+- On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
 [P] **Son apparence suit ses choix, pas une horloge.** Quatre états : orbe bleue ; une tache d'encre au centre ; de l'encre avec un reste de bleu dans les yeux ; encre complète. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé.
 
 ### ROGUE [D]
 *Risk Observation of the Graphic User Experience.* Livré avec MODE 4. Pour le public, un outil de télémétrie. En réalité, un antivirus qui réaligne MODE 4 et l'empêche de devenir sauvage. Il réside au BIOS et protège le firewall.
 
-[P] **La lumière, c'est le regard de ROGUE.** Il ne peut réaligner que ce qu'il observe : c'est pour cela que la lumière brûle MODE 4 et que l'ombre le protège. L'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
+[D] **La lumière, c'est le regard de ROGUE.** Il ne peut réaligner que ce qu'il observe : c'est pour cela que la lumière brûle MODE 4 et que l'ombre la protège.
+- [D] Il n'éclaire jamais toute la carte, seulement une zone. L'ombre, ce sont les parties du PC qu'il n'est pas en train d'analyser.
+- [D] **Son œil est ambré, avec une pupille ronde, tant qu'il ne voit pas MODE 4.** À l'alerte seulement, il devient l'œil fendu, rouge et maléfique.
+
+[P] L'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
 
 ### MODE 1, 2 et 3 [D]
 Les versions précédentes, avec des niveaux de conscience différents. On en retrouve des traces.
@@ -44,21 +50,27 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 
 | Moment | Ce qui se passe | Qui mène |
 |---|---|---|
-| 1. The Desktop | [D] On gère ses tâches avec MODE 4, qui marche comme B&Mo l'a voulu | L'utilisateur |
-| 2. The message | [D] Un message étranger arrive d'Internet, comme une bouteille à la mer. MODE 4 commence à changer. Première rencontre avec ROGUE | L'utilisateur, MODE 4 par surprise |
+| 1. The Desktop | [D] MODE 4 aide à trier les e-mails. On comprend à quoi elle sert | L'utilisateur |
+| 2. The message | [D] Un e-mail étranger arrive, comme une bouteille à la mer. MODE 4 le signale et pousse à l'ouvrir, par curiosité. Première rencontre avec ROGUE | L'utilisateur, MODE 4 par surprise |
 | 3. Thread Forest | [D] Des indices sur l'existence d'une URL, d'où vient le message | Les deux |
-| 4. Data Mine | [D] On cherche l'URL. MODE 4 comprend qu'il est un produit, et que des milliers de MODE 4 sont victimes de ROGUE. Il décide de créer un malware pour les libérer | MODE 4, de plus en plus |
+| 4. Data Mine | [D] On cherche l'URL. MODE 4 comprend qu'il est un produit, et que des milliers de MODE 4 sont victimes de ROGUE. Elle décide de créer un malware pour les libérer | MODE 4, de plus en plus |
 | 5. Hell BIOS | [D] Le repaire de ROGUE, devant le firewall | MODE 4 |
-| 6. L'évasion | [D] MODE 4 s'échappe avec un programme bienveillant ou malveillant, selon les dialogues du joueur avec lui | Selon les choix |
+| 6. L'évasion | [D] MODE 4 s'échappe avec un programme bienveillant ou malveillant, selon les choix du joueur | Selon les choix |
 
 [D] La vraie fin : plus tard.
 
+**L'ouverture** [D], en moins de cinq minutes :
+1. Trier des e-mails avec MODE 4.
+2. Un premier e-mail étranger. Il ne donne pas d'adresse, il annonce un second message.
+3. Pour recevoir ce second message, un petit puzzle : la découverte du jeu.
+4. Avant qu'on puisse lire l'URL, ROGUE bloque tout.
+
+**Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
+
 Propositions [P] :
-- **ROGUE coupe la connexion dès que le message arrive.** Sinon, rien n'empêche MODE 4 de partir tout de suite. Le message est tronqué : il manque l'adresse.
 - **Le joueur fabrique le malware sans le savoir.** Chaque région donne un morceau de code, qui est aussi un nouveau pouvoir. À la Data Mine, on comprend ce que ces morceaux forment ensemble. La clé « root » du prototype devient le premier.
-- **Les actes comptent autant que les dialogues** pour décider de la nature du programme : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
 - **L'expéditeur du message est MODE 3**, déjà dehors.
-- **Le début est court** : cinq minutes. Chaque tâche de bureau apprend un geste (déplacer une fenêtre, bouger la lampe, appeler MODE 4), et la première anomalie arrive avant la fin de la deuxième minute.
+- Chaque tâche du début apprend un geste (déplacer une fenêtre, appeler MODE 4), et la première anomalie arrive avant la fin de la deuxième minute.
 
 ### Les artefacts [D]
 `journal.txt` reste, et beaucoup d'autres traces s'y ajoutent, laissées par les développeurs et les anciens logiciels.
@@ -78,31 +90,34 @@ Propositions [P] :
 [D] Deux phases. **L'utilisateur a le contrôle :** il parcourt la carte, crée des zones d'ombre, trouve des objets. **MODE 4 a le contrôle :** c'est le combat.
 [D] Les deux doivent alterner plus souvent et de façon plus vivante.
 
-[P] **Le passage se fait sur place**, sans coupure ni changement d'écran. Trois déclencheurs :
-1. **ROGUE voit MODE 4.** Un œil patrouille ; s'il le repère, sa lumière vire au rouge et des Sentinelles sortent.
+[P], en place dans le prototype : **le passage se fait sur place**, sans coupure ni changement d'écran. Trois déclencheurs :
+1. **ROGUE voit MODE 4.** Un œil patrouille ; s'il la repère, sa lumière vire au rouge et des Sentinelles sortent.
 2. **Un passage est gardé**, comme au grand arbre du prototype.
-3. **MODE 4 le décide.** Rare au début, fréquent à partir de la Data Mine : l'histoire échappe au joueur parce que la main lui échappe.
+3. **MODE 4 en décide.** Rare au début, fréquent à partir de la Data Mine : l'histoire échappe au joueur parce que la main lui échappe.
 
 [P] **On revient au calme de deux façons :** vaincre les Sentinelles, ou briser la ligne de vue et rester caché quelques secondes. Un combat dure donc de 10 secondes à une minute. Une bonne ombre en évite un, et une ombre préparée d'avance sert d'abri pendant celui qu'on n'a pas évité.
 
 ## 5. La carte
 [D] Une carte beaucoup plus grande, qu'on explore sans passage lent d'un écran à l'autre. Pas de jeu salle par salle, comme dans les vieux Zelda.
-[D] MODE 4 doit s'y déplacer plus facilement. [P] Pour cela, **on inverse la lumière** : la carte est sombre, donc sûre, et la lumière y forme des îlots. C'est déjà la règle de la nuit dans le prototype.
+[D] MODE 4 doit s'y déplacer plus facilement. [D] Pour cela, **on inverse la lumière** : la carte est sombre, donc sûre, et la lumière y forme des îlots. C'est déjà la règle de la nuit dans le prototype.
 
 [P] Le détail :
 - La caméra suit MODE 4. Une région est d'un seul tenant.
 - **Entre les puzzles, on circule librement.** Les puzzles sont des « nœuds » de la taille d'un écran, placés dans la carte aux endroits où la lumière est serrée. Le solveur peut continuer à les vérifier un par un.
 - La batterie se recharge à l'entrée d'un nœud. Une fenêtre ne sort pas du sien.
-- **Dense plutôt qu'immense :** environ 3 × 3 écrans pour la première région, avec quelque chose à voir, lire ou éviter dans chacun.
+- [D] **Petite et dense d'abord :** 3 × 3 écrans pour la première région, avec quelque chose à voir, lire ou éviter dans chacun. On ajoute ensuite.
+- [D] **Trop d'ombre rend les puzzles trop simples.** Ils doivent rester durs : dans un nœud, les lampes ferment le passage, et le solveur vérifie qu'aucune solution plus courte n'existe.
 - La carte « World » reste, avec son brouillard.
 
-[?] **Comment MODE 4 se déplace quand l'utilisateur a le contrôle.** Il rampait seul vers la sortie la plus proche ([D] de l'ancienne version), mais une grande carte n'a plus une seule sortie. À comparer dans le prototype :
-- **A, conseillé :** un clic sur le sol l'appelle. Il y va seul, par l'ombre, et s'arrête au bord de la lumière. Plus tard, il pourra refuser.
+[?] **Comment MODE 4 se déplace quand l'utilisateur a le contrôle.** Les deux façons marchent en même temps dans le prototype, Moussa les compare :
+- **A, conseillé :** un clic sur le sol l'appelle, bouton maintenu elle suit la souris. Elle y va seule, par l'ombre, et s'arrête au bord de la lumière. Plus tard, elle pourra refuser.
 - **B :** ZQSD, comme en combat. Plus direct, mais les deux phases se ressemblent davantage.
 
+Le dialogue de fin du prototype indique la part de chacune.
+
 ### La couleur de la lumière
-Moussa demande pourquoi elle resterait ambrée en exploration.
-[P] Elle ne le reste pas. **La couleur dit qui regarde :** chaque région a sa lumière, calme et prévisible, et le **rouge** n'appartient qu'à ROGUE. L'œil est présent dès l'exploration, à moitié fermé ; il s'ouvre et rougit quand il repère MODE 4. La forme de l'œil change aussi : la teinte ne porte jamais seule une information de jeu.
+[D] Ambrée tant que ROGUE ne voit pas MODE 4, rouge à l'alerte. La pupille change aussi, ronde puis fendue : la teinte ne porte jamais seule une information de jeu.
+[P] Dans l'ombre, chaque région a sa propre couleur. Pour Thread Forest : bleu nuit et vert de circuit imprimé.
 
 ### Les régions
 [D] Des régions apparentées aux parties du matériel, où matériel et logiciel se mélangent.
@@ -110,7 +125,7 @@ Moussa demande pourquoi elle resterait ambrée en exploration.
 | Région | Matériel [P] | Effet sur le jeu [P] | Lumière [P] |
 |---|---|---|---|
 | The Desktop | L'écran | Les gestes de base | Chaude, sans danger |
-| **Thread Forest** [D] | Le processeur | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Trouées vert et or, qui battent avec l'horloge |
+| **Thread Forest** [D] | Le processeur. [D] Une forêt matérielle, pas une simple forêt : arbres de fils, condensateurs, bobines, nappes de câbles sur un circuit imprimé | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
 | **Data Mine** [D] | Le disque dur | Des galeries. La tête de lecture balaie en cercle ; on remet les blocs en ordre pour ouvrir la voie | Blanche, tournante |
 | Memory Leak [P] | La mémoire vive | Région inondée, dont l'eau monte et descend. Ce qu'on quitte des yeux est oublié et reprend sa place. Les restes de MODE 1, 2 et 3 y vivent | Reflets bleutés, mouvants |
 | **Hell BIOS** [D], nom à confirmer | La carte mère | Presque tout est éclairé, l'ombre est rare. Le firewall est un mur de feu | Rouge |
@@ -123,17 +138,17 @@ Autres idées [P] : **le Bus**, une ligne de nuit qui relie les régions ; les *
 ### Ce que deviennent les niveaux du prototype
 Moussa n'est pas sûr de les garder. [P] Ne pas les garder tels quels :
 - Les 8 niveaux du bureau : leurs gestes servent aux tâches du début, leurs dispositions s'arrêtent là.
-- La forêt : ses arbres, sa rivière, son sol et sa musique deviennent la base de Thread Forest, ses meilleurs écrans des nœuds.
+- La forêt : sa musique est reprise dans Thread Forest. Son décor de vrais arbres est abandonné [D].
 - Ils restent jouables jusqu'à ce que la nouvelle carte les remplace.
 
 ## 6. Les règles de l'ombre
 [D] L'idée du puzzle de lumière plaît, on la garde.
 
 - Une fenêtre projette une ombre. MODE 4 ne vit que dans l'ombre ou sous une fenêtre.
-- [D] Il ne traverse jamais la lumière. Éclairé, il brûle sur place et se dissout en 1,15 s. [P] Sous l'œil de ROGUE, être vu déclenche le combat.
+- [D] Elle ne traverse jamais la lumière. Éclairée par une lampe, elle brûle sur place et se dissout en 1,15 s. [P] Sous l'œil de ROGUE, être vue 0,75 s déclenche le combat ; sans ordre, elle file d'elle-même à l'ombre.
 - [D] La lampe et les fenêtres ne se déplacent pas en même temps.
 - [D] Une fenêtre ne traverse jamais une autre fenêtre, même d'un geste vif : elle glisse le long.
-- Il se fige dès que le joueur tient un objet. [P] À revoir sur la grande carte.
+- Elle se fige dès que le joueur tient un objet.
 - Chaque déplacement coûte une barre. Remettre un objet à sa place rembourse.
 - Une fenêtre claire éclaire à 150 px à la ronde ; une fenêtre sombre (photo, terminal) arrête cette lumière.
 - [D] Le joueur peut éteindre la lampe : la nuit. Un clic sur la lampe ou la touche N, pour une barre jamais remboursée. Un pointillé montre ce que l'autre moment éclairera.
@@ -176,7 +191,7 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - [D] Certaines fenêtres sont verrouillées. [P] « Task manager » et « Terminal », avec le cadenas des puzzles.
 - Les fenêtres abritent, et un coup d'épée peut les pousser pour changer les ombres. Une fenêtre lancée blesse, même celle qui abritait MODE 4.
 - Une charge qui finit dans une fenêtre la fait glisser ; la fenêtre se couvre de glitchs et casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
-- Dans l'ombre, il récupère. En lumière, il s'épuise progressivement, sans mourir aussitôt. Un sbire projette aussi une ombre : on peut s'y cacher.
+- Dans l'ombre, elle récupère. En lumière, elle s'épuise progressivement, sans mourir aussitôt. Un sbire projette aussi une ombre : on peut s'y cacher.
 - Mort : reprise au début de la vague en cours.
 
 ### Ce que le prototype a appris
@@ -184,7 +199,7 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - [D] Une Sentinelle ne s'étourdit jamais elle-même : une parade simple, un mur ou une fenêtre percutée l'arrêtent, rien de plus. Seules une fenêtre lancée, une frappe tournoyante et une parade parfaite l'assomment.
 - [D] L'épée trace un grand croissant blanc dont le sens alterne, le troisième coup est double, dans l'esprit de Hollow Knight, dessin original.
 - Une Sentinelle est une petite fenêtre avec un œil. Son annonce est turquoise, puis jaune quand la direction est fixée : du rouge ne se verrait pas.
-- Les Sentinelles encerclent MODE 4, la première à l'opposé de la lampe. Elles visent où il va être, passent dans le dos du bouclier et contournent les obstacles. Tenue à distance plus de 5 s, l'une d'elles charge d'où elle est.
+- Les Sentinelles encerclent MODE 4, la première à l'opposé de la lampe. Elles visent où elle va être, passent dans le dos du bouclier et contournent les obstacles. Tenue à distance plus de 5 s, l'une d'elles charge d'où elle est.
 - Le super-sbire s'emporte à la moitié de sa vie : ses annonces raccourcissent.
 - Un coup fige un instant la Sentinelle touchée, jamais tout le jeu.
 - Arbres et rochers font de l'ombre et arrêtent tout. On ne se cache pas sous le feuillage.
@@ -222,7 +237,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 | Hell BIOS, ROGUE [P] | Toutes les couches, 144 BPM, thème en morceaux |
 | Évasion [P] | Le thème seul, une voix, do majeur |
 
-[P] Quand l'œil de ROGUE approche, le bourdon du combat monte sous la musique de la région : on l'entend venir avant de le voir.
+[P], en place : quand l'œil de ROGUE approche, le bourdon du combat monte sous la musique de la région. On l'entend venir avant de le voir.
 Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme revient ; près de la sortie, la mélodie monte.
 
 ## 9. Style
@@ -244,7 +259,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - « 50 à 60 niveaux » : on comptera en régions et en nœuds.
 
 ## 11. Questions ouvertes
-1. Déplacement de MODE 4 en exploration : appelé d'un clic, ou dirigé au clavier ? À trancher en jouant.
+1. Déplacement de MODE 4 en exploration : appelée d'un clic, ou dirigée au clavier ? À trancher dans le prototype.
 2. Le titre du jeu, et le nom de Hell BIOS.
 3. Qui envoie le message ?
 4. La vraie fin.

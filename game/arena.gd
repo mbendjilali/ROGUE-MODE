@@ -22,6 +22,7 @@ var _stars: Array[Dictionary] = []       # impacts
 var _turn := 9.0                         # depuis la dernière frappe tournoyante
 var _turn_id := 0
 var _streak := 0.0                       # traînée de la ruée, qui s'efface
+var shift := Vector2.ZERO                # coin de l'écran, quand le combat se déplace sur la grande carte
 var beat := 0.0                          # position dans le battement, donnée par la musique
 
 func on_spark(at: Vector2, dir: Vector2, kind: int, count: int) -> void:
@@ -74,19 +75,22 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	var gives := PackedFloat32Array(); gives.resize(8)
 	var n := 0
 	for w in fight.panes:
+		if n > 6 or fight.hunting and not Rect2(shift, Vector2(1600, 900)).grow(40).intersects(w.box): continue
 		var s := w.box.size * ease(w.shown, .3)
-		var p := w.box.get_center() - s / 2
+		var p := w.box.get_center() - s / 2 - shift
 		box[n] = Vector4(p.x, p.y, s.x, s.y)
 		info[n] = Vector4(0, w.slot, 1.0 if w.thrown else 0.0, clampf(1 - w.hp / Fight.PANE_HP, 0, 1))
-		gives[n] = 1.0 if Fight.KINDS[w.kind] in Logic.LIGHTS else 0.0
+		gives[n] = 1.0 if not fight.hunting and Fight.KINDS[w.kind] in Logic.LIGHTS else 0.0
 		n += 1
-	if ended():
+	if ended() and not fight.hunting:
 		box[n] = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y)
 		info[n] = Vector4(.3, 5, 0, 0)
 		n += 1
 	var edge := PackedVector3Array()
+	var most := 108 if fight.hunting else 72
 	for s in fight.shades: edge.append_array(s)
-	edge.resize(72)
+	edge.resize(most)
+	if shift: for i in most: edge[i].z += edge[i].x * shift.x + edge[i].y * shift.y
 	var foe := PackedVector4Array(); foe.resize(8)
 	var state := PackedVector4Array(); state.resize(8)
 	var size := PackedVector2Array(); size.resize(8)
@@ -96,17 +100,18 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		if f in fight.marked: k = 0.0
 		elif f.state == Fight.AIM: k = clampf(1 - f.clock / f.warn, .01, 1)
 		elif f.state == Fight.CHARGE: k = 2
-		foe[i] = Vector4(f.at.x, f.at.y, f.dir.angle(), k)
+		foe[i] = Vector4(f.at.x - shift.x, f.at.y - shift.y, f.dir.angle(), k)
 		size[i] = Vector2(f.k, Fight.reach_of(f))
 		state[i] = Vector4(float(f.hp) / (Fight.BIG_HP if f.big else Fight.FOE_HP), clampf(1 - f.clock / .9, 0, 1) if f.state == Fight.ARRIVE else 1.0,
 			1.0 if f.state == Fight.STUNNED else 0.0, 1.0 if f.flash > 0 else 0.0)
-	var c := fight.shield_center()
+	var c := fight.shield_center() - shift
 	var body := PackedVector2Array(fight.trail)
+	for i in body.size(): body[i] -= shift
 	var alive := .82 + .18 * fight.ink / Fight.INK
 	if fight.dead > 0: alive = maxf(0, fight.dead / 1.3 - .25)
 	elif fight.safe_for > 0 and not still and int(_t * 18) % 2 == 0: alive *= .75
 	var t := 0.0 if still else _t
-	var values := {box = box, info = info, gives = gives, nb = n, ns = fight.shades.size(), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
+	var values := {box = box, info = info, gives = gives, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
 		foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE), foe_big = size, evil = 1 - fight.dusk,
 		beam = Vector3(fight.beam, fight.cone, glow() * heart(still)), shield_worn = 1 - fight.shield / Fight.SHIELD_HP, shield_size = Fight.SHIELD,
 		shield = Vector4(c.x, c.y, fight.aim.angle(), (2 if fight.guard_for < Fight.PERFECT else 1) if fight.guarding else 0),
@@ -164,14 +169,14 @@ func _bar(y: float, k: float, c: Color) -> float:
 
 ## Le super-sbire porte son nom dans sa barre de titre.
 func _name(f: Fight.Foe) -> void:
-	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.k + 38, -Fight.FOE_BOX.y * f.k + 12.5), Texts.T_ANTI, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
+	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.k + 38, -Fight.FOE_BOX.y * f.k + 12.5), Texts.T_ROGUE if fight.hunting else Texts.T_ANTI, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
 
 ## Le super-combo : le rectangle de sélection du bureau s'étire, puis les curseurs frappent tout ce qu'il contient.
 func _selection() -> void:
 	var t := Fight.SUPER_DRAW + Fight.SUPER_BEAT * Fight.SUPER_HITS + .12 - fight.rampage
 	var k := ease(clampf(t / Fight.SUPER_DRAW, 0, 1), .3)
 	var r := Rect2(fight.super_at - Fight.SUPER_BOX * k, Fight.SUPER_BOX * 2 * k)
-	r = r.intersection(Fight.FIELD.grow(-3))
+	r = r.intersection(Rect2(shift + Fight.FIELD.position, Fight.FIELD.size).grow(-3))
 	draw_rect(r, Color(1, .62, .30, .20))
 	var corner := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	for i in 4:                          # les pointillés défilent

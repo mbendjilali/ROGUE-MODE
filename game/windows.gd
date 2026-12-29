@@ -12,6 +12,7 @@ const SLOT := Vector2(720, 520)
 const END_SLOT := 5
 
 var game: Game
+var world: World                         # la grande carte : ses fenêtres ne changent jamais
 var fight: Fight                         # combat en cours : ses fenêtres remplacent celles du puzzle
 var help: Array[String] = []
 var _k := 2.0                            # échelle
@@ -23,6 +24,13 @@ func _draw() -> void:
 	if is_desk:
 		_k = 1.5
 		_desk()
+		return
+	if world:
+		for i in world.wins.size():
+			_o = Vector2(i % 4, i / 4) * SLOT
+			_file(world.wins[i].w, world.wins[i].h, Texts.FILES[world.wins[i].kind])
+		_o = Vector2(3, 3) * SLOT
+		if world.modal: _gate_end(Game.DLG.size.x, Game.DLG.size.y)
 		return
 	if fight:
 		for p in fight.panes:
@@ -132,6 +140,25 @@ func _notes(w: float, h: float, fixed: bool, lines: Array, message: String) -> v
 	for i in lines.size(): _text(lines[i], 12, 44 + i * step, 21, Color("#1f1218"), MONO, w - 20)
 	_text(message if message else "_", 12, 44 + lines.size() * step, 21, Color("#c4331c"), MONO, w - 20)
 
+## Un document trouvé dans la forêt : papier, terminal, courrier ou photo.
+func _file(w: float, h: float, f: Array) -> void:
+	if f[0] == 3: _image(w, h, false); return
+	_frame(w, h, f[1], false)
+	_rect(0, 28, w, h - 28, [Color("#f6f1ea"), Color("#2c0f24"), Color("#dfe6ea")][f[0]])
+	if f[0] == 2: _rect(0, 28, 5, h - 28, Color("#3f7fae"))
+	var step := minf(24, (h - 40) / f[2].size())
+	for i: int in f[2].size():
+		var t: String = f[2][i]
+		var c: Color = Color("#1f1218") if f[0] != 1 else Color("#ff7f4a") if t.begins_with("-") or t.contains("looking") or t.contains("outside") else Color("#e9dccf")
+		_text(t, 14, 46 + i * step, 21, c, MONO, w - 24)
+
+func _gate_end(w: float, h: float) -> void:
+	_frame(w, h, Texts.T_GATE, false)
+	_text(Texts.GATE_DONE, 20, 54, 25, INK, TITLE, w - 40)
+	_text(Texts.gate_score(world.time, world.fights, world.hides), 20, 84, 22, INK, MONO, w - 40)
+	_text(Texts.gate_ways(world.clicks, world.keys), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
+	_button(w, h, Texts.FIGHT_AGAIN)
+
 func _anti(w: float, h: float, fixed: bool) -> void:
 	_frame(w, h, Texts.T_ANTI, fixed)
 	_rect(0, 28, w, h - 28, Color("#d3d6cb"))
@@ -216,7 +243,7 @@ func _fight_end(w: float, h: float) -> void:
 # ---------- bureau ----------
 
 func _desk() -> void:
-	if not fight:
+	if not fight and not world:
 		for c in game.s.cells:
 			for e in game.s.exits: if e.found: _cable(c, e)
 	_ramp(0, 0, 1600, 36, Color("#4b4740"), Color("#33302b"))
@@ -231,8 +258,8 @@ func _desk() -> void:
 ## Dans la barre du haut : la vague, et une petite fenêtre par Sentinelle restante.
 func _wave() -> void:
 	if fight.trap > 0 or fight.prize_at != Vector2.INF: return
-	var name := Texts.wave(fight.wave, fight.waves.size())
-	var fresh := fight.pause > .5
+	var name := Texts.wave(fight.wave, fight.waves.size()) if not fight.hunting else Texts.HIDDEN if fight.lost > Fight.UNSEEN else Texts.HUNTED
+	var fresh := fight.pause > .5 if not fight.hunting else fight.lost <= Fight.UNSEEN and not fight.won
 	if fresh: _rect(700, 4, 200, 28, ORANGE)
 	_text(name, 800, 19, 22, Color("#2a0d14") if fresh else Color("#e8dfd3"), TITLE, 0, 1)
 	if fight.fury >= Fight.FURY and not fight.won:      # super-combo prêt

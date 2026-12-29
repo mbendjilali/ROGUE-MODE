@@ -2,7 +2,7 @@
 
 Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne pas les changer sans lui demander). Ordre de travail : `docs/ROADMAP.md`.
 
-Le design a été refondu le 29 décembre 2026 : MIA devient MODE 4, l'antivirus devient ROGUE, l'entreprise est B&Mo, et la carte ne sera plus découpée en écrans. Le code et ce fichier décrivent encore l'ancien prototype.
+Le design a été refondu le 29 décembre 2026 : MIA devient MODE 4 (« elle »), l'antivirus devient ROGUE, l'entreprise est B&Mo. Le jeu s'ouvre sur la grande carte, Thread Forest (`world.gd`). Les anciens niveaux restent derrière le menu Places, « Earlier levels » : là, le code et ce fichier disent encore MIA.
 
 ## Travailler avec Moussa
 - Répondre en français, court et clair. Le texte du jeu, lui, est en anglais.
@@ -14,9 +14,10 @@ Le design a été refondu le 29 décembre 2026 : MIA devient MODE 4, l'antivirus
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `play`, `forest`, `screen`, `night`, `fight`, `guard` ou `stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `play`, `forest`, `screen`, `night`, `fight`, `guard`, `world` ou `stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
 - Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps. Écrans de la forêt : `node tools/forest.js <1 à 7> <secondes>`, qui vérifie chaque traversée entrée → sortie ; les solutions vont dans `game/tests/forest.json`.
+- Grande carte : `python tools/map.py [graine]` écrit `game/threads.json` à partir des puzzles de `tools/knots.json`. `node tools/knots.js` vérifie les puzzles dans la carte ; `node tools/knots.js gen <0 à 2> <secondes> [graine]` en cherche d'autres (une solution toutes les 3 minutes par processus environ, en lancer 8). Le moindre changement de clôture ou de lampe oblige à revérifier.
 - Musique de nuit : comme celle de combat, avec `tools/night_music.gd`. Après `--import`, vérifier `edit/loop_mode=2` dans les `.wav.import`.
 - Musique de la forêt : pareil, avec `tools/forest_music.gd` (stéréo, instruments synthétisés).
 - Bande originale : `godot --headless --path game -s "$PWD/tools/soundtrack.gd" -- "$PWD/bande-originale"`. Dossier ignoré par git, à refaire si une musique change.
@@ -30,9 +31,12 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, passages d'un lieu à l'autre, sauvegarde (`user://records.json` : records, lieux vus, failles cachées, objets, réglages).
 - `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
-- `fight.gd` : règles du combat, sans affichage. Tous les réglages de sensation sont en tête de fichier. `start()` : l'arène de DEBUG ; `ambush()` : une faille gardée, dans le décor et avec les fenêtres du puzzle. `game.ambushed` le déclenche, `game.overcome()` rend la main au puzzle. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
+- `world.gd` : règles de la grande carte, sans affichage. Lampes fixes, œil de ROGUE, puzzles (« nœuds », de la taille d'un écran, avec batterie), appel (`call_to`) et clavier (`steer`), points d'arrêt, morceaux d'adresse, sortie. `spotted` et `guarded` demandent un combat, `resume()` en revient. Mêmes règles que `tools/knots.js`.
+- `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux.
+- `threads.json` : la carte. `props` = composants, `walls` = nappes de câbles, `knots` = puzzles, `eye` = chemins de l'œil. Les documents trouvés dans les fenêtres : `FILES` dans `texts.gd`.
+- `fight.gd` : règles du combat, sans affichage. Tous les réglages de sensation sont en tête de fichier. `start()` : l'arène de DEBUG ; `hunt()` : la poursuite sur la grande carte ; `ambush()` : une faille gardée, dans le décor et avec les fenêtres du puzzle. `game.ambushed` le déclenche, `game.overcome()` rend la main au puzzle. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit (`music/night/`) et 4 pour la forêt (`music/forest/`) jouées en même temps, 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
-- `shaders/` : `forest` (sol de la forêt, peint une fois par lieu dans la vue `Ground`), `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
+- `shaders/` : `forest` (sol de la forêt, peint une fois par lieu dans la vue `Ground`), `scene` et `world` (tous deux dans `scene.gdshaderinc`, `#ifdef WORLD` pour la grande carte : bureau ou circuit, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
 - Écran logique 1600 × 900. Grille de 160 × 90 cases de 10 px pour les chemins.
@@ -46,12 +50,18 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - **Instinct :** `rest()` choisit la case atteignable la plus proche de la sortie.
 - **Rendu :** deux passes dans la vue `View`. `scene` dessine le bureau, `post` relit l'image avec ses mipmaps. Moteur de rendu « Compatibility » (OpenGL).
 - **Galbe :** `contenu = s·(1 + (.032, .055)·s.yx²)`. Les mêmes constantes sont dans `post`, `case`, `glass`, dans `facade.gd` (souris) et dans `tests/test.gd`.
+- **Grande carte :** cases de 10 px sur 4800 × 2700, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 15 fenêtres au plus sur la carte, l'emplacement 15 de l'atlas (2880 × 2080) sert au dialogue de fin.
 - 12 arbres, rochers et champignons au plus par lieu, 4 failles de sortie (tailles des tableaux du shader).
 - Les fenêtres sont peintes dans un atlas 2048 × 2048, emplacements de 720 × 520, échelle 2. Le dialogue de fin occupe l'emplacement 5, donc 5 fenêtres au plus par niveau.
 - Positions en `float` séparés (double précision), pas en `Vector2`, pour rester d'accord avec le solveur.
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
 
 ## Pièges déjà rencontrés
+- GDScript : après `if a: if b: …` sur une ligne, le `else` ou `elif` de la ligne suivante se rattache au second `if`. Sans erreur ni avertissement.
+- La sauvegarde est dans le dossier `config/name` de `project.godot` : changer ce nom ferait perdre celle de Moussa.
+- Sur la grande carte, une Sentinelle doit arriver dans le terrain ouvert (`_landing`) : derrière la clôture d'un nœud, personne ne peut l'atteindre et la lumière finit par tuer MODE 4.
+- Appelée à un endroit inaccessible d'un nœud, elle en sortait pour s'en approcher par dehors : ses seuils sont fermés pendant le calcul du chemin (`sill`).
+- Les deux passages de `board.gd` doivent tirer autant de nombres au hasard, sinon les signaux quittent les pistes.
 - Sans contact strict entre ombres, on peut faire sauter MIA d'une ombre à l'autre.
 - Si un déplacement est gratuit, une seule fenêtre suffit à traverser l'écran par petits pas.
 - Des plis trop sombres dans le fond ressemblent à des ombres sûres. Tout décor doit rester plus clair qu'une ombre.

@@ -77,6 +77,17 @@ static func to_stream(b: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 ## Tous les bruitages du jeu. Chaque nom correspond à un signal noise de game.gd.
 static func all() -> Dictionary:
 	var o := {}
+	# la grande carte : un doute, l'alerte, le calme revenu, l'appel, un point d'arrêt
+	var w := buffer(.5); for i in 2: beep(w, i * .13, 784 + 208 * i, .16, TRIANGLE, .16)
+	o.spot = [to_stream(w)]
+	w = buffer(1.3); breath(w, 0, .5, 300, 2600, .34, 2.0); beep(w, 0, 70, 1.1, SAW, .20, 42)
+	for i in 3: beep(w, .10 + i * .15, 932, .13, SQUARE, .075, 880); beep(w, .10 + i * .15, 659, .13, SQUARE, .055, 622)
+	o.alarm = [to_stream(w)]
+	w = buffer(1.2); for i in 4: beep(w, i * .11, [880.0, 659.26, 523.25, 440.0][i], .5, TRIANGLE, .11)
+	breath(w, 0, .7, 1800, 200, .10); o.lose = [to_stream(w)]
+	w = buffer(.22); beep(w, 0, 660, .07, TRIANGLE, .13); beep(w, .06, 990, .13, TRIANGLE, .11); o.call = [to_stream(w)]
+	w = buffer(.8); for i in 3: beep(w, i * .08, [523.25, 659.26, 1046.5][i], .45, TRIANGLE, .10)
+	o.save = [to_stream(w)]
 	var b := buffer(.10); breath(b, 0, .05, 2600, 900, .22); beep(b, 0, 147, .09, SQUARE, .05, 220); o.window = [to_stream(b)]
 	b = buffer(.23); breath(b, 0, .03, 5200, 3000, .16); beep(b, 0, 880, .05, SQUARE, .03, 1318); beep(b, 0, 110, .22, TRIANGLE, .12, 165); o.lamp = [to_stream(b)]
 	b = buffer(.14); breath(b, 0, .07, 900, 180, .30); beep(b, 0, 110, .13, TRIANGLE, .20, 46); o.drop_window = [to_stream(b)]

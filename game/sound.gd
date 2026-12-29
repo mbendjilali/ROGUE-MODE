@@ -96,6 +96,34 @@ func enter_fight() -> void:
 
 func leave_fight() -> void: _played = LEAD_AFTER
 
+func enter_world() -> void: _war_gain.fill(.0001); _played = 0
+
+func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
+
+## La grande carte : la forêt ; la nuit dans un puzzle ; et le bourdon du combat, qui monte quand l'œil de ROGUE approche.
+func follow_world(w: World, dt: float) -> void:
+	var near := w.threat()
+	if not _war.playing: _war.play()
+	_blend(.42 * near, dt)
+	for i in 5:
+		_war_gain[i] = _to(_war_gain[i], [.0001, .0001, .0001, .0001, .95][i], dt, .4)
+		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
+	_played += dt
+	_rub_gain = _to(_rub_gain, _rub_target, dt, .03); _rub_target = _to(_rub_target, 0, dt, .05)
+	_rub.volume_linear = _rub_gain; _hum.volume_linear = 0
+	if _hush > 0:
+		_hush -= dt; _cut = maxf(110, _cut * pow(110.0 / 3500, dt / .35)); _filter.cutoff_hz = _cut
+		return
+	_wood = move_toward(_wood, 1, dt / 1.5)
+	_moon = move_toward(_moon, 1.0 if w.here().knot else 0.0, dt / 1.8)
+	var held := w.dragging
+	_layer(0, .75 if held else 1.0, dt, .25)
+	_layer(1, .18 if held else .70, dt, .25)
+	_layer(2, .0001 if held or _played < LEAD_AFTER else .75 * (1 - .7 * near), dt, .5)
+	_layer(3, .0001 if held else 1.0 if w.v.length() > 40 else .3, dt, .10)
+	_cut = _to(_cut, 480.0 if w.hot else 1300.0 if held else 2200.0 if w.seen > 0 else 9000.0, dt, .10)
+	_filter.cutoff_hz = _cut
+
 func _blend(target: float, dt: float) -> void:
 	var was := _fade
 	_fade = move_toward(_fade, target, dt / .5)
@@ -117,7 +145,7 @@ func follow_fight(f: Fight, dt: float) -> void:
 	_blend(1, dt)
 	_rub_gain = 0; _rub.volume_linear = 0; _hum_gain = 0; _hum.volume_linear = 0
 	var calm := f.won or f.dead > 0
-	var threat := float(f.wave) / (f.waves.size() - 1)
+	var threat := .6 if f.hunting else float(f.wave) / (f.waves.size() - 1)
 	var big := f.foes.any(func(o: Fight.Foe) -> bool: return o.big)
 	var goal := [.50, .55 + .3 * threat, .40, .42 + .12 * threat, .40 + .25 * threat + (.25 if big else 0.0)]
 	if f.pause > 0: goal[2] = .0001; goal[1] = .25

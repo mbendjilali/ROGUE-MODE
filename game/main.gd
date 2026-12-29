@@ -11,10 +11,12 @@ extends Control
 @onready var post: ShaderMaterial = $View/Post.material
 @onready var arena: Node2D = $View/Arena
 @onready var hud: Node2D = $View/Hud
+@onready var realm: Node2D = $View/World       # la grande carte à l'écran
 
 var records_path := "user://records.json"      # records, lieux visités et réglages ; vide pendant les tests
 var game := Game.new()
 var fight: Fight = null                  # combat en cours, ou null pendant un puzzle
+var world: World = null                  # la grande carte, ou null dans les anciens niveaux
 var calm := DisplayServer.accessibility_should_reduce_animation() == 1
 var time := 0.0
 var power := 0.0                         # allumage du tube
@@ -35,10 +37,21 @@ var _through: Logic.Door = null          # passage d'un lieu à l'autre : la fai
 var _veil := 0.0                         # 0 à 1 : le noir couvre l'écran, 1 à 2 : il se retire
 var _way := Vector2.RIGHT
 var _cheered := false                    # l'objet gagné a été annoncé
+var _flat: ShaderMaterial               # matière des anciens niveaux ; scene est celle qui sert
+var _wide: ShaderMaterial               # …et celle de la grande carte
+var _kept := {}
+var _down := false                      # bouton gauche tenu après un appel : elle suit la souris
+var _point := Vector2(-1, -1)           # dernière place de la souris dans l'écran
+var _tips: Array = []                   # bandeaux en attente
 var _crossed := ""                       # résultat de la traversée, affiché à l'arrivée
 
 func _ready() -> void:
 	var kept := _load_records()
+	_kept = kept
+	_flat = scene
+	_wide = ShaderMaterial.new()
+	_wide.shader = preload("res://shaders/world.gdshader")
+	for k: Array in [["atlas", atlas], ["desk", desk], ["board", $Board], ["board_is", $BoardIs]]: _wide.set_shader_parameter(k[0], k[1].get_texture())
 	get_window().title = Texts.NAME
 	$Atlas/Draw.game = game
 	$Desk/Draw.game = game
@@ -71,6 +84,7 @@ func _ready() -> void:
 	if kept.get("full", false): set_full(true)
 	_layout()
 	start(0)
+	if records_path: start_world()       # le jeu s'ouvre sur la grande carte ; les tests, sur les anciens niveaux
 
 ## Une ligne de menu, l'icône du plein écran ou un lieu de la carte.
 func _on_chosen(what: StringName, value: float) -> void:
@@ -78,6 +92,8 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"go": start(int(value), game.seen.get(int(value), ""))
 		&"read": facade.say(" ".join(game.report(int(value))))
 		&"world": show_map()
+		&"threads": start_world()
+		&"old": start(0)
 		&"debug": start_fight()
 		&"full": set_full(not facade.full)
 		&"volume": facade.volume.value = value * 100
@@ -119,10 +135,12 @@ func _enter() -> void:
 	power = 1
 
 func _reset() -> void:
-	if fight: fight.restart_wave()
+	if world and not fight: world.reset(); _painted = []
+	elif fight: fight.restart_wave()
 	else: _crossed = ""; start(game.level, game.s.from)
 
 func start_fight() -> void:
+	_leave_world()
 	hud.close()
 	_through = null; _veil = 0
 	_new_fight()
@@ -175,6 +193,7 @@ func _show_fight(on: bool) -> void:
 	facade.set_fighting(on)
 
 func start(i: int, side := "") -> void:
+	_leave_world()
 	hud.close()
 	if fight: fight = null; arena.fight = null; _show_fight(false)
 	power = 1.0 if calm else 0.0
@@ -184,6 +203,114 @@ func start(i: int, side := "") -> void:
 	if game.is_place(i): hud.announce(Texts.PLACES[i - game.desks], _crossed)
 	else: hud.announce("", "")
 	_crossed = ""
+
+# ---------- la grande carte ----------
+
+func start_world() -> void:
+	if world: return
+	hud.close()
+	if fight: fight = null; arena.fight = null; _show_fight(false)
+	_through = null; _veil = 0; _send(post, {veil = Vector3.ZERO})
+	if realm.world == null:              # le sol n'est peint qu'une fois
+		realm.world = World.new()
+		var w: World = realm.world
+		w.noise.connect(_on_world_noise)
+		w.spoken.connect(facade.say)
+		w.told.connect(func(name: String, under: String, seconds: float) -> void: _tips.clear(); hud.announce(name, under, seconds))
+		w.shake.connect(hud.shake)
+		w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.fights, Fight.HUNTS.size()) - 1], false))
+		w.guarded.connect(func() -> void: _hunt(Fight.GATE, true))
+		w.ended.connect(func() -> void: _tips.clear(); hud.announce("", ""); w.burst = 1; _painted = []; _save_records())
+		w.recall(_kept.get("threads", {}))
+		for v: SubViewport in [$Board, $BoardIs]: v.get_node("Draw").world = w; v.get_node("Draw").queue_redraw(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_set_world(realm.world)
+	realm.follow(0, Vector2.ZERO, true)
+	power = 1.0 if calm else 0.0
+	_tips = [[Texts.INTRO[0], Texts.INTRO[1] % _keys(), 5.5]]
+	if world.save == 0: _tips.append([Texts.LAMP_TIP[0], Texts.LAMP_TIP[1], 6.0])
+	sound.enter_world()
+
+func _leave_world() -> void:
+	if world == null: return
+	_save_records()
+	fight = null; realm.fight = null; hud.fight = null; $Desk/Draw.fight = null; _tips.clear()
+	facade.set_fighting(false)
+	_set_world(null)
+
+func _set_world(w: World) -> void:
+	world = w; _down = false; _painted = []
+	for d: Node2D in [$Atlas/Draw, $Desk/Draw, hud]: d.world = w
+	hud.board = $Board.get_texture(); hud.bar = desk.get_texture()
+	scene = _wide if w else _flat
+	$View/Scene.material = scene
+	realm.visible = w != null
+	$Ground.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	atlas.size = Vector2i(2880, 2080) if w else Vector2i(2048, 2048)
+	_send(post, {ga = Vector4(-9000, -9000, 1, 1), gate_k = PackedFloat32Array([-1, -1, -1, -1]), land = 0.0, night = 0.0, held = 0.0, evil = 0.0, iris = 0.0, cool = 1.0 if w else 0.0, gaze = Vector2.ZERO})
+	facade.set_land(false)
+	if w: facade.set_night(.55)
+	_layout(); _repaint()
+
+func _on_world_noise(what: StringName) -> void:
+	sound.play(what)
+	if what in [&"save", &"item"]: _save_records()
+
+## L'œil l'a vue : le combat commence là où elle est, sans coupure.
+func _hunt(plan: Array, closed: bool) -> void:
+	hud.close(); _down = false
+	fight = Fight.new()
+	fight.noise.connect(sound.play)
+	fight.spoken.connect(facade.say)
+	fight.spark.connect(realm.on_spark)
+	realm.fight = fight; hud.fight = fight; $Desk/Draw.fight = fight
+	facade.set_fighting(true); facade.debug_key.latched = false
+	fight.hunt(world, plan, closed)
+	_tips.clear()
+	if closed: hud.announce(Texts.GUARDED[0], Texts.GUARDED[1], 3.0)
+	else: hud.announce(Texts.SEEN[0], Texts.SEEN[1] % _keys() if world.fights < 3 else "", 4.5)
+	facade.say(Texts.SEEN[0])
+
+func _end_hunt() -> void:
+	var how := fight.outcome
+	var closed := fight.sealed
+	world.resume(fight, how)
+	fight = null; realm.fight = null; hud.fight = null; $Desk/Draw.fight = null
+	facade.set_fighting(false); facade.set_land(false); facade.set_night(.55)
+	if closed and how != &"fell": world.leave(); return
+	var t: Array = {won = Texts.BEATEN, hid = Texts.HID, fell = Texts.FELL}[how]
+	hud.announce(t[0], t[1], 2.8)
+
+func play_world(dt: float) -> void:
+	var mouse := facade.mouse_in_game()
+	var still: bool = hud.open != &""    # la carte et les menus mettent tout en pause
+	hud.night = .7
+	if hud.idle() and _tips: var t: Array = _tips.pop_front(); hud.announce(t[0], t[1], t[2])
+	if fight and not still:
+		fight.steer = _steering(); fight.aim_at = mouse + realm.cam
+		fight.guard = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		fight.frame(dt)
+		fight.burst = 0.0 if calm else maxf(0, fight.burst - dt * 2.2)
+		realm.advance(dt); realm.beat = sound.heartbeat()
+		if fight.finished(): _end_hunt()
+	elif not still:
+		world.steer = _steering()
+		if _point.y > World.TOP or world.held >= 0: world.move(_point + realm.cam, _down)      # la carte défile sous une souris immobile
+		world.frame(dt)
+	if not still: realm.follow(dt, mouse); realm.step(dt)
+	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
+	else: sound.follow_world(world, dt)
+	var z := world.here()
+	if fight: hud.show_battery(ceili(fight.ink / 10), 10, fight.ink < 35 and int(time / .22) % 2 == 1)
+	else: hud.show_battery(z.energy, z.energy_max, z.knot and world.held < 0 and world.hover >= 0 and world.zone_of[world.hover] > 0 and z.energy > 0 and int(time / .22) % 2 == 1)
+	var shown := [world.modal, world.pieces.size()]
+	if fight: shown.append_array([fight.to_come + fight.foes.size(), fight.lost > Fight.UNSEEN, fight.fury >= Fight.FURY, fight.won])
+	if shown != _painted: _painted = shown; _repaint()
+	realm.send_world(scene, calm)
+	var torn: float = fight.burst * .5 if fight else 0.0 if calm else world.burst
+	var eye: float = realm._eye_shown
+	for m: ShaderMaterial in [scene, post]: _send(m, {res = Vector2(view.size), time = 0.0 if calm else time, burst = torn})
+	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), lamp = realm.eye_at() - realm.cam, evil = realm.alert, iris = 1 - realm.alert,
+		flick = eye * _flicker(time) * (realm.heart(calm) if fight else 1.0), gaze = Vector2.from_angle(realm.eye_dir()) * eye})
 
 ## Le paysage du lieu : le sol est peint une seule fois, les arbres servent ensuite aux ombres.
 func _landscape() -> void:
@@ -237,10 +364,13 @@ func _on_score() -> void:
 # ---------- souris et clavier ----------
 
 func _on_pointer(kind: String, p: Vector2) -> void:
-	if game.held < 0 and hud.takes(kind, p):
+	_point = p if kind != "out" else Vector2(-1, -1)
+	if kind == "up": _down = false
+	if game.held < 0 and (world == null or world.held < 0) and hud.takes(kind, p):
 		game.hover = -1
 		facade.screen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if hud.over_something() else CURSOR_ARROW
 		return
+	if world and not fight: _on_world_pointer(kind, p + realm.cam, p); return
 	if fight:
 		facade.screen.mouse_default_cursor_shape = CURSOR_CROSS
 		if kind != "down": return
@@ -262,6 +392,23 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 	elif game.on_next_button(p.x, p.y): c = CURSOR_POINTING_HAND
 	facade.screen.mouse_default_cursor_shape = c
 
+func _on_world_pointer(kind: String, p: Vector2, on_screen: Vector2) -> void:
+	match kind:
+		"down":
+			if not world.modal: _down = true; world.press(p)
+			elif Game.over_button(on_screen.x, on_screen.y): world.begin(); realm.follow(0, on_screen, true); _save_records()
+		"up": _down = false; world.release()
+		"out": if world.held < 0: world.hover = -1
+		"move":
+			world.move(p, _down)
+			if world.dragging: sound.rub(p.distance_to(_last_pointer))
+			_last_pointer = p
+	var c := CURSOR_ARROW
+	if world.refused(): c = CURSOR_FORBIDDEN
+	elif world.held >= 0 or world.hover >= 0 and world.reachable(world.hover): c = CURSOR_MOVE
+	elif world.modal and Game.over_button(on_screen.x, on_screen.y): c = CURSOR_POINTING_HAND
+	facade.screen.mouse_default_cursor_shape = c
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo() or hud.key(e.keycode): return
 	if hud.open and e.keycode in [KEY_R, KEY_N, KEY_SPACE, KEY_E, KEY_ENTER, KEY_KP_ENTER]: return
@@ -270,9 +417,10 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
 		KEY_F11: set_full(not facade.full)
 		KEY_ESCAPE when facade.full: set_full(false)
-		KEY_N when not fight: game.toggle()
+		KEY_N when not fight and not world: game.toggle()
 		KEY_SPACE when fight: fight.rush()
 		KEY_E when fight: fight.unleash()
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE when world: if world.modal: world.begin(); realm.follow(0, Vector2.ZERO, true); _save_records()
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended() and not fight.prize: fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal and not _through: onward()
 
@@ -293,11 +441,15 @@ func _process(delta: float) -> void:
 	else: _slow = maxi(0, _slow - 1)
 	var dt := minf(.05, delta)
 	power = minf(1, power + dt * 1.5)
-	hud.night = fight.dusk if fight else night_shown
 	hud.advance(dt)
+	facade.world_key.latched = hud.open == &"map"
+	if world:
+		_send(post, {pane = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y) if world.modal and hud.open != &"map" else hud.over_lamp()})
+		play_world(dt)
+		return
+	hud.night = fight.dusk if fight else night_shown
 	var ended := game.modal and not fight and game.door.to < 0
 	_send(post, {pane = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y) if ended and hud.open != &"map" else hud.over_lamp()})      # rien ne passe par-dessus le dialogue de fin
-	facade.world_key.latched = hud.open == &"map"
 	if fight:
 		if hud.open: return              # la carte et les menus mettent le combat en pause
 		fight.steer = _steering()
@@ -433,4 +585,4 @@ func _load_records() -> Dictionary:
 func _save_records() -> void:
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, items = game.items, full = facade.full, volume = facade.volume.value})))
+	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, items = game.items, full = facade.full, volume = facade.volume.value, threads = realm.world.memo() if realm.world else _kept.get("threads", {})})))

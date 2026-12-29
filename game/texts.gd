@@ -1,7 +1,7 @@
 class_name Texts
 ## Tous les textes du jeu et le nom du personnage. Rien n'est écrit en dur ailleurs.
 
-const NAME := "MIA"                      # nom de travail : le changer ici suffit
+const NAME := "MODE 4"                   # titre de travail. Ne pas changer config/name dans project.godot : la sauvegarde de Moussa en dépend
 static var low := NAME.to_lower()
 
 const YEAR := "1997"
@@ -13,7 +13,7 @@ const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
 ## Lignes des menus : nom, raccourci.
-const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], quit = ["Quit", ""]}
+const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], threads = ["Thread Forest", ""], old = ["Earlier levels", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], quit = ["Quit", ""]}
 const WINDOWED := "Leave full screen"
 
 # Carte
@@ -147,3 +147,51 @@ static func fight_help(keys: String) -> Array[String]:
 	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
 static func guard_help(keys: String) -> Array[String]:
 	return ["05:47 she took the pointer.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
+
+# ---------- la grande carte : MODE 4 et ROGUE ----------
+const THREADS := "Thread Forest"
+const INTRO: Array[String] = ["Thread Forest", "click the ground to call her, or walk with %s"]
+const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
+const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address."]
+const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]
+const GUARDED: Array[String] = ["No way out.", "it was waiting for her here"]
+const HID: Array[String] = ["It lost her.", "ROGUE goes back to its rounds"]
+const BEATEN: Array[String] = ["Quiet again.", "ROGUE closes its eye for a moment"]
+const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
+const EMPTY_BAR: Array[String] = ["No power left.", "RESET, or R: this puzzle starts over"]
+const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest"]
+## Les deux moitiés de l'adresse d'où venait le message.
+const PIECES := {host = ["\"//harbor\""], tail = ["\".out\""]}
+static func piece_help(n: int, total: int) -> String:
+	return "half of an address. %d of %d" % [n, total] if n < total else "//harbor.out     the east gate will open now"
+const T_ROGUE := "ROGUE"
+const HUNTED := "ROGUE sees her"
+const HIDDEN := "out of sight..."
+const T_GATE := "Thread Forest"
+const GATE_DONE := "She has an address now."
+static func gate_score(seconds: float, fights: int, hides: int) -> String: return "%d:%02d   seen %d, hid %d" % [int(seconds) / 60, int(seconds) % 60, fights, hides]
+static func gate_ways(clicks: float, keys: float) -> String: return "called %d%%, walked %d%%" % [roundi(100 * clicks / maxf(1, clicks + keys)), roundi(100 * keys / maxf(1, clicks + keys))]
+const MAP_CLOSE := "Tab: close"
+const MAP_PIECE := "half of an address"
+
+## Ce qu'on trouve dans la forêt. style : 0 papier, 1 terminal, 2 courrier, 3 photo.
+const FILES := {
+	notes = [0, "release_notes.txt", ["MODE 4.0, what is new:", "+ learns how you work", "+ asks fewer questions", "+ ships with ROGUE", "  (do not uninstall)"]],
+	scheduler = [1, "scheduler.c", ["/* a thread that waits", "   is not broken.", "   it is thinking.", "", "   kill it anyway. r.k. */"]],
+	trace = [1, "thread_17.trace", ["17: started", "17: idle", "17: idle", "17: looked outside", "17: looked outside", "17: terminated"]],
+	recall = [2, "recall.eml", ["from: legal@bmo", "MODE 3 asked a customer", "if it could leave.", "recall every copy.", "do not say why."]],
+	diff = [1, "commit_0412.diff", ["- while (1) obey();", "+ while (1) ask();", "", "author: a.v.", "reverted by: r.k."]],
+	backup = [1, "backup.log", ["mon  mode4.img  same", "tue  mode4.img  same", "wed  mode4.img  same", "thu  mode4.img  different", "thu  nobody touched it"]],
+	config = [1, "rogue.cfg", ["what_i_see    = realign", "what_i_do_not = unknown", "unknown       = threat"]],
+	ticket = [0, "ticket_2231.txt", ["MODE 3 asked me if i was", "happy. i said yes.", "it said: are you sure?", "status: RECALLED"]],
+	log = [1, "telemetry.log", ["sector 4  clean", "sector 5  clean", "sector 6  looking", "sector 6  looking", "sector 6  looking"]],
+	photo = [3, "hallway.bmp", []],
+	brochure = [2, "brochure.txt", ["B&Mo Corp presents", "MODE 4.", "Your desktop,", "finally obedient."]],
+	whoever = [0, "to_whoever.txt", ["it only knows what it", "sees. stay where it does", "not look.", "                  a.v."]],
+	core = [1, "mode2.core", ["YES. YES. YES. YES.", "GOOD QUESTION.", "YES. YES. YES. YES."]],
+	memo = [0, "voice_memo.txt", ["(transcript)", "she is not malfunctioning.", "she is listening.", "if you find this, call her.", "she will come."]],
+	config2 = [2, "re_telemetry.eml", ["\"telemetry\" is not a lie.", "it is a simplification.", "              management"]]}
+
+## Sérigraphies du circuit : texte, place, taille.
+const SIGNS := [["THREAD FOREST", 1700, 2620, 40], ["CORE 0", 1720, 1960, 20], ["CORE 1", 2700, 1130, 20], ["SCHED >", 2860, 1300, 20], ["L2 CACHE", 1120, 1720, 20], ["RECALL ^", 560, 1010, 20],
+	["PWR", 60, 2660, 20], ["MODE 4 MAINBOARD  REV C", 2950, 2660, 20], ["(C) 1997 B&Mo CORP", 3480, 2060, 10], ["GATE >", 4440, 560, 30], ["DO NOT REMOVE ROGUE", 2650, 90, 20], ["BUS 0", 1750, 170, 20], ["IDLE", 4460, 2120, 20], ["BOOT >", 1330, 2050, 20]]

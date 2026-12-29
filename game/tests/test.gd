@@ -1,10 +1,11 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|forest|screen|night|stress|fight|guard]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|forest|screen|night|stress|fight|guard|world]
 ## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
 ## forest : les lieux reliés, chaque traversée jouée à la souris. screen : carte, menus, plein écran.
 ## night : l'interrupteur et la lumière des fenêtres.
 ## fight : les règles du combat, puis souris et clavier dans l'arène.
 ## guard : la faille gardee du grand arbre, l'objet, et le chemin qu'il ouvre.
+## world : la grande carte. Les puzzles joues a la souris avec la solution de threads.json, l'appel, le clavier, l'oeil, la poursuite, la sortie.
 ## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
 
 const SOLUTIONS := [
@@ -30,6 +31,7 @@ func run() -> void:
 	if only.is_empty() or "night" in only: await night()
 	if only.is_empty() or "fight" in only: await fight()
 	if only.is_empty() or "guard" in only: await guard()
+	if only.is_empty() or "world" in only: await world()
 	if only.is_empty() or "stress" in only: stress(80)
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -418,6 +420,214 @@ func guard() -> void:
 	check(game.level == 14 and game.known(14), "la faille du nord mene a l'oree de la foret")
 	main.start(13, "l"); _solve(main, routes["13lr"])
 	check(main.fight == null and game.done, "le grand arbre n'est plus garde")
+	main.queue_free()
+
+# ---------- la grande carte ----------
+
+## Les cases sombres en ce moment, et celles qu'on y atteint depuis d'autres.
+func _dark_cells(w: World) -> PackedByteArray:
+	var g := PackedByteArray(); g.resize(w.nx * w.ny)
+	for c in g.size(): g[c] = 1 if not w._stone[c] and not w._lit[c] else 0
+	return g
+
+func _spread(w: World, g: PackedByteArray, from: PackedInt32Array) -> PackedByteArray:
+	var o := PackedByteArray(); o.resize(g.size())
+	var q := PackedInt32Array()
+	for c in from: if g[c] and not o[c]: o[c] = 1; q.append(c)
+	var h := 0
+	while h < q.size():
+		var c := q[h]; h += 1
+		for n: int in [c - 1, c + 1, c - w.nx, c + w.nx]: if n >= 0 and n < g.size() and g[n] and not o[n]: o[n] = 1; q.append(n)
+	return o
+
+func _cells(g: PackedByteArray) -> PackedInt32Array:
+	var o := PackedInt32Array()
+	for c in g.size(): if g[c]: o.append(c)
+	return o
+
+func _walk(main: Control, p: Vector2, seconds := 20.0) -> void:
+	main.world.call_to(p)
+	for i in int(seconds / DT):
+		main._process(DT)
+		if main.world.target == Vector2.INF or main.fight: break
+
+## Joue un puzzle a la souris : entre deux gestes, on l'appelle la ou la suite reste possible.
+func _untie(main: Control, k: int, moves: Array) -> void:
+	var w: World = main.world
+	var z := w.zones[k]
+	var grids: Array[PackedByteArray] = [_dark_cells(w)]
+	for m: Array in moves:               # l'etat de la lumiere apres chaque geste…
+		var b := _win_of(w, k, m[0]); var was := Rect2(b.x, b.y, b.w, b.h)
+		b.x = m[1]; b.y = m[2]; w._relight(was, Rect2(b.x, b.y, b.w, b.h)); grids.append(_dark_cells(w))
+	var good: Array[PackedByteArray] = []      # …et d'ou le but reste possible, a rebours
+	good.resize(grids.size())
+	var from := PackedInt32Array([w.cell(z.goal)])
+	for i in range(grids.size() - 1, -1, -1): good[i] = _spread(w, grids[i], from); from = _cells(good[i])
+	w._arrive(z.entry); w.reset(); w.dazed = 1e6
+	for i in 60: main._process(DT)
+	for i in moves.size():
+		var near := _spread(w, grids[i], [w.cell(w.at)])
+		var best := -1; var bd := INF
+		for c in near.size():            # une case bonne maintenant et apres, loin des bords
+			if not near[c] or not good[i + 1][c]: continue
+			var room := 0
+			for d: int in [-2, 2, -2 * w.nx, 2 * w.nx]: if c + d >= 0 and c + d < near.size() and near[c + d] and good[i + 1][c + d]: room += 1
+			var d := w.at.distance_to((Vector2(w._id(c)) + Vector2(.5, .5)) * World.CELL) - room * 400
+			if d < bd: bd = d; best = c
+		if best >= 0: _walk(main, (Vector2(w._id(best)) + Vector2(.5, .5)) * World.CELL)
+		var b := _win_of(w, k, moves[i][0])
+		var to := Vector2(moves[i][1], moves[i][2]) + Vector2(100, 14)
+		_mouse(main, Vector2(b.x + 100, b.y + 14) - main.realm.cam); _button(main, Vector2(b.x + 100, b.y + 14) - main.realm.cam, true)
+		for p in _glide_way(w, w.wins.find(b), Vector2(moves[i][1], moves[i][2])): _mouse(main, p + Vector2(100, 14) - main.realm.cam); main._process(DT / 4)
+		_mouse(main, to - main.realm.cam); main._process(DT); _button(main, to - main.realm.cam, false)
+	_walk(main, z.goal)
+	for i in 30: main._process(DT)
+
+func _win_of(w: World, k: int, i: int) -> Logic.Win:
+	var n := -1
+	for j in w.wins.size():
+		if w.zone_of[j] == k: n += 1
+		if n == i: return w.wins[j]
+	return null
+
+## Comme _way, avec les regles de la grande carte.
+func _glide_way(w: World, i: int, to: Vector2) -> PackedVector2Array:
+	var b := w.wins[i]
+	var o := Vector2(fmod(b.x, 10), fmod(b.y, 10))
+	var goal := Vector2i(((to - o) / 10).round())
+	var first := Vector2i(((Vector2(b.x, b.y) - o) / 10).round())
+	var came := {goal: goal}
+	var todo: Array[Vector2i] = [goal]
+	while todo and not came.has(first):
+		var next: Array[Vector2i] = []
+		for c in todo:
+			for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				if not came.has(c + d) and w.legal(i, (c + d).x * 10 + o.x, (c + d).y * 10 + o.y): came[c + d] = c; next.append(c + d)
+		todo = next
+	var out := PackedVector2Array()
+	var c := first
+	while came.has(c) and c != goal: c = came[c]; out.append(Vector2(c) * 10 + o)
+	return out
+
+## Une place d'ou l'oeil voit p.
+func _overlook(w: World, p: Vector2, r := 300.0) -> Vector2:
+	for i in 72:
+		var q := p + Vector2.from_angle(i * TAU / 72) * r
+		if not w.shadowed(q, p, World.EYE_REACH) and Rect2(Vector2.ZERO, w.size).has_point(q): return q
+	return p
+
+func world() -> void:
+	var main := await _open()
+	main.start_world()
+	var w: World = main.world
+	var knots: Array = JSON.parse_string(FileAccess.get_file_as_string("res://threads.json")).knots
+	check(w != null and w.at == w.saves[0] and not w.awake and main.scene == main._wide, "la grande carte s'ouvre, l'oeil dort encore")
+	for i in range(1, w.zones.size()):
+		var z := w.zones[i]
+		var off: Vector2 = z.box.position
+		w._arrive(z.entry); w.dazed = 1e6
+		if z.piece:
+			_walk(main, z.goal, 8)
+			check(not w.pieces.has(z.piece) and w.zone_at(w.at) == i, "%s : impossible sans toucher aux fenetres, et elle n'en sort pas pour chercher" % z.name)
+		_untie(main, i, knots[i - 1].solution)
+		check(w.at.distance_to(z.goal) < 60 and w.falls == 0 and z.moves == int(knots[i - 1].par), "%s : denoue en %d gestes, batterie %d sur %d" % [z.name, z.moves, z.energy, z.energy_max])
+		if z.piece: check(w.pieces.has(z.piece), "%s : le morceau d'adresse est pris" % z.name)
+	check(w.pieces.size() == w.total() and w.total() == 2, "l'adresse est complete")
+	# la carte se parcourt en entier, sans toucher a une fenetre
+	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
+	var places: Array = w.saves.slice(1) + [w.exit.get_center() - Vector2(70, 0)]
+	for z in w.zones: if z.piece: places.append(z.entry)
+	check(places.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "tout le terrain ouvert communique : %d places" % places.size())
+	check(w.nodes.all(func(p: Vector2) -> bool: return w.zone_at(p) == 0), "l'oeil ne patrouille que dans le terrain ouvert")
+	# deux facons de la deplacer
+	w._arrive(w.saves[1]); main.realm.follow(0, Vector2.ZERO, true)
+	for i in 40: main._process(DT)
+	var aim := w.saves[1] + Vector2(160, 40)
+	_mouse(main, aim - main.realm.cam); _button(main, aim - main.realm.cam, true); _button(main, aim - main.realm.cam, false)
+	check(w.target.distance_to(aim) < 3, "un clic au sol l'appelle")
+	for i in 90: main._process(DT)
+	check(w.at.distance_to(aim) < 16 and w.clicks > 0, "elle vient")
+	var x := w.at.x
+	for down in [true, false]:
+		var e := InputEventKey.new(); e.physical_keycode = KEY_LEFT; e.pressed = down
+		Input.parse_input_event(e); Input.flush_buffered_events()
+		for i in 20: main._process(DT)
+	check(w.at.x < x - 40 and w.keys > 0, "les fleches la dirigent aussi")
+	var pane := w.wins[w.zone_of.find(0)]; var under := Vector2(pane.x + pane.w / 2, pane.y + pane.h / 2)
+	w._arrive(under + Vector2(0, 260)); main.realm.follow(0, Vector2.ZERO, true)
+	for i in 40: main._process(DT)
+	_mouse(main, under - main.realm.cam); _button(main, under - main.realm.cam, true); _button(main, under - main.realm.cam, false)
+	for i in 150: main._process(DT)
+	check(Logic.under(pane, w.at.x, w.at.y) and w.target == Vector2.INF, "un clic sur une fenetre l'appelle dessous")
+	# une fenetre d'un noeud ne se deplace pas du dehors, et ne sort pas de son noeud
+	var far := _win_of(w, 2, 0)
+	check(not w.reachable(w.wins.find(far)) and not w.legal(w.wins.find(far), w.zones[2].box.position.x - 40, far.y), "les fenetres d'un noeud y restent")
+	# l'oeil
+	w._arrive(w.saves[1]); w.dazed = 0; w.awake = true
+	for i in 40: main._process(DT)
+	w.eye = _overlook(w, w.at); w.gaze = (w.at - w.eye).angle(); w.doubt = 0
+	check(w.watched(w.at) and not w.watched(w.eye - Vector2.from_angle(w.gaze) * 200), "l'oeil voit devant lui, pas derriere")
+	w.steer = Vector2.ZERO
+	for i in 20: main._process(DT)
+	check(w.doubt > .1 and main.fight == null and main.realm.alert == 0, "vue : un doute d'abord, l'oeil reste ambre")
+	var from := w.at
+	for i in 120: main._process(DT)
+	check(main.fight == null and w.at.distance_to(from) > 30 and w.doubt < .5, "sans ordre, elle file a l'ombre")
+	w._arrive(w.saves[1]); w.wait = 0; w.eye = _overlook(w, w.at); w.gaze = (w.at - w.eye).angle(); w.doubt = .97
+	for i in 12: main._process(DT)
+	var f: Fight = main.fight
+	check(f != null and f.hunting and f.at.distance_to(w.saves[1]) < 60 and w.fights == 1, "il est sur : le combat commence sur place")
+	for i in 60: main._process(DT)
+	check(main.realm.alert == 1 and not f.foes.is_empty(), "l'oeil est rouge, les Sentinelles arrivent")
+	var strays := 0
+	for i in 200: if w.zone_at(f._landing(Fight.FOE)) != 0: strays += 1
+	check(strays == 0, "aucune Sentinelle n'arrive derriere une cloture")
+	check(f._blocked(Vector2(1600, 2240), Fight.BODY) and not f._blocked(f.at, Fight.BODY), "l'entree des noeuds est fermee")
+	f.at = Vector2(300, 1500); f.foes.clear(); f.to_come = 3; f.pause = 99; f.lamp = Vector2(3000, 400); f.lost = 0
+	for i in 300:
+		f.lamp = Vector2(3000, 400); f.pause = 99; main._process(DT)
+		if main.fight == null: break
+	check(main.fight == null and w.hides == 1 and w.at.distance_to(Vector2(300, 1500)) < 60, "hors de vue assez longtemps, elle leur echappe")
+	check(w.dazed > 3 and main.hud._banner == Texts.HID[0], "l'oeil reste ferme un moment")
+	main._hunt(Fight.HUNTS[0], false); f = main.fight; f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
+	for i in 200:
+		main._process(DT)
+		if main.fight == null: break
+	check(main.fight == null and main.hud._banner == Texts.BEATEN[0], "toutes detruites : l'exploration reprend")
+	w.save = 1; main._hunt(Fight.HUNTS[0], false); f = main.fight
+	for i in 60: main._process(DT)
+	f.ink = 0; f.safe_for = 0; f.dead = .01
+	for i in 30: main._process(DT)
+	check(main.fight == null and w.falls == 1 and w.at.distance_to(w.saves[1]) < 40, "tombee : elle revient au dernier point d'arret")
+	# la sortie
+	w.pieces.clear(); w.dazed = 1e6; w._arrive(w.exit.get_center())
+	for i in 60: main._process(DT)
+	check(main.fight == null and main.hud._banner == Texts.SEALED[0], "sans l'adresse, la sortie reste fermee")
+	w.pieces = {host = true, tail = true}
+	for i in 6: main._process(DT)
+	f = main.fight
+	check(f != null and f.sealed and f.waves == Fight.GATE, "avec elle, ROGUE l'attend a la sortie")
+	f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
+	for i in 400:
+		main._process(DT)
+		if w.modal: break
+	check(w.modal and main.fight == null, "gagne : elle sort, dialogue de fin")
+	_button(main, Game.DLG.end - Vector2(94, 30), true); _button(main, Game.DLG.end - Vector2(94, 30), false)
+	check(not w.modal and w.pieces.is_empty() and w.at == w.saves[0] and w.zones[2].energy == w.zones[2].energy_max, "« Again » recommence tout")
+	# carte, sauvegarde, retour aux anciens niveaux
+	_click(main.facade.world_key.get_global_rect().get_center())
+	var t := w.time
+	for i in 30: main._process(DT)
+	check(main.hud.open == &"map" and w.time == t, "WORLD ouvre la carte de la foret, le temps s'arrete")
+	main.hud.close(); w.pieces = {host = true}; w.save = 2
+	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
+	check(other.pieces.has("host") and other.at == w.saves[2], "la partie est retrouvee")
+	main._on_chosen(&"old", 0)
+	for i in 30: main._process(DT)
+	check(main.world == null and main.game.level == 0 and main.scene == main._flat and not main.realm.visible, "les anciens niveaux restent la")
+	main._on_chosen(&"threads", 0)
+	for i in 30: main._process(DT)
+	check(main.world == w and w.pieces.has("host") and w.save == 2, "et on retrouve la foret ou on l'a laissee")
 	main.queue_free()
 
 func stress(rounds: int) -> void:
