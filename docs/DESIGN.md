@@ -107,14 +107,16 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - Un sbire projette aussi une ombre : on peut s'y cacher.
 
 Essayé dans le prototype [P], à confirmer en jouant :
-- La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles encerclent MIA, la première à l'opposé de la lampe : le dilemme vient d'elles.
+- La lampe tourne autour de l'arène, et son faisceau la cherche. Elle brûle tout autour d'elle, même dans son dos, et si MIA reste une seconde derrière elle, elle saute à l'opposé ([D] : pas d'abri derrière la lampe). Les Sentinelles encerclent MIA, la première à l'opposé de la lampe : le dilemme vient d'elles.
 - Une Sentinelle est une petite fenêtre de l'antivirus, avec un œil. Sa charge est annoncée par la lumière du scan, qui vire au jaune quand la direction est fixée (du rouge ne se verrait pas dans la lumière du combat). Assommée, elle pâlit comme un programme qui ne répond plus.
 - Une charge dans le vide s'enchaîne sur une autre à partir de la vague 4. Une Sentinelle frappée sans être assommée riposte. Elle vise où MIA va être, passe dans le dos du bouclier, s'écarte parfois de l'épée et mord si MIA reste collée à elle.
-- Une parade simple ou un mur la repoussent sans l'assommer. Fenêtre percutée, fenêtre reçue ou parade parfaite l'assomment, puis elle résiste 3 s.
+- [D] Une Sentinelle ne s'étourdit jamais elle-même : une parade simple, un mur ou une fenêtre percutée l'arrêtent, rien de plus. Seules une fenêtre lancée par MIA et une parade parfaite l'assomment, puis elle résiste 3 s.
 - Le super-sbire s'emporte à la moitié de sa vie : ses annonces raccourcissent.
 - Bouclier levé au dernier moment : parade parfaite, la lampe s'éteint 1,8 s.
-- Une charge qui finit dans une fenêtre assomme brièvement la Sentinelle, mais la fenêtre glisse et se casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
+- Une charge qui finit dans une fenêtre la fait glisser, et la fenêtre se casse au cinquième choc ([D] : vie des fenêtres augmentée de moitié).
 - Une fenêtre lancée à l'épée blesse, même celle qui abritait MIA.
+- L'épée trace un grand croissant blanc dont le sens alterne, le troisième coup est double, et MIA recule un peu quand elle touche ([D] : dans l'esprit de Hollow Knight, dessin original).
+- Un coup fige un instant la Sentinelle touchée, jamais tout le jeu : ces arrêts s'additionnaient et passaient pour des saccades.
 - Les ombres suivent la même règle que dans les puzzles, un peu plus longues.
 - Une fenêtre abîmée se couvre de glitchs, ceux des failles.
 - Après la dernière vague, une faille s'ouvre et MIA s'en va.

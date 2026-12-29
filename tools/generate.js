@@ -1,6 +1,6 @@
 // Usage : node tools/generate.js <3 a 8> <secondes>. Dispositions au hasard sur le modele du niveau demande, filtrees par le solveur.
 // Affiche : minimum de coups, niveau, solution. Les niveaux de nuit sont impossibles de jour avec une barre de plus que le minimum.
-const {search,after,R,mk,L}=require('./solver.js');
+const {search,after,margin,R,mk,L}=require('./solver.js');
 const j=(a,b)=>Math.round(R(a,b)/10)*10,pick=a=>a[Math.random()*a.length|0];
 const W={term:[270,180,.3],notes:[270,210,.4],image:[270,180,.45],anti:[320,180,.4],alert:[340,170,.45],clock:[200,220,.4]};
 const w=(kind,fixed)=>{const[a,b,t]=W[kind];return{kind,x:0,y:0,w:a,h:b,t,...(fixed?{fixed}:{})}};
@@ -32,5 +32,6 @@ while(Date.now()<end){
   if(M.flips&&r.h.filter(h=>h[0]==='N').length<M.flips){no('pas assez de nuit');continue}
   if(M.night&&search(l,{maxD:r.d+1,width:40,tries:60,flips:0})){no('possible sans la nuit');continue}       // avec une batterie de d+1
   if(search(l,{maxD:r.d-1,width:60,tries:90})){no('plus court en jouant sur le moment');continue}
+  const m2=margin(l,r.h);if(m2<.3){no('solution au pixel pres');continue}
   console.log(r.d,JSON.stringify(l),JSON.stringify(r.h))}
 console.log('essais',n,JSON.stringify(why))

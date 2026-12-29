@@ -12,8 +12,8 @@ const SOLUTIONS := [
 	[[1, 245, 322], [2, 987, 613], [99, 241, 139]],
 	[[], [2, 752, 157]],                 # [] : l'interrupteur
 	[[], [2, 1123, 475], []],
-	[[2, 106, 498], [2, 840, 588], [], [2, 1235, 330]],
-	[[2, 1190, 662], [], []]]
+	[[], [3, 720, 420], [3, 1240, 470], []],
+	[[2, 1310, 190], [], []]]
 const DT := 1.0 / 60
 var failed := false
 
@@ -43,9 +43,10 @@ func agree() -> void:
 	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/agreement.json"))
 	var bad := 0
 	for c: Dictionary in all:
-		var s := Logic.Situation.new(levels[c.level])
+		var s := Logic.Situation.new(levels[c.level], c.from)
 		s.lamp_x = c.lamp[0]; s.lamp_y = c.lamp[1]; s.night = int(c.night) == 1
 		for i in s.wins.size(): s.wins[i].x = c.wins[i][0]; s.wins[i].y = c.wins[i][1]
+		Logic.seek(s)
 		var g := Logic.shade_grid(s)
 		var m := s.start.get_center()
 		var d := Logic.flood(g, [Logic.cell_of(m.x, m.y)])
@@ -77,7 +78,9 @@ func play() -> void:
 			var from := Vector2(game.s.lamp_x, game.s.lamp_y) if lamp else Vector2(game.s.wins[a[0]].x + 100, game.s.wins[a[0]].y + 14)
 			var to := Vector2(a[1], a[2]) + (Vector2.ZERO if lamp else Vector2(100, 14))
 			_mouse(main, from); _button(main, from, true)
-			for i in range(1, 9): _mouse(main, from.lerp(to, i / 8.0)); main._process(DT)
+			if not lamp:                     # une fenêtre ne traverse rien : on la fait passer là où il y a la place
+				for p in _way(game.s, game.s.wins[a[0]], Vector2(a[1], a[2])): _mouse(main, p + Vector2(100, 14)); main._process(DT / 4)
+			for i in range(1, 9): _mouse(main, (from if lamp else to).lerp(to, i / 8.0)); main._process(DT)
 			_button(main, to, false)
 		for i in 1500:
 			main._process(DT)
@@ -87,6 +90,24 @@ func play() -> void:
 	_mouse(main, Game.DLG.end - Vector2(94, 30)); _button(main, Game.DLG.end - Vector2(94, 30), true)
 	check(game.level == 0 and not game.modal, "bouton du dialogue de fin : retour au niveau 1")
 	main.queue_free()
+
+## Un chemin de 10 en 10 pixels pour une fenêtre, d'où elle est jusqu'à la place voulue.
+func _way(s: Logic.Situation, b: Logic.Win, to: Vector2) -> PackedVector2Array:
+	var o := Vector2(fmod(b.x, 10), fmod(b.y, 10))
+	var goal := Vector2i(((to - o) / 10).round())
+	var first := Vector2i(((Vector2(b.x, b.y) - o) / 10).round())
+	var came := {goal: goal}
+	var todo: Array[Vector2i] = [goal]
+	while todo and not came.has(first):      # à rebours, depuis l'arrivée
+		var next: Array[Vector2i] = []
+		for c in todo:
+			for d: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				if not came.has(c + d) and Logic.legal(s, b, (c + d).x * 10 + o.x, (c + d).y * 10 + o.y): came[c + d] = c; next.append(c + d)
+		todo = next
+	var out := PackedVector2Array()
+	var c := first
+	while came.has(c) and c != goal: c = came[c]; out.append(Vector2(c) * 10 + o)
+	return out
 
 func night() -> void:
 	var g := Game.new()
@@ -181,13 +202,13 @@ func fight() -> void:
 	f = _duel(Fight.CHARGE); f.aim_at = Vector2(520, 450); _run(f, .12); f.guard = true; _run(f, .4)
 	check(f.parries == 1 and f.lamp_off > 0, "bouclier leve au dernier moment : parade parfaite, la lampe s'eteint")
 	f = _duel(Fight.CHARGE); f._open(Vector2(600, 380), 2, Vector2(120, 140)); f.panes[0].shown = 1; _run(f, .5)
-	check(f.foes[0].state == Fight.STUNNED and f.panes[0].hp == Fight.PANE_HP - 1, "la charge s'ecrase dans une fenetre")
+	check(f.foes[0].state != Fight.STUNNED and f.foes[0].poise <= 0 and f.panes[0].hp == Fight.PANE_HP - 1, "la charge s'ecrase dans une fenetre, sans s'assommer")
 	f = _duel(Fight.STUNNED); f._open(Vector2(640, 380), 2, Vector2(120, 140)); f.panes[0].shown = 1; f.aim_at = Vector2(520, 450); f.slash(); _run(f, .5)
 	check(f.foes[0].hp == Fight.FOE_HP - 2, "fenetre lancee a l'epee : elle blesse la Sentinelle")
 	f = _duel(); f._open(Vector2(1440, 400), 2, Vector2(140, 130)); f.panes[0].shown = 1; _run(f, 1.5)
 	check(not f.panes[0].box.has_point(f.lamp), "une fenetre posee sur la lampe est repoussee")
 	f = _duel(Fight.CHARGE); f._open(Vector2(600, 380), 1, Vector2(120, 140)); f.panes[0].shown = 1; _run(f, .5)
-	check(f.foes[0].state == Fight.STUNNED and f.panes[0].box.position == Vector2(600, 380), "une fenetre verrouillee arrete la charge sans bouger")
+	check(f.foes[0].at.x < 600 and f.foes[0].poise <= 0 and f.panes[0].box.position == Vector2(600, 380), "une fenetre verrouillee arrete la charge sans bouger")
 	f.aim_at = f.panes[0].box.get_center(); f.at = Vector2(760, 450); f.foes.clear(); f.slash(); _run(f, .4)
 	check(f.panes[0].box.position == Vector2(600, 380), "et l'epee ne la deplace pas")
 	f = _duel(); f.aim_at = f.lamp; f.guard = true; _run(f, 7)
@@ -209,6 +230,12 @@ func fight() -> void:
 	check(f.rampage <= 0, "super-combo refuse tant que la barre n'est pas pleine")
 	f.fury = Fight.FURY; f.foes[0].at = Vector2(560, 450); f.ink = 60; f.unleash(); _run(f, 1.6)
 	check(f.foes.is_empty() and f.fury == 0 and f.ink >= 60, "super-combo : la Sentinelle est effacee, MIA indemne")
+	f = _duel(); f.at = f.lamp + Vector2(70, 60); f.beam = PI; _run(f, .3)
+	check(f.light > 0, "derriere la lampe, elle brule aussi")
+	f = _duel(); f.at = Vector2(1400, 200); f.lamp = Vector2(1515, 468); f.beam = PI / 2; f.cone = .3; before = f.lamp.x > 800; _run(f, 1.3)
+	check(before and f.lamp.x < 800, "a rester dans son dos, la lampe saute a l'oppose")
+	f = _duel(Fight.STALK); f.foes[0].at = Vector2(720, 450); f.aim_at = f.foes[0].at; f.steer = Vector2.UP; f.slash(); f.frame(DT); before = f.foes[0].hold > 0; var y := f.at.y; f.frame(DT)
+	check(before and f.at.y < y, "un coup fige la Sentinelle, pas le jeu")
 	f = _duel(); f.steer = Vector2.UP; f.dodge(); _run(f, Fight.DASH_TIME)
 	check(f.at.y < 300, "esquive : %.0f px" % (450 - f.at.y))
 	f = _duel(); f.lamp_off = 9; f.ink = 50; _run(f, 3)

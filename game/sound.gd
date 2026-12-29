@@ -117,7 +117,7 @@ func follow_fight(f: Fight, dt: float) -> void:
 	if f.rampage > 0:                    # le super-combo prend toute la place, puis la musique revient d'un coup
 		goal = [.0001, .0001, .0001, .0001, .10]; quick = .04
 	elif _was_super: quick = .03
-	_was_super = f.rampage > 0 or f.freeze > 0 and _was_super
+	_was_super = f.rampage > 0 or f.boom > 0
 	for i in 5:
 		_war_gain[i] = _to(_war_gain[i], goal[i], dt, quick)
 		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
@@ -139,7 +139,7 @@ func follow(game: Game, dt: float) -> void:
 		return
 	_moon = move_toward(_moon, 1.0 if game.s.night else 0.0, dt / .6)
 	var held := game.dragging
-	var out := game.s.exit.get_center()
+	var out := (game.door if game.door else game.s.nearest(game.x, game.y)).box.get_center()
 	var from := game.s.start.get_center()
 	var near := clampf(1 - Vector2(game.x, game.y).distance_to(out) / from.distance_to(out), 0, 1)
 	var walking := Vector2(game.vx, game.vy).length() > 30

@@ -9,7 +9,6 @@ uniform float time;
 uniform float danger;
 uniform float wink;                     // ouverture des yeux
 uniform float gone;                     // aspirée par la sortie
-uniform float openk;                    // ouverture de la faille de sortie
 uniform float alive;
 uniform float burst;
 uniform int nb;
@@ -23,7 +22,8 @@ uniform sampler2D reach : filter_linear, repeat_disable;
 uniform vec2 body[7];
 uniform vec2 look;
 uniform vec4 ga;                        // faille d'entrée
-uniform vec4 gb;                        // faille de sortie
+uniform vec4 gate[4];                   // failles de sortie
+uniform float gate_k[4];                // leur ouverture ; négative : invisible
 uniform vec3 ghost;                     // où ira-t-elle ? x, y, présence
 uniform vec3 scan;                      // faisceau : x, présence, avancement
 
@@ -150,7 +150,7 @@ void fragment() {
 		if (m < sd) { sd = m; wide = clamp(-dot(edge[i * 6], vec3(P, 1.)) / max(dot(edge[i * 6], vec3(lamp, 1.)), 1.), 0., 1.); }
 	}
 	if (beam.y < 4.) {
-		float m = (beam.y - abs(mod(atan(-D.y, -D.x) - beam.x + PI, TAU) - PI)) * d;
+		float m = max((beam.y - abs(mod(atan(-D.y, -D.x) - beam.x + PI, TAU) - PI)) * d, 170. - d);      // 170 : Fight.AURA
 		if (m < sd) { sd = m; wide = min(.5, d / 2000.); }
 	}
 	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
@@ -283,15 +283,19 @@ void fragment() {
 	}
 
 	// failles
-	float f1, f2;
+	float f1;
 	float r1 = rift(P, ga, .86, f1);
-	float r2 = rift(P, gb, .25 + .72 * openk, f2);
 	float ch = h1(floor(P / vec2(26., 9.)) + floor(time * 9.));
 	vec3 fc = ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85));
 	c = mix(c, fc * .8, (f1 - r1) * .55);
-	c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, openk), (f2 - r2) * (.45 + .45 * openk));
+	for (int i = 0; i < 4; i++) {
+		if (gate_k[i] < 0.) { continue; }
+		float f2, r2 = rift(P, gate[i], .25 + .72 * gate_k[i], f2);
+		c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, gate_k[i]), (f2 - r2) * (.45 + .45 * gate_k[i]));
+		r1 = max(r1, r2);
+	}
 	vec3 vo = vec3(.012, .006, .018) + .05 * step(.93, h1(floor(P / vec2(5., 3.)) + floor(time * 14.)));
-	c = mix(c, vo, max(r1, r2));
+	c = mix(c, vo, r1);
 
 	// MIA : une fumée d'encre, découpée par le balayage de l'écran
 	float row = floor(P.y / 7.), jit = step(.90 - .35 * danger - .5 * burst, h1(vec2(row, floor(time * 11.))));

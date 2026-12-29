@@ -12,9 +12,18 @@ var fight: Fight
 var _bits: Array[Dictionary] = []        # éclats
 var _t := 0.0
 var _danger := 0.0
+var _cut := 9.0                          # depuis le début du dernier coup d'épée
+var _cut_id := 0
+var _cut_angle := 0.0
+var _cut_side := 1.0
+var _cut_heavy := false
+var _stars: Array[Dictionary] = []       # impacts
 var beat := 0.0                          # position dans le battement, donnée par la musique
 
 func on_spark(at: Vector2, dir: Vector2, kind: int, count: int) -> void:
+	if kind == 3:
+		_stars.append({p = at, a = dir.angle() + randf_range(-.5, .5), t = 0.0, k = 1.0 if count < 2 else 1.5})
+		return
 	for i in count:
 		var a := dir.angle() + randf_range(-.9, .9) if dir != Vector2.ZERO else randf() * TAU
 		var tint: Color = SPARKS[kind] if kind < 2 else GLITCH[i % 3]
@@ -26,6 +35,12 @@ func advance(dt: float) -> void:
 	_t += dt
 	for b in _bits: b.p += b.v * dt; b.v *= exp(-5 * dt); b.life -= dt
 	_bits = _bits.filter(func(b: Dictionary) -> bool: return b.life > 0)
+	for b in _stars: b.t += dt
+	_stars = _stars.filter(func(b: Dictionary) -> bool: return b.t < .16)
+	_cut += dt
+	if fight.swing_id != _cut_id:
+		_cut_id = fight.swing_id
+		if fight.swing > 0: _cut = 0; _cut_angle = fight.aim.angle(); _cut_side = fight.swing_side; _cut_heavy = fight.combo == 2
 	_danger = lerpf(_danger, 1.0 if fight.dead > 0 else fight.light, 1 - exp(-dt * 12))
 	queue_redraw()
 
@@ -101,6 +116,7 @@ func _draw() -> void:
 	for b in _bits:
 		var p: Vector2 = (b.p / 3).round() * 3
 		draw_rect(Rect2(p - b.size / 2, b.size), Color(b.color, minf(1, b.life * 5)))
+	for b in _stars: _star(b)
 	if fight.dead > 0 or fight.won: return
 	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _name(f)
 	if fight.rampage > 0: _selection()
@@ -170,20 +186,44 @@ func _arrow(at: Vector2, a: float, alpha: float) -> void:
 	shape.append(shape[0])
 	draw_polyline(shape, Color(Color("#1a0f16"), alpha), 2.5, true)
 
-## Un curseur de souris volé. Son coup laisse une traînée de curseurs, comme l'option « pointer trails » de l'époque.
+## Un curseur de souris volé. Son coup est un grand croissant blanc qui balaie, s'affine et disparaît en un instant,
+## dans un sens puis dans l'autre ; le troisième est double.
+const CUT := .20                         # durée du dessin ; le coup lui-même porte pendant Fight.SWING
+
 func _sword() -> void:
-	if fight.swing <= 0:
-		if fight.guarding: _pointer(fight.aim.angle() + 2.2, 62, 1)
-		else: _pointer(fight.aim.angle() + .95, 66, 1)
+	if _cut >= CUT:
+		_pointer(fight.aim.angle() + (2.2 if fight.guarding else .95), 62 if fight.guarding else 66, 1)
 		return
-	var k := ease(1 - fight.swing / Fight.SWING, .45)
-	var heavy := fight.combo == 2
-	var reach := Fight.REACH * (1.2 if heavy else 1.0)
-	var from := fight.aim.angle() - Fight.ARC * fight.swing_side
-	var a := lerpf(from, fight.aim.angle() + Fight.ARC * fight.swing_side, k)
-	var arc: PackedVector2Array = []
-	for i in 13: arc.append(fight.at + Vector2.from_angle(lerpf(from, a, i / 12.0)) * reach)
-	for i in 13: arc.append(fight.at + Vector2.from_angle(lerpf(a, from, i / 12.0)) * reach * lerpf(.55, .92, i / 12.0))
-	if k > .08: draw_colored_polygon(arc, Color(1, .90, .74, .5 if heavy else .3))
-	for i in 4: _pointer(lerpf(from, a, i / 4.0), reach, .15 + .15 * i)
-	_pointer(a, reach, 1)
+	var size := Fight.REACH * (1.42 if _cut_heavy else 1.2)
+	if _cut_heavy: _crescent(size * .72, .42, _cut - .03, .55)
+	_crescent(size, .40 if _cut_heavy else .34, _cut, 1)
+	var lead := lerpf(-1.25, 1.25, ease(clampf(_cut / .07, 0, 1), .5)) * _cut_side
+	_pointer(_cut_angle + lead, size * .80, 1)
+
+## Un croissant : bord extérieur en arc, épais au milieu, pointu aux deux bouts. L'arrière rattrape l'avant.
+func _crescent(r: float, thick: float, t: float, alpha: float) -> void:
+	if t <= 0: return
+	var head := ease(clampf(t / .07, 0, 1), .5)
+	var tail := ease(clampf((t - .05) / (CUT - .05), 0, 1), 1.6)
+	if head - tail < .02: return
+	var fat := thick * (1 - .75 * clampf((t - .07) / (CUT - .07), 0, 1))
+	for layer in 2:                      # une lueur chaude, puis le blanc
+		var grow := 9.0 if layer == 0 else 0.0
+		var line: PackedVector2Array = []
+		for side in 2:
+			for i in 19:
+				var k := lerpf(tail, head, (i if side == 0 else 18 - i) / 18.0)
+				var a := lerpf(-1.3, 1.3, k)
+				var body := pow(maxf(0, sin(PI * inverse_lerp(tail, head, k))), .75)
+				var reach := r * (1 + .06 * cos(a * 1.2)) + grow * body if side == 0 else r * (1 + .06 * cos(a * 1.2)) - (r * fat + grow) * body - .4
+				line.append(fight.at + Vector2.from_angle(_cut_angle + a * _cut_side) * reach)
+		if Geometry2D.triangulate_polygon(line).is_empty(): continue
+		draw_colored_polygon(line, Color(1, .62, .34, .30 * alpha) if layer == 0 else Color(1, .985, .95, .96 * alpha))
+
+## Là où l'épée touche : une étoile blanche étirée dans le sens du coup.
+func _star(b: Dictionary) -> void:
+	var k: float = 1 - b.t / .16
+	for ray: Array in [[0.0, 92.0], [PI / 2, 40.0], [.75, 30.0], [-.75, 30.0]]:
+		var along: Vector2 = Vector2.from_angle(b.a + ray[0]) * ray[1] * b.k * (1.25 - .25 * k)
+		var wide: Vector2 = along.orthogonal().normalized() * 7 * b.k * k
+		draw_colored_polygon([b.p + along, b.p + wide, b.p - along, b.p - wide], Color(1, .98, .93, minf(1, k * 1.6)))

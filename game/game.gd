@@ -6,10 +6,12 @@ signal redraw                            # le contenu des fenêtres a changé
 signal spoken(text: String)              # phrase pour les lecteurs d'écran
 signal score_changed                     # batterie ou médailles
 signal shake                             # batterie vide
+signal found                             # une ombre a révélé une faille cachée
 
 const LAMP := 99                         # numéro de la lampe parmi les objets, les fenêtres étant 0, 1, 2…
 const SCAN_CALM := 8.2                   # l'antivirus calcule, puis son faisceau traverse l'écran
 const SCAN_PASS := 2.5
+const GLIDE := 4.0                       # pas d'une fenêtre qu'on traîne, plus petit que tout obstacle
 const NIGHT_PACE := 1.4                  # la nuit, elle est chez elle : elle va plus vite
 const DLG := Rect2(620, 330, 356, 174)   # dialogue de fin
 const TAIL := 7
@@ -43,6 +45,7 @@ var grid := PackedByteArray()
 var reach := PackedInt32Array()          # ce qu'elle peut atteindre
 var route := PackedInt32Array()          # distance au but
 var can_exit := false
+var door: Logic.Door = null              # la sortie où elle va, quand elle peut en atteindre une
 var goal := -1
 var dirty := true
 var _moved := false
@@ -111,18 +114,21 @@ func frame(dt: float) -> void:
 # ---------- chemins ----------
 
 func recalc() -> void:
+	if Logic.seek(s): burst = maxf(burst, .6); noise.emit(&"secret"); found.emit()
 	grid = Logic.shade_grid(s)
-	var exits := Logic.exit_cells(s)
 	var c := _near(true)
-	can_exit = false
+	can_exit = false; door = null
 	if c >= 0 and Logic.dark(s, x, y, 1):
 		reach = Logic.flood(grid, [c])
-		for k in exits:
-			if reach[k] >= 0: can_exit = true
+		var best := 1 << 30              # plusieurs sorties : elle prend la plus proche à pied, comme dans le solveur
+		for e in s.exits if s.open else []:
+			if not e.found: continue
+			for k in Logic.door_cells(e):
+				if reach[k] >= 0 and reach[k] < best: best = reach[k]; door = e; can_exit = true
 	else:
 		reach.resize(Logic.NX * Logic.NY); reach.fill(-1)
-	goal = exits[4] if can_exit else Logic.rest(s, grid, reach)
-	if goal >= 0: route = Logic.flood(grid, exits if can_exit else PackedInt32Array([goal]))
+	goal = Logic.door_cells(door)[4] if can_exit else Logic.rest(s, grid, reach)
+	if goal >= 0: route = Logic.flood(grid, Logic.door_cells(door) if can_exit else PackedInt32Array([goal]))
 	elif route.is_empty(): route = reach.duplicate()
 	if _known_open and _last_open != s.open: noise.emit(&"open" if s.open else &"close")
 	_known_open = true; _last_open = s.open
@@ -151,7 +157,7 @@ static func _len(a: float, b: float) -> float: return sqrt(a * a + b * b)
 # ---------- MIA ----------
 
 func _step(dt: float) -> void:
-	var out := s.exit.get_center()
+	var out := door.box.get_center() if door else Vector2.ZERO
 	if done:                             # la faille l'aspire
 		gone = minf(1, gone + dt * 1.4)
 		x += (out.x - x) * minf(1, dt * 6); y += (out.y - y) * minf(1, dt * 6)
@@ -223,9 +229,9 @@ func _crawl(dt: float) -> void:
 	var ny := clampf(y + vy * dt, Logic.TOP + 8, Logic.H - 10)
 	var px := x
 	var py := y
-	if Logic.dark(s, nx, ny, 2) or not Logic.dark(s, px, py, 2) and Logic.dark(s, nx, ny, 1): x = nx; y = ny
-	elif Logic.dark(s, nx, y, 2): x = nx; vy = 0
-	elif Logic.dark(s, x, ny, 2): y = ny; vx = 0
+	if Logic.walk(s, nx, ny, 2) or not Logic.dark(s, px, py, 2) and Logic.walk(s, nx, ny, 1): x = nx; y = ny
+	elif Logic.walk(s, nx, y, 2): x = nx; vy = 0
+	elif Logic.walk(s, x, ny, 2): y = ny; vx = 0
 	else: vx = 0; vy = 0
 	walked += _len(x - px, y - py)
 	if walked > 34: walked = 0; noise.emit(&"step")
@@ -274,7 +280,7 @@ func _scan(dt: float) -> void:
 	var u := scan_t
 	scan_on = true
 	scan_x = -60 + (u - SCAN_CALM) / SCAN_PASS * 1720
-	var hidden := Logic.within(s.start, x, y) or Logic.within(s.exit, x, y)
+	var hidden := Logic.within(s.start, x, y) or s.exits.any(func(e: Logic.Door) -> bool: return e.found and Logic.within(e.box, x, y))
 	for b in s.wins:
 		if Logic.under(b, x, y): hidden = true
 	if not hidden and x0 < x and scan_x >= x: _melt(Texts.FOUND)
@@ -343,12 +349,18 @@ func move(px: float, py: float) -> void:
 		_put(clampf(_from_x + dx, Logic.LAMP_MIN.x, Logic.LAMP_MAX.x), clampf(_from_y + dy, Logic.LAMP_MIN.y, Logic.LAMP_MAX.y))
 	else:
 		var b := s.wins[held]
-		var nx := clampf(_from_x + dx, 0, Logic.W - b.w)
-		var ny := clampf(_from_y + dy, Logic.TOP, Logic.H - b.h)
-		if Logic.legal(s, b, nx, ny): b.x = nx; b.y = ny
-		elif Logic.legal(s, b, nx, b.y): b.x = nx
-		elif Logic.legal(s, b, b.x, ny): b.y = ny
+		_slide(b, clampf(_from_x + dx, 0, Logic.W - b.w), clampf(_from_y + dy, Logic.TOP, Logic.H - b.h))
 	dirty = true
+
+## Une fenêtre avance par petits pas vers le pointeur : elle bute, elle longe, mais ne traverse jamais, même d'un geste vif.
+func _slide(b: Logic.Win, nx: float, ny: float) -> void:
+	while b.x != nx or b.y != ny:
+		var px := move_toward(b.x, nx, GLIDE)
+		var py := move_toward(b.y, ny, GLIDE)
+		if Logic.legal(s, b, px, py): b.x = px; b.y = py
+		elif px != b.x and Logic.legal(s, b, px, b.y): b.x = px
+		elif py != b.y and Logic.legal(s, b, b.x, py): b.y = py
+		else: return
 
 func _empty() -> void: noise.emit(&"empty"); shake.emit(); _note(Texts.EMPTY)
 

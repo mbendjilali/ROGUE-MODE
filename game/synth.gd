@@ -129,6 +129,8 @@ static func _fight(o: Dictionary) -> void:
 
 	b = buffer(.7); breath(b, 0, .1, 5200, 1800, .5); breath(b, .06, .5, 2600, 300, .3); beep(b, 0, 520, .5, SAW, .07, 48); beep(b, .05, 1480, .12, SQUARE, .03, 620); o.shield_break = [to_stream(b)]
 	b = buffer(.3); beep(b, 0, 587, .1, TRIANGLE, .10); beep(b, .09, 880, .2, TRIANGLE, .10); o.shield_back = [to_stream(b)]
+	b = buffer(.75)                      # la lampe saute : un souffle à l'envers, puis l'œil se rouvre
+	breath(b, 0, .30, 700, 5200, .30, 1.4); beep(b, 0, 330, .32, SAW, .07, 62); beep(b, .36, 73.4, .34, SAW, .13, 78); beep(b, .36, 1174, .10, SQUARE, .03, 1760); o.leap = [to_stream(b)]
 	_super(o)
 	b = buffer(1.3); breath(b, 0, 1.2, 160, 420, .5, 2); beep(b, 0, 55, 1.2, SAW, .16, 41); beep(b, 0, 58.3, 1.2, SAW, .16, 43); o.big = [to_stream(b)]
 	b = buffer(.7); beep(b, 0, 98, .3, SAW, .11, 104); beep(b, .32, 98, .34, SAW, .13, 139); beep(b, .32, 208, .3, SQUARE, .03, 294); o.big_warn = [to_stream(b)]

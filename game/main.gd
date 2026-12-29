@@ -186,7 +186,7 @@ func play_fight(dt: float) -> void:
 	if shown != _painted: _painted = shown; _repaint()
 	arena.send(scene, calm)
 	for m: ShaderMaterial in [scene, post]:
-		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = arena.GONE, gb = arena.rift()})
+		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = arena.GONE, gate = PackedVector4Array([arena.rift(), arena.GONE, arena.GONE, arena.GONE]), gate_k = PackedFloat32Array([1, -1, -1, -1])})
 	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time) * arena.heart(calm), held = 0.0, evil = 1.0, gaze = arena.gaze()})
 
 ## Envoie l'état aux shaders. ease : vitesse des petites transitions, .1 à 60 images par seconde.
@@ -228,7 +228,7 @@ func render(t: float, ease_k: float) -> void:
 	var lamp := Vector2(s.lamp_x, s.lamp_y)
 	var me := Vector2(game.x, game.y)
 	var v := Vector2(game.vx, game.vy)
-	look = look.lerp((lamp - me if game.dragging else v if v.length() > 20 else s.exit.get_center() - me).normalized(), ease_k)
+	look = look.lerp((lamp - me if game.dragging else v if v.length() > 20 else (game.door if game.door else s.nearest(game.x, game.y)).box.get_center() - me).normalized(), ease_k)
 	var wink := 1.25 if game.hot or game.dragging else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)
 
 	if game.reach != _reach_seen:
@@ -245,10 +245,19 @@ func render(t: float, ease_k: float) -> void:
 
 	var still := 0.0 if calm else t
 	var ga := Vector4(s.start.position.x, s.start.position.y, s.start.size.x, s.start.size.y)
-	var gb := Vector4(s.exit.position.x, s.exit.position.y, s.exit.size.x, s.exit.size.y)
+	var gate := PackedVector4Array(); gate.resize(4)
+	var gate_k := PackedFloat32Array([-1, -1, -1, -1])
+	for i in s.exits.size():
+		var r := s.exits[i].box
+		gate[i] = Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
+		gate_k[i] = open_shown if s.exits[i].found else -1.0
+	for i in s.shut.size():
+		var r := s.shut[i]
+		gate[s.exits.size() + i] = Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
+		gate_k[s.exits.size() + i] = 0.0
 	for m: ShaderMaterial in [scene, post]:
-		_send(m, {res = Vector2(view.size), lamp = lamp, time = still, burst = game.burst, ga = ga, gb = gb, night = night_shown})
-	_send(scene, {gives = gives, peek = _peek, danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, openk = open_shown, alive = game.born,
+		_send(m, {res = Vector2(view.size), lamp = lamp, time = still, burst = game.burst, ga = ga, gate = gate, gate_k = gate_k, night = night_shown})
+	_send(scene, {gives = gives, peek = _peek, danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, alive = game.born,
 		nb = n, box = box, info = info, nc = s.cells.size(), cel = cel, body = body, look = look, ghost = ghost,
 		scan = Vector3(game.scan_x, 1 if game.scan_on else 0, game.scan_p)})
 	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = _flicker(t) * (1 - night_shown),

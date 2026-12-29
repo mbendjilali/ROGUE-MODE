@@ -35,6 +35,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - **Ombre :** une fenêtre de hauteur `t` couvre tout ce qui est entre elle et son agrandissement `1+t` vu de la lampe. Test exact dans `box_shade`, distance approchée par recherche ternaire dans le shader (`shade_of`). Changer l'un oblige à changer l'autre.
 - **Nuit :** `glowing` dans `logic.gd`, `moon` dans le shader, `glowing` dans `tools/logic.js` : changer l'un oblige à changer les autres. Est éclairé ce qui est à moins de `GLOW` d'une fenêtre claire, sauf si une fenêtre sombre coupe la ligne vers son centre.
 - **Ombre en combat :** même forme, donnée par six demi-plans (`Fight.shadow_of`) que la règle et le shader lisent tous les deux. Le test `fight` la compare à `box_shade`.
+- **Fenêtre qu'on traîne :** `_slide` dans `game.gd` avance par pas de 4 px et longe les obstacles, elle ne traverse jamais. Le solveur fait pareil (`region`) : une place légale mais sans chemin ne compte pas.
 - **`INSET = 9` :** une case n'est sombre qu'à 9 px du bord. Deux ombres ne communiquent que si elles se recouvrent vraiment à l'écran. Ne pas réduire : c'est ce qui empêchait de tricher.
 - **Instinct :** `rest()` choisit la case atteignable la plus proche de la sortie.
 - **Rendu :** deux passes dans la vue `View`. `scene` dessine le bureau, `post` relit l'image avec ses mipmaps. Moteur de rendu « Compatibility » (OpenGL).
@@ -47,8 +48,9 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Sans contact strict entre ombres, on peut faire sauter MIA d'une ombre à l'autre.
 - Si un déplacement est gratuit, une seule fenêtre suffit à traverser l'écran par petits pas.
 - Des plis trop sombres dans le fond ressemblent à des ombres sûres. Tout décor doit rester plus clair qu'une ombre.
+- Des arrêts sur image à chaque coup s'additionnent et passent pour des saccades : ne figer que ce qui est touché.
 - Un niveau dessiné à la main est souvent insoluble : toujours passer par le solveur.
-- Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé.
+- Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé. `margin` rejoue la solution avec 12 px d'erreur : sous .3, le niveau se joue au pixel près, le rejeter.
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
 - Une fenêtre verrouillée ne doit pas couvrir l'orbite de la lampe (`_clear_of_lamp`) : rien ne pourrait plus l'en écarter.
 - Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.

@@ -6,7 +6,7 @@ class_name Fight extends RefCounted
 
 signal noise(sound: StringName)
 signal spoken(text: String)
-signal spark(at: Vector2, dir: Vector2, kind: int, count: int)      # kind : 0 encre, 1 métal, 2 éclat de fenêtre
+signal spark(at: Vector2, dir: Vector2, kind: int, count: int)      # kind : 0 encre, 1 métal, 2 éclat de fenêtre, 3 impact d'épée
 
 # ---------- réglages : tout ce qui change la sensation est ici ----------
 const FIELD := Rect2(0, 36, 1600, 864)
@@ -51,9 +51,18 @@ const CHARGE_SPEED := 1020.0
 const CHARGE_LENGTH := 520.0
 const RECOVER := .5
 const LEAD := .20                        # elle vise où MIA sera dans ce temps-là
-const STUN := .8                         # assommée : fenêtre percutée ou reçue
+const STUN := .8                         # assommée : fenêtre lancée par MIA
 const STUN_PARRY := 1.15                 # par une parade parfaite
-const STAGGER := .4                      # simplement repoussée : bouclier ou mur
+const STAGGER := .4                      # simplement repoussée : bouclier, mur, ou fenêtre percutée toute seule
+const HOLD := .06                        # frappée, elle seule se fige un instant : le jeu, lui, ne s'arrête jamais
+const HOLD_HEAVY := .10
+const RECOIL := 250.0                    # et l'épée repousse un peu MIA
+# la lampe ennemie : on ne se cache pas derrière elle
+const AURA := 170.0                      # elle brûle tout autour d'elle, faisceau ou pas
+const ORBIT := .15                       # radians par seconde autour de l'arène
+const BLIND := 560.0                     # MIA hors du faisceau et plus près que ça…
+const BLIND_FOR := 1.0                   # …pendant ce temps : la lampe saute à l'opposé
+const LEAP := .5                         # noir pendant le saut
 const POISE := 3.0                       # après un étourdissement, elle résiste au suivant pendant ce temps
 const SNAP_NEAR := 118.0                 # MIA reste collée à elle : morsure
 const SNAP_AFTER := .32
@@ -128,6 +137,7 @@ class Foe:
 	var place := 0
 	var chain := 0                       # charges à enchaîner encore
 	var flash := 0.0
+	var hold := 0.0                      # figée par un coup
 	var swing_seen := -1
 	var poise := 0.0
 	var near_for := 0.0                  # depuis combien de temps MIA est tout contre elle
@@ -148,7 +158,9 @@ var won := false
 var opened := 0.0                        # ouverture de la faille de sortie
 var gone := 0.0                          # aspirée par la sortie
 var note := ""                           # dernière ligne du journal
-var freeze := 0.0                        # arrêt sur image à l'impact
+var boom := 0.0                          # l'explosion du super-combo vient d'avoir lieu
+var hit_id := 0                          # dernier coup d'épée qui a touché
+var blind := 0.0                         # depuis quand la lampe ne la rattrape plus
 var burst := 0.0
 
 # commandes
@@ -220,7 +232,7 @@ func _begin_wave() -> void:
 	shield = SHIELD_HP; broken = 0; rampage = 0; marked.clear()
 	trail.clear()
 	for i in 7: trail.append(at)
-	lamp_off = 0; _seen = 0; freeze = 0
+	lamp_off = 0; _seen = 0; boom = 0; blind = 0
 	to_come = WAVES[wave][0]; pause = 1.4
 	burst = .8
 	noise.emit(&"hiss"); _announce()
@@ -282,7 +294,7 @@ func _cast() -> void:
 func shield_center() -> Vector2: return at + aim * SHIELD_AT
 
 func in_beam(p: Vector2) -> bool:
-	return lamp_off <= 0 and absf(angle_difference(beam, (p - lamp).angle())) < cone
+	return lamp_off <= 0 and (absf(angle_difference(beam, (p - lamp).angle())) < cone or p.distance_to(lamp) < AURA)
 
 func lit(p: Vector2) -> bool:
 	if not in_beam(p): return false
@@ -300,14 +312,13 @@ func covered() -> Pane:                  # la fenêtre sous laquelle elle se cac
 # ---------- déroulé ----------
 
 func frame(dt: float) -> void:
-	if freeze > 0: freeze -= dt; return
 	var n := maxi(1, ceili(dt / .009))
 	for i in n:
 		_step(dt / n)
-		if freeze > 0: break
 	_cast()
 
 func _step(dt: float) -> void:
+	boom -= dt
 	_move_lamp(dt)
 	_move_panes(dt)
 	if won: _leave(dt); return
@@ -372,7 +383,9 @@ func _run_wave(dt: float) -> void:
 
 func _move_lamp(dt: float) -> void:
 	lamp_off = maxf(0, lamp_off - dt)
-	lamp_a += dt * .11
+	lamp_a += dt * ORBIT
+	blind = blind + dt if dead <= 0 and lamp_off <= 0 and at.distance_to(lamp) < BLIND and absf(angle_difference(beam, (at - lamp).angle())) > cone else maxf(0, blind - dt * 2)
+	if blind > BLIND_FOR: _leap()
 	lamp = FIELD.get_center() + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
 	_seen = 1.6 if light > 0 else maxf(0, _seen - dt)
 	var turn: float = WAVES[wave][4]
@@ -382,6 +395,14 @@ func _move_lamp(dt: float) -> void:
 		want = (FIELD.get_center() - lamp).angle() + .85 * sin(time * .55)
 		turn *= .9
 	beam += clampf(angle_difference(beam, want), -turn * dt, turn * dt)
+
+## MIA reste dans son dos : elle ferme l'œil et le rouvre de l'autre côté de l'arène, déjà tournée vers elle.
+func _leap() -> void:
+	spark.emit(lamp, Vector2.ZERO, 2, 18)
+	blind = 0; lamp_a += PI; lamp_off = maxf(lamp_off, LEAP); _seen = 1.6
+	lamp = FIELD.get_center() + Vector2(cos(lamp_a) * 715, sin(lamp_a) * 350)
+	beam = (at - lamp).angle(); burst = maxf(burst, .45)
+	noise.emit(&"leap"); spark.emit(lamp, Vector2.ZERO, 2, 18)
 
 func _expose(dt: float) -> void:
 	_cast()
@@ -401,7 +422,7 @@ func _expose(dt: float) -> void:
 	if ink <= 0: _die()
 
 func _die() -> void:
-	ink = 0; dead = 1.3; guarding = false; burst = 1; freeze = .12
+	ink = 0; dead = 1.3; guarding = false; burst = 1
 	noise.emit(&"melt"); spoken.emit(Texts.MELTED[1]); spark.emit(at, Vector2.ZERO, 0, 40)
 
 # ---------- fenêtres ----------
@@ -509,12 +530,12 @@ func _rampage(dt: float) -> void:
 		for f: Foe in marked.duplicate():
 			_hurt(f, 1, Vector2.from_angle(randf() * TAU), 0)
 			if f.hp <= 0: marked.erase(f)
-		freeze = minf(freeze, .03); burst = maxf(burst, .25)
+		burst = maxf(burst, .25)
 		noise.emit(StringName("super_hit_%d" % beats))
 	if rampage <= 0:
 		for f in marked: _stun(f, STUN); f.v = (f.at - at).normalized() * 620
 		marked.clear()
-		freeze = .09; burst = 1; noise.emit(&"super_end"); spark.emit(at, Vector2.ZERO, 1, 40)
+		boom = .12; burst = 1; noise.emit(&"super_end"); spark.emit(at, Vector2.ZERO, 1, 40)
 
 func _swing(dt: float) -> void:
 	swing_rest -= dt; _combo_t -= dt
@@ -537,6 +558,9 @@ func _swing(dt: float) -> void:
 		if d.length() < reach + FOE * f.k and (d.length() < FOE * f.k + BODY or absf(aim.angle_to(d)) < ARC):
 			f.swing_seen = swing_id
 			_charge_fury(FURY_HIT)
+			if hit_id != swing_id:       # un seul recul par coup, même s'il en touche plusieurs
+				hit_id = swing_id; v -= aim * RECOIL * (1.3 if heavy else 1.0)
+			spark.emit(f.at - d.normalized() * FOE * f.k * .5, aim, 3, 2 if heavy else 1)
 			_hurt(f, (2 if heavy else 1) + (1 if f.state == STUNNED else 0), aim, 620 if heavy else 300)
 	for w in panes:                      # l'épée lance aussi les fenêtres, même celle qui l'abrite
 		if w.struck.has(-swing_id): continue
@@ -568,7 +592,7 @@ func _drag_trail(dt: float) -> void:
 func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 	f.hp -= damage; f.flash = .12
 	if f.state != CHARGE: f.v = dir * push * (.25 if f.big else 1.0)
-	freeze = maxf(freeze, .045 if damage < 2 else .08); burst = maxf(burst, .12)
+	f.hold = HOLD if damage < 2 else HOLD_HEAVY; burst = maxf(burst, .12)
 	noise.emit(&"hit"); spark.emit(f.at, dir, 1, 9)
 	if f.big and not f.raging and f.hp > 0 and f.hp <= BIG_HP * BIG_RAGE:
 		f.raging = true; noise.emit(&"big"); burst = maxf(burst, .5)
@@ -580,7 +604,7 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 	if f.big:                            # sans lui, les autres se figent un instant
 		for o in foes: if o.state != ARRIVE: _stun(o, STUN_PARRY)
 		lamp_off = maxf(lamp_off, 1.8); ink = minf(INK, ink + 20); spark.emit(f.at, Vector2.ZERO, 2, 40)
-	ink = minf(INK, ink + KILL_GAIN); freeze = .11; burst = .35
+	ink = minf(INK, ink + KILL_GAIN); burst = .35
 	noise.emit(&"kill"); spark.emit(f.at, dir, 1, 34)
 
 func _stun(f: Foe, seconds: float) -> void:
@@ -595,6 +619,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 	if f.hp <= 0: return
 	f.flash = maxf(0, f.flash - dt)
 	if f in marked: return
+	if f.hold > 0: f.hold -= dt; return
 	f.clock -= dt; f.poise -= dt; f.slip -= dt; f.slip_rest -= dt
 	var to := at - f.at
 	var ahead := to + v.limit_length(SPEED) * LEAD
@@ -665,8 +690,8 @@ func _bump_panes(f: Foe) -> void:
 		if f.state == CHARGE:            # elle s'écrase dans la fenêtre : l'abri a servi, mais il glisse et s'abîme
 			_shove(w, f.dir, 560, false)
 			w.hp -= 1
-			_stun(f, STUN); f.v = -f.dir * 260
-			freeze = .06; burst = maxf(burst, .2)
+			_stagger(f, STAGGER * (2 if f.big else 1)); f.v = -f.dir * 260
+			burst = maxf(burst, .2)
 			noise.emit(&"crash"); spark.emit(near, -f.dir, 2, 14)
 		if d == Vector2.ZERO:            # entièrement dedans : on sort par le côté le plus proche
 			var c := f.at - w.box.get_center()
@@ -690,13 +715,13 @@ func _charge_contacts(f: Foe) -> void:
 		else: _stagger(f, STAGGER)
 		f.v = d.normalized() * (560 if perfect else 380)
 		v -= d.normalized() * (160 if perfect else 420)
-		freeze = .1 if perfect else .06; burst = maxf(burst, .4 if perfect else .15)
+		f.hold = HOLD_HEAVY if perfect else HOLD; burst = maxf(burst, .4 if perfect else .15)
 		noise.emit(&"parry_perfect" if perfect else &"parry"); spark.emit(shield_center(), aim, 1, 22 if perfect else 10)
 		if perfect: parries += 1; lamp_off = 1.8; _charge_fury(FURY_PARRY)      # la lampe vacille : un moment d'ombre pour attaquer
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and dash <= 0 and safe_for <= 0 and covered() == null:
 		ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
-		freeze = .1; burst = maxf(burst, .6)
+		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)
 		if ink <= 0: _die()

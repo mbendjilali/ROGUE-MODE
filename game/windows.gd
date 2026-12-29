@@ -199,7 +199,8 @@ func _fight_end(w: float, h: float) -> void:
 
 func _desk() -> void:
 	if not fight:
-		for c in game.s.cells: _cable(c)
+		for c in game.s.cells:
+			for e in game.s.exits: if e.found: _cable(c, e)
 	_ramp(0, 0, 1600, 36, Color("#4b4740"), Color("#33302b"))
 	_rect(0, 35, 1600, 1.5, Color("#1c1a17"))
 	_disc(24, 18, 8, ORANGE)
@@ -222,10 +223,10 @@ func _wave() -> void:
 		_rect(920 + i * 22, 11, 16, 14, Color("#4fd1b3"))
 		_rect(920 + i * 22, 11, 16, 4, Color("#8d877c"))
 
-func _cable(c: Vector2) -> void:
-	var m := game.s.exit.get_center()
+func _cable(c: Vector2, e: Logic.Door) -> void:
+	var m := e.box.get_center()
 	var pts: PackedVector2Array
-	if game.s.exit_side == "r": pts = [c, Vector2(m.x - 70, c.y), Vector2(m.x - 70, m.y), m]
+	if e.side == "r": pts = [c, Vector2(m.x - 70, c.y), Vector2(m.x - 70, m.y), m]
 	else:
 		var y := m.y + 60 if m.y < 450 else m.y - 60
 		pts = [c, Vector2(c.x, y), Vector2(m.x, y), m]

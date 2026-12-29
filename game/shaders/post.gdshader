@@ -13,7 +13,8 @@ uniform float flick;
 uniform float burst;
 uniform float power;                    // allumage, de 0 à 1
 uniform vec4 ga;
-uniform vec4 gb;
+uniform vec4 gate[4];
+uniform float gate_k[4];
 uniform float evil;                     // 1 en combat : la lampe est un œil rouge
 uniform float night;                    // 1 : lampe éteinte, il ne reste qu'une veilleuse en croissant de lune
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
@@ -32,7 +33,8 @@ void fragment() {
 	float edge = smoothstep(1.002, .994, max(abs(v.x), abs(v.y)));
 	// les failles déchirent quelques lignes autour d'elles
 	float row = floor(P.y / 6.), T = floor(time * 10.), t0 = h1(vec2(row, T));
-	float near = max(exp(-abs(P.y - ga.y - ga.w * .5) / 70.) * exp(-P.x / 260.), exp(-length(P - gb.xy - gb.zw * .5) / 170.));
+	float near = ga.x < 1. ? exp(-abs(P.y - ga.y - ga.w * .5) / 70.) * exp(-P.x / 260.) : exp(-length(P - ga.xy - ga.zw * .5) / 170.);
+	for (int i = 0; i < 4; i++) { if (gate_k[i] >= 0.) { near = max(near, exp(-length(P - gate[i].xy - gate[i].zw * .5) / 170.)); } }
 	P.x += (h1(vec2(row, T + 3.)) - .5) * (step(.80, t0) * near * 70. + step(.75, t0) * burst * 160.);
 	vec2 ca = s * (.12 + r2 * .45 + burst * 9.);
 	vec3 c = vec3(S(P + ca, 0.).r, S(P, 0.).g, S(P - ca, 0.).b);
