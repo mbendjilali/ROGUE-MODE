@@ -388,6 +388,7 @@ func guard() -> void:
 	var f: Fight = main.fight
 	check(f != null and f.prize == "root" and not game.done and f.panes.size() == game.s.wins.size(), "le grand arbre : la faille est gardee, le combat commence")
 	for i in int((Fight.TRAP + .2) / DT): main._process(DT)
+	check(main.sound._war.playing and main.sound._fade == 1, "la musique de combat joue")
 	check(f.trap <= 0 and f.at.distance_to(f.home) < 60 and f._clear(f.at, Fight.BODY) == f.at and f.ink > 95, "elle est repoussee, puis on la dirige")
 	main._reset()
 	check(main.fight == f and f.at == f.home, "Reset reprend la vague, pas le puzzle")

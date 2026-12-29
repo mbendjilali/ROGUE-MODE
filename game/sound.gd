@@ -97,10 +97,11 @@ func enter_fight() -> void:
 func leave_fight() -> void: _played = LEAD_AFTER
 
 func _blend(target: float, dt: float) -> void:
+	var was := _fade
 	_fade = move_toward(_fade, target, dt / .5)
 	_music.volume_linear = cos(_fade * PI / 2)
 	_war.volume_linear = sin(_fade * PI / 2)
-	if _fade == 0 and _war.playing: _war.stop()
+	if _fade == 0 and was > 0: _war.stop()      # à la fin du fondu seulement : un combat peut commencer au milieu d'une image du puzzle
 
 ## Où en est le battement, en secondes. La lampe bat avec la musique.
 func heartbeat() -> float: return fmod(_war.get_playback_position() + AudioServer.get_time_since_last_mix(), PULSE)
