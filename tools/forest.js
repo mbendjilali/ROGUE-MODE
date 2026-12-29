@@ -1,4 +1,4 @@
-// Usage : node tools/forest.js <lieu, 1 a 6> <secondes>. Cherche des dispositions pour un ecran de la foret, dont toutes les
+// Usage : node tools/forest.js <lieu, 1 a 7> <secondes>. Cherche des dispositions pour un ecran de la foret, dont toutes les
 // traversees (entree -> sortie) se font avec la batterie. Affiche : coups par traversee, lieu, solutions.
 const {search,margin,after,R,mk,L}=require('./solver.js');
 const j=(a,b)=>Math.round(R(a,b)/10)*10,I=(a,b)=>Math.floor(R(a,b+1));
@@ -13,7 +13,8 @@ const PLACES={
  3:{doors:{l:l(560,{closed:true}),b:b(1000,{to:13})},entry:'l',go:{lb:[4,5]},night:true,need:1,trees:[2,4],rocks:[1,2],glows:[2,3],water:[[600,-20,740,300,58],[740,300,690,620,58],[690,620,800,920,58]],bridge:()=>({x:600,y:j(200,560),w:250,h:100}),wins:()=>[w('notes'),w('image')]},
  4:{doors:{r:r(620,{closed:true}),t:t(420,{to:8})},entry:'r',go:{rt:[4,5]},night:true,need:1,big:[120,140],trees:[2,3],rocks:[1,2],glows:[3,4],wins:()=>[w('notes'),w('image')]},
  5:{doors:{t:t(560,{closed:true}),r:r(330,{to:13}),l:l(620,{to:11,secret:true})},entry:'t',go:{tr:[4,5],tl:[2,5]},night:true,need:1,trees:[3,5],rocks:[1,2],glows:[2,3],water:[[700,480,900,510,115],[770,420,840,560,110]],mark:[150,580,30],wins:()=>[w('notes'),w('image')]},
- 6:{doors:{l:l(330,{closed:true}),t:t(1000,{closed:true}),r:r(620)},entry:'t',go:{tr:[4,5],lr:[4,5]},night:true,need:1,big:[140,160],trees:[2,4],rocks:[1,2],glows:[2,4],wins:()=>[w('notes'),w('image'),...(Math.random()<.5?[w('clock',true)]:[w('alert',true)])]}};
+ 6:{doors:{l:l(330,{closed:true}),t:t(1000,{closed:true}),r:r(620)},entry:'t',go:{tr:[4,5],lr:[4,5]},night:true,need:1,big:[140,160],trees:[2,4],rocks:[1,2],glows:[2,4],wins:()=>[w('notes'),w('image'),...(Math.random()<.5?[w('clock',true)]:[w('alert',true)])]},
+ 7:{doors:{b:b(1200,{closed:true}),t:t(260)},entry:'b',go:{bt:[4,6]},night:true,need:1,move:true,trees:[1,2],rocks:[4,6],glows:[2,3],wins:()=>[w('notes'),w('image'),...(Math.random()<.6?[w('alert',true)]:[w('clock',true)])]}};
 const id=+process.argv[2],M=PLACES[id],end=Date.now()+ +process.argv[3]*1000,why={};let n=0;
 const gap=(p,d)=>Math.hypot(Math.max(d.x-p.x,p.x-d.x-d.w,0),Math.max(d.y-p.y,p.y-d.y-d.h,0))-p.r;
 const toWater=(p,a)=>{const vx=a[2]-a[0],vy=a[3]-a[1],u=Math.min(1,Math.max(0,((p.x-a[0])*vx+(p.y-a[1])*vy)/(vx*vx+vy*vy)));return Math.hypot(p.x-a[0]-vx*u,p.y-a[1]-vy*u)-a[4]-p.r};

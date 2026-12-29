@@ -1,9 +1,10 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|forest|screen|night|stress|fight]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|forest|screen|night|stress|fight|guard]
 ## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
 ## forest : les lieux reliés, chaque traversée jouée à la souris. screen : carte, menus, plein écran.
 ## night : l'interrupteur et la lumière des fenêtres.
 ## fight : les règles du combat, puis souris et clavier dans l'arène.
+## guard : la faille gardee du grand arbre, l'objet, et le chemin qu'il ouvre.
 ## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
 
 const SOLUTIONS := [
@@ -28,6 +29,7 @@ func run() -> void:
 	if only.is_empty() or "screen" in only: await screen()
 	if only.is_empty() or "night" in only: await night()
 	if only.is_empty() or "fight" in only: await fight()
+	if only.is_empty() or "guard" in only: await guard()
 	if only.is_empty() or "stress" in only: stress(80)
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -46,7 +48,7 @@ func agree() -> void:
 	var all: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/agreement.json"))
 	var bad := 0
 	for c: Dictionary in all:
-		var s := Logic.Situation.new(levels[c.level], c.from)
+		var s := Logic.Situation.new(levels[c.level], c.from, {root = true} if int(c.root) == 1 else {})
 		s.lamp_x = c.lamp[0]; s.lamp_y = c.lamp[1]; s.night = int(c.night) == 1
 		for i in s.wins.size(): s.wins[i].x = c.wins[i][0]; s.wins[i].y = c.wins[i][1]
 		Logic.seek(s)
@@ -91,6 +93,7 @@ func forest() -> void:
 	var main := await _open()
 	var game: Game = main.game
 	var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/forest.json"))
+	game.items = {root = true}           # la faille cadenassee est ouverte, celle du grand arbre n'est plus gardee
 	for k: String in routes:
 		var i := int(k.left(-2)); var from := k[-2]; var to := k[-1]
 		main.start(i, from)
@@ -168,7 +171,7 @@ func _solve(main: Control, moves: Array) -> void:
 		_button(main, to, false)
 	for i in 1500:
 		main._process(DT)
-		if game.modal or game.done and game.is_place(game.level): break
+		if main.fight or game.modal or game.done and game.is_place(game.level): break
 
 ## Un chemin de 10 en 10 pixels pour une fenêtre, d'où elle est jusqu'à la place voulue.
 func _way(s: Logic.Situation, b: Logic.Win, to: Vector2) -> PackedVector2Array:
@@ -333,6 +336,8 @@ func fight() -> void:
 	check(f.ink > 50 and f.ink < 58, "l'ombre soigne peu : %.0f d'encre en 3 secondes" % (f.ink - 50))
 	f = _duel(Fight.CHARGE); f.at = Vector2(800, 800); f.foes[0].chain = 1; f.foes[0].left = 60; _run(f, .15)
 	check(f.foes[0].state == Fight.AIM, "une charge dans le vide s'enchaine")
+	f = _duel(Fight.STALK); f.lamp_off = 99; f.foes[0].at = Vector2(300, 450); f.at = Vector2(1300, 450); f._open(Vector2(700, 200), 1, Vector2(100, 500)); f.panes[0].shown = 1; f.panes[0].hp = 99; _run(f, 4)
+	check(f.foes[0].at.x > 800, "une fenetre lui barre la route : elle la contourne")
 	var bad := 0
 	for i in 4000:                       # même ombre que dans les puzzles
 		var l := Vector2(randf_range(0, 1600), randf_range(0, 900))
@@ -365,6 +370,53 @@ func fight() -> void:
 	for i in 90: main._process(DT)
 	_travel(main, 1)
 	check(main.fight == null and main.game.level == 1 and not main.arena.visible, "carte : retour au puzzle")
+	main.queue_free()
+
+func guard() -> void:
+	var main := await _open()
+	var game: Game = main.game
+	var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/forest.json"))
+	main.start(9, "l")
+	check(game.s.locked.size() == 1 and not game.s.exits.any(func(e: Logic.Door) -> bool: return e.side == "t"), "la clairiere : une faille cadenassee, qui n'est pas une sortie")
+	var lock := game.s.locked[0].get_center()
+	_mouse(main, lock); _button(main, lock, true); _button(main, lock, false)
+	check(game.message == Texts.DENIED[0], "un clic dessus : permission denied")
+	for k in ["9lr", "9lb"]:
+		main.start(9, "l"); _solve(main, routes[k])
+		check(game.done and game.door.side == k[2] and game.moves == 3, "sans la cle, %s se traverse encore en %d coups" % [k, game.moves])
+	main.start(13, "t"); _solve(main, routes["13tr"])
+	var f: Fight = main.fight
+	check(f != null and f.prize == "root" and not game.done and f.panes.size() == game.s.wins.size(), "le grand arbre : la faille est gardee, le combat commence")
+	for i in int((Fight.TRAP + .2) / DT): main._process(DT)
+	check(f.trap <= 0 and f.at.distance_to(f.home) < 60 and f._clear(f.at, Fight.BODY) == f.at and f.ink > 95, "elle est repoussee, puis on la dirige")
+	main._reset()
+	check(main.fight == f and f.at == f.home, "Reset reprend la vague, pas le puzzle")
+	f.foes.clear(); f.to_come = 9; f.pause = 99; f.lamp_off = 99
+	var o := Fight.Foe.new(); var c := Vector2(620, 460)
+	o.at = c + Vector2(260, 0); o.state = Fight.CHARGE; o.dir = Vector2.LEFT; o.left = 500; o.clock = 9; f.foes.append(o); f.at = c - Vector2(260, 0)
+	_run(f, .4)
+	check(o.at.x > c.x and o.state != Fight.CHARGE and f.ink > 95, "l'arbre arrete une charge")
+	f.foes.clear(); f.lamp_off = 0; f.lamp = c + Vector2(400, 0); f.beam = PI; f.cone = 1; f.shades.clear()
+	check(not f.lit(c - Vector2(180, 0)) and f.lit(c + Vector2(200, 0)), "et sa lumiere")
+	f.at = c - Vector2(170, 0); f.aim_at = c + Vector2(500, 0); f.rush_rest = 0; f.rush(); _run(f, .25)
+	check(f._clear(f.at, Fight.BODY) == f.at, "elle ne traverse pas le tronc, meme en se ruant")
+	f.wave = f.waves.size() - 1; f.to_come = 0; f.foes.clear(); f.pause = 0
+	for i in 90: main._process(DT)
+	check(f.prize_at != Vector2.INF and f.dusk == 1 and not f.won, "la derniere tombee, la nuit revient et l'objet attend")
+	f.at = f.prize_at
+	for i in 10: main._process(DT)
+	check(f.taken > 0 and main.hud._banner == Texts.PRIZES.root[0], "elle prend la cle root")
+	for i in 700:
+		main._process(DT)
+		if game.modal: break
+	check(main.fight == null and game.modal and game.items.has("root") and game.records.get("13tr") == 4 and not main.arena.visible, "la faille s'ouvre, la traversee est comptee")
+	_button(main, Game.DLG.end - Vector2(94, 30), true)
+	check(main.hud.open == &"map" and main.hud.picked == 9, "la carte montre ce que la cle ouvre")
+	main.start(9, "l"); _solve(main, routes["9lt"])
+	for i in 90: main._process(DT)
+	check(game.level == 14 and game.known(14), "la faille du nord mene a l'oree de la foret")
+	main.start(13, "l"); _solve(main, routes["13lr"])
+	check(main.fight == null and game.done, "le grand arbre n'est plus garde")
 	main.queue_free()
 
 func stress(rounds: int) -> void:

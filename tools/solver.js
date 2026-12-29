@@ -19,8 +19,8 @@ function after(S,g,c,beam,calm,to){
   const stops=[r];L.flood(g,[r],T);let k=c,p=[c];while(T[k]>0){let b=k;for(const q of[k-1,k+1,k-NX,k+NX])if(T[q]>=0&&T[q]<T[b])b=q;if(b===k)break;k=b;p.push(k)}
   stops.push(c,p[p.length/2|0]);if(p.length>12)stops.push(p[Math.random()*p.length|0]);return{stops:[...new Set(stops)]}}
 // flips : nombre maximal d'interrupteurs. Un coup s'ecrit [fenetre, x, y], ['L', x, y] pour la lampe, ['N'] pour l'interrupteur.
-function search(l,{maxD=6,width=50,tries=60,beam=!!l.beam,flips=l.night?9:0,calm=false,from,to}={}){
-  const S=mk(l,from),g=new Uint8Array(N),m=L.mid(S.start),ex=L.mid(S.exits.find(e=>!to||e.e===to)),mov=l.wins.map((w,i)=>w.fixed?-1:i).filter(i=>i>=0);
+function search(l,{maxD=6,width=50,tries=60,beam=!!l.beam,flips=l.night?9:0,calm=false,from,to,root}={}){
+  const S=mk(l,from,root),g=new Uint8Array(N),m=L.mid(S.start),ex=L.mid(S.exits.find(e=>!to||e.e===to)),mov=l.wins.map((w,i)=>w.fixed?-1:i).filter(i=>i>=0);
   const sc=c=>-Math.hypot(c%NX*CELL+5-ex.x,(c/NX|0)*CELL+5-ex.y);
   const set=s=>{s.w.forEach((p,i)=>{S.wins[i].x=p[0];S.wins[i].y=p[1]});S.lamp={x:s.l[0],y:s.l[1]};S.night=!!(s.n&1);S.exits.forEach((e,i)=>e.found=s.f[i])},seen=()=>S.exits.map(e=>e.found);
   let a=after(S,g,L.cellOf(m.x,m.y),beam,calm,to);if(!a)return null;if(a.win)return{d:0,h:[]};
@@ -33,11 +33,11 @@ function search(l,{maxD=6,width=50,tries=60,beam=!!l.beam,flips=l.night?9:0,calm
     O.sort((p,q)=>sc(q.c)-sc(p.c));const pick=[],had={};for(const o of O){const k=o.c*2+(o.n&1);had[k]=(had[k]||0)+1;if(had[k]<=2)pick.push(o);if(pick.length>=width*.6)break}for(let i=0;i<width*.4&&O.length;i++)pick.push(O[Math.random()*O.length|0]);F=pick;if(!F.length)return null}
   return null}
 // Rejoue une solution, chaque geste decale au hasard d'au plus jitter pixels : gagne-t-elle encore ? Mesure la marge laissee au joueur.
-function replay(l,h,jitter=0,from,to){
-  const S=mk(l,from),g=new Uint8Array(N),m=L.mid(S.start),q=()=>Math.round(R(-jitter,jitter));let c=L.cellOf(m.x,m.y),r=after(S,g,c,l.beam,true,to);
+function replay(l,h,jitter=0,from,to,root){
+  const S=mk(l,from,root),g=new Uint8Array(N),m=L.mid(S.start),q=()=>Math.round(R(-jitter,jitter));let c=L.cellOf(m.x,m.y),r=after(S,g,c,l.beam,true,to);
   for(const a of h){if(!r||r.win||!r.stops.length)return false;c=r.stops[0];if(a[0]==='N')S.night=!S.night;else if(a[0]==='L')S.lamp={x:a[1]+q(),y:a[2]+q()};else{const w=S.wins[a[0]],x=a[1]+q(),y=a[2]+q();if(!L.legal(S,w,x,y))return false;w.x=x;w.y=y}
     r=after(S,g,c,l.beam,true,to)}
   return!!(r&&r.win)}
-const margin=(l,h,{jitter=12,n=40,from,to}={})=>{let k=0;for(let i=0;i<n;i++)if(replay(l,h,jitter,from,to))k++;return k/n};
+const margin=(l,h,{jitter=12,n=40,from,to,root}={})=>{let k=0;for(let i=0;i<n;i++)if(replay(l,h,jitter,from,to,root))k++;return k/n};
 module.exports={region,replay,margin,search,after,under,R,mk,L};
 if(require.main===module){const ls=require('../game/levels.json');const only=process.argv[2];ls.forEach((l,i)=>{if(only&&+only!==i+1||l.doors)return;const r=[];for(let k=0;k<4;k++)r.push(search(l));const b=r.filter(Boolean).sort((a,b)=>a.d-b.d);console.log('niveau',i+1,'coups',r.map(x=>x?x.d:'-').join(' '),JSON.stringify(b[0]))})}

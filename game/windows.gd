@@ -33,7 +33,9 @@ func _draw() -> void:
 				1: _alert(s.x, s.y, p.fixed)
 				2: _image(s.x, s.y, p.fixed)
 				3: _term(s.x, s.y, p.fixed)
-		if fight.gone >= 1:
+				4: _clock(s.x, s.y, p.fixed)
+				5: _anti(s.x, s.y, p.fixed)
+		if fight.gone >= 1 and not fight.prize:
 			_o = _slot(END_SLOT)
 			_fight_end(Game.DLG.size.x, Game.DLG.size.y)
 		return
@@ -76,6 +78,22 @@ func _text(t: String, x: float, y: float, size: int, c: Color, font: Font = MONO
 	draw_set_transform(_o + Vector2(x, y) * _k + Vector2(-w * squeeze * align / 2, base), 0, Vector2(squeeze, 1))
 	draw_string(font, Vector2.ZERO, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 	draw_set_transform(Vector2.ZERO)
+
+## La clé « root », en gros pixels, et un cadenas. at : le centre ; k : la taille d'un pixel.
+static func root_key(on: CanvasItem, at: Vector2, k: float, c: Color) -> void:
+	var parts := [[1, 0, 4, 2], [0, 1, 2, 5], [4, 1, 2, 5], [1, 5, 4, 2], [6, 2.5, 10, 2], [11, 4.5, 2, 2], [14, 4.5, 2, 3]]
+	for layer in 2:
+		for p: Array in parts:
+			var r := Rect2(at + Vector2(p[0] - 8, p[1] - 3.5) * k, Vector2(p[2], p[3]) * k)
+			on.draw_rect(r.grow(k * .7) if layer == 0 else r, Color("#1a0f16") if layer == 0 else c)
+
+static func padlock(on: CanvasItem, at: Vector2, k: float, c: Color) -> void:
+	for layer in 2:
+		var tint := Color("#1a0f16") if layer == 0 else c
+		var g := k * .7 if layer == 0 else 0.0
+		for p: Array in [[-3, -5, 6, 1.5], [-3, -5, 1.5, 5], [1.5, -5, 1.5, 5], [-4.5, -.5, 9, 7]]:
+			on.draw_rect(Rect2(at + Vector2(p[0], p[1]) * k, Vector2(p[2], p[3]) * k).grow(g), tint)
+	on.draw_rect(Rect2(at + Vector2(-.75, 1.5) * k, Vector2(1.5, 3) * k), Color("#1a0f16"))
 
 # ---------- fenêtres ----------
 
@@ -212,7 +230,8 @@ func _desk() -> void:
 
 ## Dans la barre du haut : la vague, et une petite fenêtre par Sentinelle restante.
 func _wave() -> void:
-	var name := Texts.wave(fight.wave, Fight.WAVES.size())
+	if fight.trap > 0 or fight.prize_at != Vector2.INF: return
+	var name := Texts.wave(fight.wave, fight.waves.size())
 	var fresh := fight.pause > .5
 	if fresh: _rect(700, 4, 200, 28, ORANGE)
 	_text(name, 800, 19, 22, Color("#2a0d14") if fresh else Color("#e8dfd3"), TITLE, 0, 1)

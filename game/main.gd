@@ -34,6 +34,7 @@ var _painted := []                       # ce que montrent les fenêtres de l'ar
 var _through: Logic.Door = null          # passage d'un lieu à l'autre : la faille prise
 var _veil := 0.0                         # 0 à 1 : le noir couvre l'écran, 1 à 2 : il se retire
 var _way := Vector2.RIGHT
+var _cheered := false                    # l'objet gagné a été annoncé
 var _crossed := ""                       # résultat de la traversée, affiché à l'arrivée
 
 func _ready() -> void:
@@ -59,6 +60,7 @@ func _ready() -> void:
 	hud.chosen.connect(_on_chosen)
 	game.onward.connect(onward)
 	game.passed.connect(_leave)
+	game.ambushed.connect(_on_ambush)
 	game.noise.connect(sound.play)
 	game.redraw.connect(_repaint)
 	game.spoken.connect(facade.say)
@@ -99,7 +101,9 @@ func set_full(on: bool) -> void:
 ## Après le dialogue de fin : le niveau suivant, la forêt après le dernier, la carte au bout de la forêt.
 func onward() -> void:
 	if game.level < game.desks: start(game.level + 1)
-	else: hud.show_map(true)
+	else:
+		hud.show_map(true)
+		if game.opened() >= 0: hud.picked = game.opened()      # la clé vient d'ouvrir un chemin : la carte le montre
 
 func _leave(door: Logic.Door) -> void:
 	_crossed = Texts.crossed(game.moves, game.moves <= game.par())
@@ -121,19 +125,43 @@ func _reset() -> void:
 func start_fight() -> void:
 	hud.close()
 	_through = null; _veil = 0
+	_new_fight()
+	$Atlas/Draw.help = Texts.fight_help(_keys())
+	_show_fight(true)
+	power = 1.0 if calm else 0.0
+	fight.start()
+
+func _new_fight() -> void:
 	fight = Fight.new()
 	fight.noise.connect(sound.play)
 	fight.spoken.connect(facade.say)
 	fight.spark.connect(arena.on_spark)
 	arena.fight = fight
+	_cheered = false
+
+func _keys() -> String:
 	var keys := ""
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:      # les lettres du clavier du joueur : ZQSD en français
 		var own := KEY_NONE if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_label_from_physical(k)
 		keys += OS.get_keycode_string(own if own else k)
-	$Atlas/Draw.help = Texts.fight_help(keys)
+	return keys
+
+## Elle atteint une faille gardée : le combat commence dans le décor du puzzle, sans coupure.
+func _on_ambush(door: Logic.Door) -> void:
+	hud.close()
+	_new_fight()
+	$Atlas/Draw.help = Texts.guard_help(_keys())
 	_show_fight(true)
-	power = 1.0 if calm else 0.0
-	fight.start()
+	fight.ambush(game.s, door, Vector2(game.x, game.y))
+	hud.announce(Texts.HELP_ME, Texts.trap_help(_keys()), 5.0)
+
+## Gagné : retour au puzzle, terminé, dans la nuit où le combat s'est arrêté.
+func _after_ambush() -> void:
+	fight = null; arena.fight = null
+	_show_fight(false)
+	game.s.night = true; night_shown = 1; ghost.z = 0
+	_landscape()
+	game.overcome()
 
 func _show_fight(on: bool) -> void:
 	arena.visible = on
@@ -143,7 +171,7 @@ func _show_fight(on: bool) -> void:
 	if not on: arena.clear(scene); post.set_shader_parameter("evil", 0.0); sound.leave_fight()
 	else: sound.enter_fight()
 	for m: ShaderMaterial in [scene, post]: _send(m, {night = 0.0, peek = 0.0})
-	_send(scene, {land = 0.0, np = 0}); _send(post, {land = 0.0})
+	if not on or not game.ambush: _send(scene, {land = 0.0, np = 0}); _send(post, {land = 0.0})
 	facade.set_fighting(on)
 
 func start(i: int, side := "") -> void:
@@ -187,7 +215,7 @@ func _landscape() -> void:
 	var n := doors.size()
 	doors.resize(4)
 	_send($Ground/Forest.material, {np = s.props.size(), prop = look_of, nw = s.water.size(), water = flow, wide = wide, nd = n, door = doors, hub = hub,
-		bridge = Vector4(span.position.x, span.position.y, span.size.x, span.size.y), seed = float(game.level) * 3.7})
+		bridge = Vector4(span.position.x, span.position.y, span.size.x, span.size.y), seed = float(game.level) * 3.7, dry = float(game.levels[game.level].get("dry", 0))})
 	$Ground.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _layout() -> void:
@@ -217,7 +245,7 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 		facade.screen.mouse_default_cursor_shape = CURSOR_CROSS
 		if kind != "down": return
 		if not fight.won: fight.slash()
-		elif arena.ended() and Game.over_button(p.x, p.y): fight.start()
+		elif arena.ended() and not fight.prize and Game.over_button(p.x, p.y): fight.start()
 		return
 	match kind:
 		"down": game.press(p.x, p.y)
@@ -245,7 +273,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_N when not fight: game.toggle()
 		KEY_SPACE when fight: fight.rush()
 		KEY_E when fight: fight.unleash()
-		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
+		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended() and not fight.prize: fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal and not _through: onward()
 
 func _input(e: InputEvent) -> void:       # avant l'interface de Godot, pour qui Tab change de bouton
@@ -265,9 +293,10 @@ func _process(delta: float) -> void:
 	else: _slow = maxi(0, _slow - 1)
 	var dt := minf(.05, delta)
 	power = minf(1, power + dt * 1.5)
-	hud.night = 0.0 if fight else night_shown
+	hud.night = fight.dusk if fight else night_shown
 	hud.advance(dt)
-	_send(post, {pane = hud.over_lamp()})
+	var ended := game.modal and not fight and game.door.to < 0
+	_send(post, {pane = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y) if ended and hud.open != &"map" else hud.over_lamp()})      # rien ne passe par-dessus le dialogue de fin
 	facade.world_key.latched = hud.open == &"map"
 	if fight:
 		if hud.open: return              # la carte et les menus mettent le combat en pause
@@ -298,10 +327,13 @@ func play_fight(dt: float) -> void:
 	shown.append(fight.fury >= Fight.FURY)
 	for w in fight.panes: shown.append([w.slot, w.kind])
 	if shown != _painted: _painted = shown; _repaint()
+	if fight.taken > 0 and not _cheered: _cheered = true; hud.announce(Texts.PRIZES[fight.prize][0], Texts.PRIZES[fight.prize][1], 3.4)
+	if fight.prize and fight.gone >= 1: _after_ambush(); return
 	arena.send(scene, calm)
+	arena.send_rifts([scene, post], game.s)
 	for m: ShaderMaterial in [scene, post]:
-		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = arena.GONE, gate = PackedVector4Array([arena.rift(), arena.GONE, arena.GONE, arena.GONE]), gate_k = PackedFloat32Array([1, -1, -1, -1])})
-	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time) * arena.heart(calm), held = 0.0, evil = 1.0, gaze = arena.gaze()})
+		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, night = fight.dusk})
+	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time) * arena.heart(calm), held = 0.0, evil = 1 - fight.dusk, gaze = arena.gaze()})
 
 ## Envoie l'état aux shaders. ease : vitesse des petites transitions, .1 à 60 images par seconde.
 func render(t: float, ease_k: float) -> void:
@@ -395,9 +427,10 @@ func _load_records() -> Dictionary:
 		elif k[0].is_valid_int(): game.records[k] = int(d[k])
 	for i: String in d.get("seen", {}): game.seen[int(i)] = d.seen[i]
 	game.secrets = d.get("secrets", {})
+	game.items = d.get("items", {})
 	return d
 
 func _save_records() -> void:
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, full = facade.full, volume = facade.volume.value})))
+	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, items = game.items, full = facade.full, volume = facade.volume.value})))

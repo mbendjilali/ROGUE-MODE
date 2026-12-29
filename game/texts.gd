@@ -22,9 +22,12 @@ const DESK_NAME := "The desktop"
 const FOREST_NAME := "The forest"
 const MAP_HELP := "arrows + Enter, or click      Tab: close"
 const GO := "Go"
-const PLACES: Array[String] = ["Edge of the wood", "The clearing", "The old bridge", "The hollow oak", "The still pond", "The great tree"]
+const PLACES: Array[String] = ["Edge of the wood", "The clearing", "The old bridge", "The hollow oak", "The still pond", "The great tree", "The tree line"]
 const SIDES := {l = "west", r = "east", t = "north", b = "south"}
 const MISSING := "something is hidden here."
+static func barred(side: String) -> String: return "%s: permission denied" % SIDES[side]
+static func guarded(side: String) -> String: return "%s: something guards it" % SIDES[side]
+static func unlocked(side: String) -> String: return "the root key opens the %s." % SIDES[side]
 static func crossing(k: String, par: int, best: int) -> String:
 	return "%s to %s: %s" % [SIDES[k[0]], SIDES[k[1]], "medal at %d" % par if best == 0 else "%d, medal" % best if best <= par else "%d, medal at %d" % [best, par]]
 
@@ -43,7 +46,8 @@ const HINT: Array[String] = [
 	"Ink cannot cross water, except on the bridge. Mushrooms glow at night.",
 	"A place nobody logged.",
 	"Two ways out, and only one of them shows.",
-	"The oldest tree of the forest."]
+	"The oldest tree of the forest.",
+	"The last trees. Here the lamp moves, and it sleeps too."]
 
 ## Le journal enseigne et raconte : 30 caractères par ligne au plus dans les petites fenêtres.
 const JOURNAL: Array[Array] = [
@@ -56,15 +60,16 @@ const JOURNAL: Array[Array] = [
 	["02:08 the cell takes any", "      light, even mine.", "02:20 she stopped to look", "      at the picture again."],
 	["03:40 at night, only the dark", "      hides her from it.", "03:45 who wrote 03:46?", "03:46 thank you."],
 	["04:10 the wallpaper changed.", "      i did not change it.", "04:12 trees give shade too.", "      my windows stop there.", "04:20 she took the path."],
-	["04:31 two ways out. she takes", "      the nearest one", "      she can reach.", "04:33 so the shade decides."],
+	["04:31 two ways out. she takes", "      the nearest one", "      she can reach.", "04:33 so the shade decides.", "04:36 north asks for root."],
 	["04:52 ink and water: only", "      the bridge.", "04:55 the mushrooms glow", "      at night, like my pages."],
 	["nobody logs in here.", "i made this place before", "they gave me a name.", "under the bark it says", "\"www.\" and then nothing."],
 	["05:06 still water.", "05:08 the west edge flickers", "      by the lone mushroom.", "05:11 some rifts only show", "      in the shade."],
-	["05:33 the oldest tree.", "05:36 she slept here, before", "      we found her.", "05:40 after it, there is no", "      more wallpaper."]]
+	["05:33 the oldest tree.", "05:36 she slept here, before", "      we found her.", "05:40 too quiet near the rift."],
+	["06:02 the last trees.", "06:05 past them, the wallpaper", "      is only sand.", "06:09 the lamp moves again.", "06:10 she looked back once."]]
 
 const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected.",
 	"She likes the dark.", "She knows when to wait.", "Any light will do.", "It only saw the windows.",
-	"She went deeper.", "She chose a way.", "She did not look down.", "She remembers this place.", "The water kept her shape.", "The forest lets her go."]
+	"She went deeper.", "She chose a way.", "She did not look down.", "She remembers this place.", "The water kept her shape.", "The old tree is quiet again.", "The forest lets her go."]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -89,6 +94,7 @@ const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. S
 const FOUND: Array[String] = ["it found her.", "The antivirus found her. She comes back from the first rift."]
 const EMPTY: Array[String] = ["battery empty: Reset.", "Battery empty. Press Reset to try again."]
 const REVEALED: Array[String] = ["there. a rift, in the shade.", "A hidden rift opens where the shade fell. At night she can walk there."]
+const DENIED: Array[String] = ["permission denied.", "This rift is locked. It asks for the root key."]
 const LOCKED := "This window is locked."
 const NIGHT := "The lamp is asleep. Light windows glow, dark windows block their light."
 const DAY := "The lamp is awake."
@@ -113,13 +119,23 @@ const VOLUME := "Volume"
 static func clock(d: Dictionary) -> String:
 	return "%s %d %s  %02d:%02d" % [DAYS[d.weekday], d.day, MONTHS[d.month - 1], d.hour, d.minute]
 
-# ---------- combat (prototype) ----------
+# ---------- combat ----------
 const FIGHT_WON := "They will send more."
 const FIGHT_AGAIN := "Again"
 const SUPER := "E: select all, delete"
 ## Dernière ligne du journal, une par vague.
 const WAVE_NOTES: Array[String] = ["they are under the scan.", "stay in the shadows.", "stay behind what is locked.", "something heavy is coming.",
 	"they do not stop at one.", "something heavy, again.", "this is all of them."]
+## Une faille gardée : MIA appelle à l'aide, et le joueur peut enfin la diriger.
+const HELP_ME := "help me."
+const TRAPPED := "The rift slams shut, the lamp goes out. She writes: help me."
+const TRAP_HELP := "You lead her now. Move with the keyboard, aim with the mouse."
+const GUARD_NOTES: Array[String] = ["help me.", "more of them.", "the big one has the key."]
+const PRIZE_FALLS := "it dropped something."
+const PRIZE_NOTE := "i have root now."
+const PRIZE_SPOKEN := "She picks up the root key. It opens the locked rifts."
+const PRIZES := {root = ["The root key", "it opens what is locked"]}
+static func trap_help(keys: String) -> String: return "you lead her: %s, SPACE, mouse" % keys
 const T_FIGHT_END := "Sentinels ended"
 const FOE_NAME := "sentinel"
 static func wave(i: int, total: int) -> String: return "wave %d of %d" % [i + 1, total]
@@ -129,3 +145,5 @@ static func fight_detail(restarts: int, parries: int) -> String:
 ## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
 static func fight_help(keys: String) -> Array[String]:
 	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
+static func guard_help(keys: String) -> Array[String]:
+	return ["05:47 she took the pointer.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]

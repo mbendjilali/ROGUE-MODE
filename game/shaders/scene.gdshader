@@ -190,16 +190,18 @@ void fragment() {
 		for (int j = 0; j < 6; j++) { m = max(m, dot(edge[i * 6 + j], vec3(P, 1.))); }
 		if (m < sd) { sd = m; wide = clamp(-dot(edge[i * 6], vec3(P, 1.)) / max(dot(edge[i * 6], vec3(lamp, 1.)), 1.), 0., 1.); }
 	}
+	float inside = 1.;                   // hors du faisceau, le dessus des arbres reste sombre aussi
 	if (beam.y < 4.) {
 		float m = max((beam.y - abs(mod(atan(-D.y, -D.x) - beam.x + PI, TAU) - PI)) * d, 170. - d);      // 170 : Fight.AURA
 		if (m < sd) { sd = m; wide = min(.5, d / 2000.); }
+		inside = smoothstep(-16., 16., m);
 	}
 	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
 	float top = step(.4, is);            // le dessus d'un arbre reste au soleil : son ombre est derrière lui
-	sh = max(sh, top * .92);
+	sh = max(sh, top * .92 * inside);
 	float at = 1. / (1. + pow(d / 640., 2.)), wrap = clamp(.94 + .42 * dot(n, D / max(d, 1.)), .72, 1.4);
 	vec3 warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
-	warm = mix(warm, mix(vec3(.93, .88, .60), vec3(1.02, .98, .80), at), land);      // en forêt, un soleil vert et or
+	warm = mix(warm, mix(vec3(.93, .88, .60), vec3(1.02, .98, .80), at), land * (1. - evil));      // en forêt, un soleil vert et or
 	warm *= mix(1., .70 + .60 * noise(P * .0075 + vec2(time * .16, -time * .23)), evil);     // elle fume
 	vec3 pale = mix(vec3(1., .90, .80), vec3(1., .46, .36), evil);
 	float day = beam.z * (1. - night);

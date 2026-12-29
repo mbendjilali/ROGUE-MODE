@@ -113,6 +113,13 @@ static func all() -> Dictionary:
 	b = buffer(1.6)                      # une faille cachée se montre : cinq notes qui montent sans se poser
 	for i in 5: beep(b, i * .085, [587.3, 698.5, 880.0, 1108.7, 1396.9][i], .5, TRIANGLE, .075); beep(b, i * .085, [587.3, 698.5, 880.0, 1108.7, 1396.9][i] * 2, .18, SQUARE, .012)
 	o.secret = [to_stream(_echo(b, .170, .42))]
+	b = buffer(1.5)                      # la faille gardée se referme : un coup sourd, du verre, et la lampe qui meurt
+	_kick(b, 0, 170, 30, .8, .60); breath(b, 0, .30, 5200, 300, .55); beep(b, .02, 392, .9, SAW, .07, 36); beep(b, .30, 1318, .05, SQUARE, .03, 660); beep(b, .52, 1318, .04, SQUARE, .02, 500)
+	o.trap = [to_stream(b)]
+	b = buffer(2.6)                      # un objet : quatre notes qui montent, et la dernière se pose en la majeur
+	for i in 4: chip_note(b, i * .12, [659.3, 880.0, 1108.7, 1318.5][i], .16 if i < 3 else 1.1, i == 3); chip_note(b, i * .12, [440.0, 554.4, 659.3, 880.0][i], .16 if i < 3 else 1.1)
+	for f: float in [220.0, 329.6, 554.4]: beep(b, .36, f, 1.5, TRIANGLE, .07)
+	o.item = [to_stream(_echo(b, .180, .32))]
 	_fight(o)
 	return o
 

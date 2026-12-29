@@ -14,6 +14,7 @@ uniform int nd;
 uniform vec2 door[4];                   // les sentiers mènent aux failles
 uniform vec2 hub;
 uniform float seed;
+uniform float dry;                      // 1 : vers le nord, la mousse cède au sable
 const float PX = 4.;
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -56,6 +57,11 @@ void fragment() {
 	float k = clamp(big * 3.6 - .1 + dith * .8, 0., 3.99);
 	vec3 c = ramp(k, vec3(.36, .46, .25), vec3(.43, .54, .28), vec3(.51, .61, .31), vec3(.61, .68, .36));
 	c = mix(c, c * vec3(1.16, .98, .72), smoothstep(.45, .7, tint));
+	float sand = dry * step(.5, smoothstep(.95, .25, P.y / 900. + (fbm(P / 150. + 5.) - .5) * 1.1) + dith * .55);
+	if (sand > 0.) {                     // de petites dunes
+		float dune = fract((P.y + 26. * sin(P.x / 120. + seed) + 60. * noise(P / 190.)) / 46.);
+		c = ramp(clamp(dune * 2.4 + fbm(P / 90.) * 1.8 - .2 + dith * .8, 0., 3.99), vec3(.68, .54, .34), vec3(.77, .63, .40), vec3(.85, .72, .47), vec3(.92, .81, .56));
+	}
 	vec2 n = vec2(noise(P / 60. + 4.) - noise(P / 60. + vec2(4.4, 4.)), noise(P / 60. + 4.) - noise(P / 60. + vec2(4., 4.4))) * .9;
 	float is = 0.;
 
@@ -71,7 +77,7 @@ void fragment() {
 	// herbes, feuilles mortes, fleurs
 	vec2 g = floor(P / 28.), at = (g + .2 + .6 * h2(g + seed)) * 28., q = floor((P - at) / PX);
 	float what = h1(g + 40. + seed);
-	if (edge > 10.) {
+	if (edge > 10. && sand < .5) {
 		if (what < .42 && (q == vec2(0.) || q == vec2(-1., -1.) || q == vec2(1., -1.) || q == vec2(-1., -2.) || q == vec2(1., -3.))) { c *= what < .2 ? 1.22 : .84; }
 		else if (what > .955 && abs(q.x) + abs(q.y) <= 1.) { c = q == vec2(0.) ? vec3(.98, .86, .42) : what > .975 ? vec3(.93, .62, .66) : vec3(.95, .93, .86); }
 		else if (what > .88 && what < .93 && q.y == 0. && abs(q.x) <= 1.) { c = vec3(.78, .47, .25); }

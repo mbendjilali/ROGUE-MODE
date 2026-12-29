@@ -108,10 +108,15 @@ func heartbeat() -> float: return fmod(_war.get_playback_position() + AudioServe
 ## Combat : la mélodie se tait entre les vagues, le bourdon monte de vague en vague et quand un super-sbire est là.
 ## La lumière étouffe le son.
 func follow_fight(f: Fight, dt: float) -> void:
+	if f.dusk > 0:                       # le combat est gagné : la musique de nuit revient
+		_moon = 1; _blend(0, dt)
+		for i in 4: _layer(i, [1.0, .55, .8, .35][i], dt, .4)
+		_cut = _to(_cut, 9000.0, dt, .3); _filter.cutoff_hz = _cut
+		return
 	_blend(1, dt)
 	_rub_gain = 0; _rub.volume_linear = 0; _hum_gain = 0; _hum.volume_linear = 0
 	var calm := f.won or f.dead > 0
-	var threat := float(f.wave) / (Fight.WAVES.size() - 1)
+	var threat := float(f.wave) / (f.waves.size() - 1)
 	var big := f.foes.any(func(o: Fight.Foe) -> bool: return o.big)
 	var goal := [.50, .55 + .3 * threat, .40, .42 + .12 * threat, .40 + .25 * threat + (.25 if big else 0.0)]
 	if f.pause > 0: goal[2] = .0001; goal[1] = .25

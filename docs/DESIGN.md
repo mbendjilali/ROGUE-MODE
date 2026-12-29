@@ -127,6 +127,16 @@ Essayé dans le prototype [P], à confirmer en jouant :
 
 [P] Le contrôle direct est un moment de l'histoire. Coincée par le premier sbire, elle écrit « help me » et le joueur peut enfin la diriger. Il n'existe qu'en combat, sinon les puzzles deviennent trop simples.
 
+### Le combat dans le monde [D] ; [P] le détail, à confirmer en jouant
+Première faille gardée : celle du grand arbre, au bout de la forêt.
+- Le puzzle devient l'arène. MIA atteint la faille, elle se referme ; la lampe s'éteint, puis se rallume rouge. « help me. » s'affiche, et le joueur la dirige.
+- Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri.
+- Arbres et rochers font de l'ombre et arrêtent tout : charges, super-sbire, fenêtres lancées, MIA. On ne se cache pas sous le feuillage, sinon rien ne pourrait plus l'atteindre.
+- Trois vagues courtes, environ 40 secondes. Le super-sbire arrive en dernier et porte l'objet. Mort : reprise de la vague, le puzzle n'est pas à refaire.
+- Victoire : la lampe se rendort, la nuit et sa musique reviennent, l'objet luit par terre. MIA le brandit, puis la faille s'ouvre.
+- Une fois l'objet gagné, le passage n'est plus gardé.
+- Les Sentinelles contournent fenêtres et troncs. Tenue à distance plus de 5 s, l'une d'elles charge d'où elle est.
+
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
 |---|---|---|---|
@@ -156,12 +166,13 @@ La touche DEBUG ouvre aujourd'hui l'arène du prototype. Ce mode deviendra une s
 | La mer, le réseau | 4 | L'évasion |
 
 ### La forêt [D] : des écrans reliés ; [P] le reste, à confirmer en jouant
-Six écrans, en deux rangées de trois. MIA passe de l'un à l'autre par les failles, sans dialogue de fin : le noir balaie l'écran dans le sens de la marche et le nom du lieu s'affiche.
+Sept écrans. MIA passe de l'un à l'autre par les failles, sans dialogue de fin : le noir balaie l'écran dans le sens de la marche et le nom du lieu s'affiche.
 
 | | Ouest | Milieu | Est |
 |---|---|---|---|
-| Nord | Edge of the wood | The clearing, deux sorties | The old bridge, rivière et pont |
-| Sud | The hollow oak, secret | The still pond, une sortie cachée | The great tree, fin de la région |
+| Tout au nord | | The tree line, cadenassé, fin de la région | |
+| Nord | Edge of the wood | The clearing, deux sorties et une cadenassée | The old bridge, rivière et pont |
+| Sud | The hollow oak, secret | The still pond, une sortie cachée | The great tree, faille gardée |
 
 - Arbres et rochers font de l'ombre et arrêtent les fenêtres. Ils ne bougent pas.
 - Plusieurs sorties : elle prend la plus proche qu'elle peut atteindre. **C'est l'ombre du joueur qui décide où elle va.**
@@ -170,11 +181,13 @@ Six écrans, en deux rangées de trois. MIA passe de l'un à l'autre par les fai
 - Une faille cachée n'apparaît que si son emplacement est à l'ombre. Le sentier n'y mène pas, la carte dit seulement « something is hidden here », mais le bord de l'écran grésille de temps en temps à cet endroit, et le journal le dit.
 - Le chêne creux porte un premier morceau d'adresse, « www. », pour la recherche d'URL de l'acte 4. Ses lignes sans heure sont de MIA.
 - Les failles sont à sens unique : pour revenir, on passe par la carte. [D] Revenir sur ses pas par les failles : plus tard.
-- Une médaille par traversée, de 2 à 5 coups.
+- **La clé « root »** [P] : gagnée au grand arbre, elle ouvre les failles cadenassées. Le joueur voit celle de la clairière dès son deuxième écran (« permission denied »), et y revient avec la clé. Elle s'affiche à côté de la batterie.
+- The tree line annonce la région suivante : la mousse y cède au sable. La lampe s'y déplace et s'y éteint, les deux à la fois.
+- Une médaille par traversée, de 2 à 4 coups.
 - Style : sol en gros pixels tramés, comme sur une vieille console, sous des fenêtres nettes ; lumière vert et or ; lucioles la nuit.
 
 La carte « World » montre les niveaux du bureau et la forêt sous le brouillard. Un lieu s'y dévoile quand on y arrive.
-[P] Un objet par région rouvre des passages (pas encore fait). Une fiche de personnage se cache dans la fenêtre « Properties ».
+[P] Un objet par région rouvre des passages : la clé « root » est le premier. Une fiche de personnage se cache dans la fenêtre « Properties ».
 Les fenêtres restent toujours par-dessus : c'est un vieux PC dont le fond d'écran est devenu un monde. Vue de dessus, comme les ombres.
 
 ## 7. Lumière et musique

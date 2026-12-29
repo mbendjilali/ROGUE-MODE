@@ -34,6 +34,7 @@ class Door:                              # une faille par laquelle elle peut sor
 	var side: String                     # l, r, t, b
 	var to := -1                         # lieu de l'autre côté ; -1 : fin du niveau
 	var secret := false                  # invisible tant qu'aucune ombre ne l'a couverte
+	var guard := ""                      # gardée par des Sentinelles, tant qu'elle n'a pas l'objet qu'elles gardent
 	var found := true
 
 class Situation:
@@ -45,7 +46,8 @@ class Situation:
 	var start: Rect2
 	var from := ""                       # côté par lequel elle est entrée
 	var exits: Array[Door] = []
-	var shut: Array[Rect2] = []          # portes qui ne servent qu'à entrer : elles arrêtent les fenêtres, rien de plus
+	var shut: Array[Rect2] = []          # portes qui ne servent qu'à entrer, ou cadenassées : elles arrêtent les fenêtres, rien de plus
+	var locked: Array[Rect2] = []        # parmi elles, celles qui attendent une clé
 	var lamp_x: float
 	var lamp_y: float
 	var can_move_lamp: bool
@@ -54,7 +56,8 @@ class Situation:
 	var night := false
 	var open := true
 
-	func _init(l: Dictionary, side := "") -> void:
+	## side : côté par lequel elle entre. items : les objets qu'elle a, {root = true}.
+	func _init(l: Dictionary, side := "", items := {}) -> void:
 		for d: Dictionary in l.wins:
 			var b := Win.new()
 			b.kind = d.kind; b.x = d.x; b.y = d.y; b.w = d.w; b.h = d.h; b.t = d.t; b.fixed = d.get("fixed", false)
@@ -73,7 +76,9 @@ class Situation:
 			for k: String in l.doors:
 				var d: Dictionary = l.doors[k]
 				if k == from: start = _rect(d); continue
-				if d.get("closed", false): shut.append(_rect(d)); continue
+				var barred: bool = d.has("lock") and not items.has(d.lock)
+				if barred: locked.append(_rect(d))
+				if barred or d.get("closed", false): shut.append(_rect(d)); continue
 				_add_exit(d, k)
 		else:
 			start = _rect(l.start)
@@ -85,7 +90,7 @@ class Situation:
 
 	func _add_exit(d: Dictionary, k: String) -> void:
 		var e := Door.new()
-		e.box = _rect(d); e.side = k; e.to = d.get("to", -1); e.secret = d.get("secret", false); e.found = not e.secret
+		e.box = _rect(d); e.side = k; e.to = d.get("to", -1); e.secret = d.get("secret", false); e.found = not e.secret; e.guard = d.get("guard", "")
 		exits.append(e)
 
 	## La sortie visible la plus proche.

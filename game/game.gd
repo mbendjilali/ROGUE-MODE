@@ -6,6 +6,7 @@ signal redraw                            # le contenu des fenêtres a changé
 signal spoken(text: String)              # phrase pour les lecteurs d'écran
 signal score_changed                     # batterie ou médailles
 signal shake                             # batterie vide
+signal ambushed(door: Logic.Door)       # elle atteint une faille gardée : des Sentinelles sortent
 signal passed(door: Logic.Door)          # elle est passée dans le lieu voisin
 signal onward                            # bouton du dialogue de fin
 
@@ -22,6 +23,7 @@ var desks := 0                           # niveaux du bureau ; les lieux reliés
 var records := {}                        # meilleur nombre de coups, par niveau (3) ou par traversée ("8lr")
 var seen := {}                           # lieux visités -> côté par lequel elle y est entrée
 var secrets := {}                        # failles cachées déjà empruntées, "12l"
+var items := {}                          # objets gagnés : {root = true}
 var level := 0
 var s: Logic.Situation
 var energy := 0
@@ -63,6 +65,7 @@ var scan_on := false
 var scan_p := 0.0
 
 var burst := 0.0                         # déchirure de l'image
+var ambush := false                      # le combat est en cours, la partie attend
 var done := false
 var modal := false
 var _done_t := 0.0
@@ -108,8 +111,18 @@ func links(i: int) -> Array:
 	if not is_place(i) or not known(i): return o
 	for k: String in levels[i].doors:
 		var d: Dictionary = levels[i].doors[k]
-		if d.has("to") and (not d.get("secret", false) or secrets.has("%d%s" % [i, k])): o.append([k, int(d.to)])
+		if d.has("to") and not _barred(d) and (not d.get("secret", false) or secrets.has("%d%s" % [i, k])): o.append([k, int(d.to)])
 	return o
+
+## Une faille cadenassée dont elle n'a pas la clé.
+func _barred(d: Dictionary) -> bool: return d.has("lock") and not items.has(d.lock)
+
+## Le lieu où une clé ouvre un chemin qu'elle n'a pas encore pris, ou -1.
+func opened() -> int:
+	for i in levels.size():
+		for d: Dictionary in levels[i].get("doors", {}).values():
+			if seen.has(i) and d.has("lock") and items.has(d.lock) and not seen.has(int(d.to)): return i
+	return -1
 
 ## Ce que la carte dit d'un lieu, ligne par ligne.
 func report(i: int) -> Array:
@@ -120,19 +133,24 @@ func report(i: int) -> Array:
 		var way := "%d%s" % [i, k[1]]
 		if levels[i].doors[k[0]].get("hidden", false) and not records.has("%d%s" % [i, k]) and seen.get(i, "") != k[0]: missing = true
 		elif levels[i].doors[k[1]].get("secret", false) and not secrets.has(way): missing = true
+		elif _barred(levels[i].doors[k[1]]): o.append(Texts.barred(k[1]))
 		else: o.append(Texts.crossing(k, int(levels[i].par[k]), records.get("%d%s" % [i, k], 0)))
+	for k: String in levels[i].doors:
+		var g: String = levels[i].doors[k].get("guard", "")
+		if g and seen.has(i) and not items.has(g): o.append(Texts.guarded(k))
+		if levels[i].doors[k].has("lock") and i == opened(): o.append(Texts.unlocked(k))
 	if missing and seen.has(i): o.append(Texts.MISSING)
 	return o
 
 func start(i: int, side := "") -> void:
 	level = i
-	s = Logic.Situation.new(levels[i], side)
+	s = Logic.Situation.new(levels[i], side, items)
 	if is_place(i): seen[i] = s.from
 	door = null
 	energy = int(levels[i].en); energy_max = energy
 	moves = 0; burns = 0; message = ""
 	_scan_reset()
-	done = false; modal = false; _done_t = 0.0
+	done = false; modal = false; _done_t = 0.0; ambush = false
 	held = -1; dragging = false; hover = -1
 	_known_open = false
 	var m := s.start.get_center()
@@ -250,7 +268,9 @@ func _step(dt: float) -> void:
 		var k := _near(true)
 		if k < 0 or reach[k] < 0: dirty = true
 	_drag_tail(dt)
-	if can_exit and not dragging and _len(x - out.x, y - out.y) < 34: _win()
+	if can_exit and not dragging and not ambush and _len(x - out.x, y - out.y) < 34:
+		if door.guard and not items.has(door.guard): ambush = true; ambushed.emit(door)
+		else: _win()
 
 ## Quelques cases d'avance sur le chemin, tant que la ligne droite reste dans l'ombre.
 func _look_ahead(c: int) -> int:
@@ -309,9 +329,14 @@ func _note(t: Array[String]) -> void:
 	message = t[0]
 	spoken.emit(t[1]); redraw.emit()
 
+## Les Sentinelles sont battues : elle a l'objet, et la faille qu'elles gardaient l'a déjà emportée.
+func overcome() -> void:
+	items[door.guard] = true; ambush = false
+	gone = 1; _win(); _done_t = .4
+
 func _win() -> void:
 	done = true; held = -1; dragging = false; burst = 1; scan_on = false
-	noise.emit(&"passage" if door.to >= 0 else &"swallow")
+	if gone == 0: noise.emit(&"passage" if door.to >= 0 else &"swallow")
 	if not records.has(run()) or moves < records[run()]: records[run()] = moves
 	if door.secret: secrets["%d%s" % [level, door.side]] = true
 	score_changed.emit()
@@ -370,6 +395,8 @@ func press(px: float, py: float) -> void:
 		_press_x = px; _press_y = py
 		_from_x = held_x(); _from_y = held_y(); _energy_before = energy
 		return
+	for r in s.locked:
+		if Logic.within(r, px, py): noise.emit(&"locked"); _note(Texts.DENIED)
 	for b in s.wins:
 		if b.fixed and Logic.under(b, px, py):
 			noise.emit(&"locked"); spoken.emit(Texts.LOCKED)

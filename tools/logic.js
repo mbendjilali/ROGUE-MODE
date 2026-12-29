@@ -27,11 +27,11 @@ const dark=(S,x,y,m=INSET)=>within(S.start,x,y)||(S.open&&S.exits.some(e=>e.foun
 const walk=(S,x,y,m=INSET)=>dark(S,x,y,m)&&!wet(S,x,y);
 const mid=r=>({x:r.x+r.w/2,y:r.y+r.h/2});
 const seek=S=>{for(const e of S.exits)if(!e.found){const m=mid(e);if(shaded(S,m.x,m.y,0))e.found=true}};          // une faille cachee apparait des qu'une ombre la couvre
-// Un niveau, pret a jouer. from : cote par lequel elle entre, quand le lieu a plusieurs portes.
-function open(l,from){
+// Un niveau, pret a jouer. from : cote par lequel elle entre, quand le lieu a plusieurs portes. root : elle a la cle, les failles cadenassees s'ouvrent.
+function open(l,from,root=false){
   const S={wins:l.wins.map(w=>({...w})),props:(l.props||[]).map(p=>({kind:p.kind,round:true,fixed:true,x:p.x-p.r,y:p.y-p.r,w:p.r*2,h:p.r*2,t:p.t})),water:l.water||[],bridges:l.bridges||[],cells:l.cells||[],lamp:{...l.lamp},night:false,exits:[],shut:[],open:true};
   S.all=[...S.wins,...S.props];
-  if(l.doors){from=l.doors[from]?from:l.entry;for(const k in l.doors){const d=l.doors[k];if(k===from)S.start=d;else if(d.closed)S.shut.push(d);else S.exits.push({...d,e:k,found:!d.secret})}}
+  if(l.doors){from=l.doors[from]?from:l.entry;for(const k in l.doors){const d=l.doors[k];if(k===from)S.start=d;else if(d.closed||d.lock&&!root)S.shut.push(d);else S.exits.push({...d,e:k,found:!d.secret})}}
   else{S.start=l.start;S.exits.push({...l.exit,found:true})}
   return S}
 function area(x0,y0,x1,y1,f){                  // appelle f sur chaque case du rectangle, et une de plus autour

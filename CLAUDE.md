@@ -12,9 +12,9 @@ Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne 
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `play`, `forest`, `screen`, `night`, `fight` ou `stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `play`, `forest`, `screen`, `night`, `fight`, `guard` ou `stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
-- Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps. Écrans de la forêt : `node tools/forest.js <1 à 6> <secondes>`, qui vérifie chaque traversée entrée → sortie ; les solutions vont dans `game/tests/forest.json`.
+- Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps. Écrans de la forêt : `node tools/forest.js <1 à 7> <secondes>`, qui vérifie chaque traversée entrée → sortie ; les solutions vont dans `game/tests/forest.json`.
 - Musique de nuit : comme celle de combat, avec `tools/night_music.gd`. Après `--import`, vérifier `edit/loop_mode=2` dans les `.wav.import`.
 - Musique de la forêt : pareil, avec `tools/forest_music.gd` (stéréo, instruments synthétisés).
 - Bande originale : `godot --headless --path game -s "$PWD/tools/soundtrack.gd" -- "$PWD/bande-originale"`. Dossier ignoré par git, à refaire si une musique change.
@@ -24,11 +24,11 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 ## Fichiers de `game/`
 - `logic.gd` : règles pures, sans affichage. Mêmes règles que `tools/logic.js`, utilisé par le solveur.
 - `game.gd` : une partie (MIA, antivirus, gestes du joueur). Aucun affichage : elle émet des signaux.
-- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus, `night` = la lampe a un interrupteur. Un lieu de la forêt a en plus `doors` (côté → faille, `to` : lieu voisin, `closed` : ne sert qu'à entrer, `secret` : cachée tant qu'aucune ombre ne la couvre), `entry`, `props` (arbres, rochers, champignons), `water`, `bridges`, et un `par` par traversée ("lr" : de la gauche vers la droite).
+- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus, `night` = la lampe a un interrupteur. Un lieu de la forêt a en plus `doors` (côté → faille, `to` : lieu voisin, `closed` : ne sert qu'à entrer, `secret` : cachée tant qu'aucune ombre ne la couvre, `lock` : cadenassée sans cet objet, `guard` : gardée par des Sentinelles qui portent cet objet), `map` (colonne et rangée sur la carte), `dry` (sable), `entry`, `props` (arbres, rochers, champignons), `water`, `bridges`, et un `par` par traversée ("lr" : de la gauche vers la droite).
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
-- `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, passages d'un lieu à l'autre, sauvegarde (`user://records.json` : records, lieux vus, failles cachées, réglages).
+- `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, passages d'un lieu à l'autre, sauvegarde (`user://records.json` : records, lieux vus, failles cachées, objets, réglages).
 - `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
-- `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
+- `fight.gd` : règles du combat, sans affichage. Tous les réglages de sensation sont en tête de fichier. `start()` : l'arène de DEBUG ; `ambush()` : une faille gardée, dans le décor et avec les fenêtres du puzzle. `game.ambushed` le déclenche, `game.overcome()` rend la main au puzzle. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit (`music/night/`) et 4 pour la forêt (`music/forest/`) jouées en même temps, 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `forest` (sol de la forêt, peint une fois par lieu dans la vue `Ground`), `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
@@ -56,6 +56,8 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Des arrêts sur image à chaque coup s'additionnent et passent pour des saccades : ne figer que ce qui est touché.
 - Un niveau dessiné à la main est souvent insoluble : toujours passer par le solveur.
 - Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé. `margin` rejoue la solution avec 12 px d'erreur : sous .3, le niveau se joue au pixel près, le rejeter.
+- Un ennemi qui marche en ligne droite se coince derrière la première fenêtre et offre un abri gratuit : `_way_round`.
+- Rien ne doit passer par-dessus le dialogue de fin : la lampe y est cachée par `pane` dans `post`.
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
 - Une fenêtre verrouillée ne doit pas couvrir l'orbite de la lampe (`_clear_of_lamp`) : rien ne pourrait plus l'en écarter.
 - Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.
@@ -63,4 +65,4 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - La nuit est puissante : la plupart des dispositions au hasard se règlent en deux coups. Il faut des fenêtres claires verrouillées près des failles, et vérifier que le niveau est impossible de jour avec la batterie donnée.
 - Chaque niveau doit contenir une fenêtre `notes` : le journal porte l'indice et les messages.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.
-- Les médailles de la forêt ont été corrigées deux fois : chercher plus court avec `search(…, {maxD: par - 1, width: 70, tries: 110})` pendant 45 s par traversée avant de fixer un `par`.
+- Trois médailles de la forêt étaient trop faciles à battre : chercher plus court avec `search(…, {maxD: par - 1, width: 70, tries: 110})` pendant 45 s par traversée avant de fixer un `par`.

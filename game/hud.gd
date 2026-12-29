@@ -14,7 +14,6 @@ const PAPER := Color("#f2e6dc")
 const DUSK := Color("#2b1b30")            # fond de la carte : une page blanche éblouirait
 const MUTED := Color("#b59fb0")
 const CELL_W := 14.0
-const COLUMNS := 3                       # lieux par rangée sur la carte de la forêt
 
 var open := &""                          # "", "menu", "map"
 var menu := 0
@@ -30,6 +29,7 @@ var _shake := 0.0
 var _banner := ""
 var _under := ""
 var _banner_t := 0.0
+var _banner_for := 2.6
 var _tint := Color.WHITE
 
 func advance(dt: float) -> void:
@@ -45,7 +45,9 @@ func show_battery(cells: int, total: int, blink: bool) -> void:
 
 func shake() -> void: _shake = .4
 
-func announce(name: String, under: String) -> void: _banner = name; _under = under; _banner_t = 2.6 if name else 0.0; queue_redraw()
+func announce(name: String, under: String, seconds := 2.6) -> void:
+	_banner = name; _under = under; _banner_for = seconds; _banner_t = seconds if name else 0.0
+	queue_redraw()
 
 func show_map(on: bool) -> void:
 	open = &"map" if on else &""
@@ -147,6 +149,7 @@ static func _wide(t: String, size: int, font: Font = TITLE) -> float: return fon
 func _draw() -> void:
 	if game == null or game.s == null: return
 	_k = 1.0; _o = Vector2.ZERO
+	for r in game.s.locked if not fight or fight.prize else []: padlock(self, r.get_center().clamp(Vector2(30, 80), Vector2(1570, 860)), 4, Color("#e8b04a"))
 	if _banner_t > 0 and open == &"": _draw_banner()
 	_draw_bar()
 	if open == &"menu": _draw_menu()
@@ -169,6 +172,7 @@ func _draw_bar() -> void:
 
 ## La batterie du jeu, ou l'encre de MIA en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:
+	if game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
 	if _total <= 0: return
 	var w := _total * CELL_W + 8
 	var x := 1356 - w + (roundf(sin(_shake * 60) * 5) if _shake > 0 else 0.0)
@@ -201,7 +205,7 @@ func _draw_menu() -> void:
 			for n in 10: _rect(r.position.x + 100 + n * 12, y + 20 - n, 8, 6 + n, INK if n < roundi(volume * 10) else Color("#a3978b"))
 
 func _draw_banner() -> void:
-	var a := clampf((2.6 - _banner_t) * 4, 0, 1) * clampf(_banner_t * 2.5, 0, 1)
+	var a := clampf((_banner_for - _banner_t) * 4, 0, 1) * clampf(_banner_t * 2.5, 0, 1)
 	var w := maxf(_wide(_banner, 64), _wide(_under, 24, MONO)) + 110
 	var y := 118.0
 	_rect(800 - w / 2, y, w, 78 if _under == "" else 104, Color(.05, .03, .07, .74 * a))
@@ -211,12 +215,11 @@ func _draw_banner() -> void:
 
 # ---------- carte ----------
 
-## Place d'un lieu sur la carte : une rangée pour le bureau, trois colonnes pour la forêt.
+## Place d'un lieu sur la carte : une rangée pour le bureau ; pour la forêt, la colonne et la rangée données par levels.json.
 func _tile(i: int) -> Rect2:
 	if i < game.desks: return Rect2(MAP.position + Vector2(32 + i * 153, 78), Vector2(140, 78.75))
-	i -= game.desks
-	@warning_ignore("integer_division")
-	return Rect2(MAP.position + Vector2(32 + i % COLUMNS * 284, 262 + i / COLUMNS * 194), Vector2(248, 139.5))
+	var spot: Array = game.levels[i].map
+	return Rect2(MAP.position + Vector2(32 + spot[0] * 290, 202 + spot[1] * 164), Vector2(208, 117))
 
 func _tile_at(p: Vector2) -> int:
 	for i in game.levels.size(): if game.known(i) and _tile(i).grow(4).has_point(p): return i
@@ -245,8 +248,8 @@ func _link(i: int, side: String, to: int) -> void:
 	var q := {l = Vector2(b.end.x, b.get_center().y), r = Vector2(b.position.x, b.get_center().y), t = Vector2(b.get_center().x, b.end.y), b = Vector2(b.get_center().x, b.position.y)}
 	var from: Vector2 = p[side]
 	var far: Vector2 = q[side]
-	if side == "b": from.y += 32         # le nom du lieu est juste dessous
-	if side == "t": far.y += 32
+	if side == "b": from.y += 26         # le nom du lieu est juste dessous
+	if side == "t": far.y += 26 if game.known(to) else 0
 	var n := int(from.distance_to(far) / 9)
 	for k in n:
 		var at := from.lerp(far, (k + .5) / n)
@@ -255,7 +258,7 @@ func _link(i: int, side: String, to: int) -> void:
 func _draw_tile(i: int) -> void:
 	var r := _tile(i)
 	var known: bool = game.known(i)
-	var here := i == game.level and not fight
+	var here := i == game.level and (not fight or fight.prize != "")
 	if i == picked: _rect(r.position.x - 5, r.position.y - 5, r.size.x + 10, r.size.y + 10, ORANGE)
 	else: _rect(r.position.x - 2, r.position.y - 2, r.size.x + 4, r.size.y + 4, Color("#6a5570"))
 	if not known:                        # brouillard
@@ -279,7 +282,10 @@ func _draw_tile(i: int) -> void:
 	for b: Dictionary in l.wins: put.call(b.x, b.y, b.w, b.h, Color("#dcd2c6") if b.kind in Logic.LIGHTS else Color("#38202f"))
 	put.call(0, 0, 1600, 60, Color("#3a3732"))
 	var doors: Dictionary = l.doors if forest else {a = l.start, z = l.exit}
-	for d: String in doors: if not doors[d].get("secret", false) or game.secrets.has("%d%s" % [i, d]): put.call(doors[d].x, doors[d].y, doors[d].w, doors[d].h, Color("#0a060c"))
+	for d: String in doors:
+		var o: Dictionary = doors[d]
+		if not o.get("secret", false) or game.secrets.has("%d%s" % [i, d]): put.call(o.x, o.y, o.w, o.h, Color("#0a060c"))
+		if o.has("lock") and not game.items.has(o.lock): padlock(self, r.position + (Vector2(o.x + o.w / 2, o.y + o.h / 2) * k).max(Vector2(8, 12)), 1.4, Color("#e8b04a"))
 	_disc(r.position.x + l.lamp.x * k, r.position.y + l.lamp.y * k, 5, Color("#ffcf8a"))
 	if here:                             # deux yeux dans l'encre : elle est ici
 		var c := r.get_center()
