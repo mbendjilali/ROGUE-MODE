@@ -1,6 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|stress|fight]
 ## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
+## fight : les règles du combat, puis souris et clavier dans l'arène.
 ## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
 
 const SOLUTIONS := [
@@ -17,6 +18,7 @@ func run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "agree" in only: agree()
 	if only.is_empty() or "play" in only: await play()
+	if only.is_empty() or "fight" in only: await fight()
 	if only.is_empty() or "stress" in only: stress(80)
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -105,6 +107,60 @@ func _click(at: Vector2) -> void:
 		var e := InputEventMouseButton.new()
 		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
 		_send(e, at)
+
+## Une arène vide : MIA au centre, lampe à droite braquée sur elle, une Sentinelle à gauche si demandé.
+func _duel(foe_state := -1) -> Fight:
+	var f := Fight.new()
+	f.start()
+	f.panes.clear(); f._reopen = 99; f.pause = 99; f.safe_for = 0
+	f.at = Vector2(800, 450); f.trail.fill(f.at)
+	f.lamp_a = 0; f.lamp = Vector2(1515, 468); f.beam = (f.at - f.lamp).angle()
+	if foe_state >= 0:
+		var o := Fight.Foe.new()
+		o.at = Vector2(520, 450); o.state = foe_state; o.dir = Vector2.RIGHT; o.left = Fight.CHARGE_LENGTH; o.clock = 9
+		f.foes.append(o)
+	return f
+
+func _run(f: Fight, seconds: float) -> Fight:
+	for i in int(seconds / DT): f.frame(DT)
+	return f
+
+func fight() -> void:
+	var f := _run(_duel(), 1)
+	check(f.light == 1 and f.ink < 85, "la lumiere epuise : %.0f d'encre apres une seconde" % f.ink)
+	f = _duel(); f.aim_at = f.lamp; f.guard = true; _run(f, 1)
+	check(f.light == 0 and f.ink == Fight.INK, "bouclier tourne vers la lampe : a l'ombre")
+	f = _duel(Fight.CHARGE); f.aim_at = f.lamp; f.guard = true; _run(f, .5)
+	check(f.ink < Fight.INK - Fight.HIT_COST + 1 and f.light == 0, "mais la charge passe dans le dos")
+	f = _duel(Fight.CHARGE); f.aim_at = Vector2(520, 450); f.guard = true; f.guard_for = 1; _run(f, .5)
+	check(f.foes[0].state == Fight.STUNNED and f.light > 0 and f.ink > 80, "bouclier tourne vers la Sentinelle : charge paree, mais eclairee")
+	f = _duel(Fight.CHARGE); f.aim_at = Vector2(520, 450); _run(f, .12); f.guard = true; _run(f, .4)
+	check(f.parries == 1 and f.lamp_off > 0, "bouclier leve au dernier moment : parade parfaite, la lampe s'eteint")
+	f = _duel(Fight.CHARGE); f._open([600, 380, 120, 140, 1]); f.panes[0].shown = 1; _run(f, .5)
+	check(f.foes[0].state == Fight.STUNNED and f.panes[0].hp == Fight.PANE_HP - 1, "la charge s'ecrase dans une fenetre")
+	f = _duel(Fight.STUNNED); f._open([640, 380, 120, 140, 1]); f.panes[0].shown = 1; f.aim_at = Vector2(520, 450); f.slash(); _run(f, .5)
+	check(f.foes[0].hp == Fight.FOE_HP - 2, "fenetre lancee a l'epee : elle blesse la Sentinelle")
+	f = _duel(); f._open([1440, 400, 140, 130, 1]); f.panes[0].shown = 1; _run(f, 1.5)
+	check(not f.panes[0].box.has_point(f.lamp), "une fenetre posee sur la lampe est repoussee")
+	f = _duel(); f.steer = Vector2.UP; f.dodge(); _run(f, Fight.DASH_TIME)
+	check(f.at.y < 300, "esquive : %.0f px" % (450 - f.at.y))
+
+	var main: Control = load("res://main.tscn").instantiate()
+	main.records_path = ""
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	_click(main.facade.fight_key.get_global_rect().get_center())
+	check(main.fight != null and main.arena.visible, "touche Fight : l'arene s'ouvre")
+	_button(main, Vector2(900, 400), true)
+	var e := InputEventKey.new()
+	e.keycode = KEY_SPACE; e.physical_keycode = KEY_SPACE; e.pressed = true
+	root.push_input(e)
+	check(main.fight._slash_wish > 0 and main.fight._dash_wish > 0, "clic : epee, espace : esquive")
+	for i in 90: main._process(DT)
+	_click(main.facade.keys[1].get_global_rect().get_center())
+	check(main.fight == null and main.game.level == 1 and not main.arena.visible, "touche 2 : retour au puzzle")
+	main.queue_free()
 
 func stress(rounds: int) -> void:
 	var g := Game.new()

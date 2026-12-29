@@ -12,7 +12,7 @@ Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne 
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play` ou `-- stress` pour n'en lancer qu'un. Les trois peuvent tourner en même temps.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play`, `-- fight` ou `-- stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
 - Pour une capture sans bruit : `--audio-driver Dummy`.
 
@@ -23,6 +23,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, records.
 - `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
+- `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` et `shaders/arena.gdshader` le dessinent en formes simples.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`) et bruitages. `synth.gd` fabrique les bruitages au démarrage.
 - `shaders/` : `scene` (bureau, ombres, MIA), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
@@ -43,4 +44,5 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Des plis trop sombres dans le fond ressemblent à des ombres sûres. Tout décor doit rester plus clair qu'une ombre.
 - Un niveau dessiné à la main est souvent insoluble : toujours passer par le solveur.
 - Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé.
+- En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.

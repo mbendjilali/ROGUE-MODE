@@ -9,9 +9,11 @@ extends Control
 @onready var view: SubViewport = $View
 @onready var scene: ShaderMaterial = $View/Scene.material
 @onready var post: ShaderMaterial = $View/Post.material
+@onready var arena: Node2D = $View/Arena
 
 var records_path := "user://records.json"      # vide pendant les tests
 var game := Game.new()
+var fight: Fight = null                  # combat en cours, ou null pendant un puzzle
 var calm := DisplayServer.accessibility_should_reduce_animation() == 1
 var time := 0.0
 var power := 0.0                         # allumage du tube
@@ -37,7 +39,8 @@ func _ready() -> void:
 	facade.build(game.levels.size(), view.get_texture())
 	facade.pointer.connect(_on_pointer)
 	facade.level_chosen.connect(start)
-	facade.reset.connect(func() -> void: start(game.level))
+	facade.reset.connect(_reset)
+	facade.fight_chosen.connect(start_fight)
 	facade.volume_changed.connect(func(v: float) -> void: sound.volume = v)
 	game.noise.connect(sound.play)
 	game.redraw.connect(_repaint)
@@ -48,7 +51,35 @@ func _ready() -> void:
 	_layout()
 	start(0)
 
+func _reset() -> void:
+	if fight: fight.restart_wave()
+	else: start(game.level)
+
+func start_fight() -> void:
+	fight = Fight.new()
+	fight.noise.connect(sound.play)
+	fight.spoken.connect(facade.say)
+	fight.spark.connect(arena.on_spark)
+	arena.fight = fight
+	arena.floor_material = $View/Floor.material
+	var keys := ""
+	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:      # les lettres du clavier du joueur : ZQSD en français
+		var own := KEY_NONE if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_label_from_physical(k)
+		keys += OS.get_keycode_string(own if own else k)
+	arena.help = Texts.fight_help(keys)
+	_show_fight(true)
+	power = 1.0 if calm else 0.0
+	fight.start()
+
+func _show_fight(on: bool) -> void:
+	$View/Scene.visible = not on
+	$View/Floor.visible = on
+	arena.visible = on
+	facade.set_fighting(on)
+	facade.show_score(game)
+
 func start(i: int) -> void:
+	if fight: fight = null; arena.fight = null; _show_fight(false)
 	power = 1.0 if calm else 0.0
 	open_shown = 0; ghost.z = 0; cells_shown.fill(1)
 	game.start(i)
@@ -72,6 +103,11 @@ func _on_score() -> void:
 # ---------- souris et clavier ----------
 
 func _on_pointer(kind: String, p: Vector2) -> void:
+	if fight:
+		if kind != "down": return
+		if not fight.won: fight.slash()
+		elif arena.BUTTON.has_point(p): fight.start()
+		return
 	match kind:
 		"down": game.press(p.x, p.y)
 		"up": game.release()
@@ -89,12 +125,18 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo(): return
 	match e.keycode:
-		KEY_R: start(game.level)
+		KEY_R: _reset()
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
 		KEY_F11:
 			var full := get_window().mode == Window.MODE_FULLSCREEN
 			get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
+		KEY_SPACE when fight: fight.dodge()
+		KEY_ENTER, KEY_KP_ENTER when fight: if fight.won: fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal: start((game.level + 1) % game.levels.size())
+
+func _steering() -> Vector2:             # positions physiques des touches : WASD, donc ZQSD en AZERTY, ou les flèches
+	var on := func(a: int, b: int) -> int: return int(Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b))
+	return Vector2(on.call(KEY_D, KEY_RIGHT) - on.call(KEY_A, KEY_LEFT), on.call(KEY_S, KEY_DOWN) - on.call(KEY_W, KEY_UP))
 
 # ---------- boucle ----------
 
@@ -105,12 +147,28 @@ func _process(delta: float) -> void:
 		if _slow > 40 and quality > .9: quality = .8; _layout()
 	else: _slow = maxi(0, _slow - 1)
 	var dt := minf(.05, delta)
+	power = minf(1, power + dt * 1.5)
+	if fight:
+		fight.steer = _steering()
+		fight.aim_at = facade.mouse_in_game()
+		fight.guard = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		play_fight(dt)
+		return
 	game.frame(dt)
 	game.burst = 0.0 if calm else maxf(0, game.burst - dt * 2.2)
-	power = minf(1, power + dt * 1.5)
 	facade.show_battery(game.energy, game.energy_max, game.would_pay() and int(time / .22) % 2 == 1)
 	sound.follow(game, dt)
 	render(time, 1 - pow(.9, dt * 60))
+
+func play_fight(dt: float) -> void:
+	fight.frame(dt)
+	fight.burst = 0.0 if calm else maxf(0, fight.burst - dt * 2.2)
+	arena.advance(dt)
+	facade.show_battery(ceili(fight.ink / 10), 10, fight.ink < 35 and int(time / .22) % 2 == 1)
+	sound.follow_fight(fight, dt)
+	var away := Vector4(-9000, -9000, 1, 1)      # pas de faille dans l'arène
+	_send(post, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = away, gb = away,
+		power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow(), held = 0.0})
 
 ## Envoie l'état aux shaders. ease : vitesse des petites transitions, .1 à 60 images par seconde.
 func render(t: float, ease_k: float) -> void:

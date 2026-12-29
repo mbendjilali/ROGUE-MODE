@@ -66,3 +66,17 @@ const VOLUME := "Volume"
 
 static func clock(d: Dictionary) -> String:
 	return "%s %d %s  %02d:%02d" % [DAYS[d.weekday], d.day, MONTHS[d.month - 1], d.hour, d.minute]
+
+# ---------- combat (prototype) ----------
+const FIGHT := "Fight"
+const FIGHT_WON := "They will send more."
+const FIGHT_AGAIN := "Again"
+const T_FIGHT_END := "Sentinels ended"
+const FOE_NAME := "sentinel"
+static func wave(i: int, total: int) -> String: return "wave %d of %d" % [i + 1, total]
+static func fight_score(seconds: float) -> String: return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+static func fight_detail(restarts: int, parries: int) -> String:
+	return "%d restart%s, %d perfect block%s" % [restarts, "" if restarts == 1 else "s", parries, "" if parries == 1 else "s"]
+## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
+static func fight_help(keys: String) -> Array[String]:
+	return ["she found a sword.", "%s move   SPACE dodge" % keys, "left click   sword", "right click  shield (hold)", "the lamp is theirs now."]

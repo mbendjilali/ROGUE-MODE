@@ -19,6 +19,7 @@ var _hum := AudioStreamPlayer.new()
 var _rub_gain := 0.0
 var _rub_target := 0.0
 var _hum_gain := 0.0
+var _making := -1
 
 func _ready() -> void:
 	for n in ["Music", "Effects"]:
@@ -34,8 +35,11 @@ func _ready() -> void:
 	_music.bus = &"Music"
 	add_child(_music)
 	for p: AudioStreamPlayer in [_rub, _hum]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
-	WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.hum()))
+	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.hum()))
 	_music.play()
+
+func _exit_tree() -> void:               # ne pas quitter pendant la fabrication des bruitages
+	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 
 func _install(all: Dictionary, rub: AudioStreamWAV, hum: AudioStreamWAV) -> void:
 	for n: StringName in all:
@@ -45,6 +49,7 @@ func _install(all: Dictionary, rub: AudioStreamWAV, hum: AudioStreamWAV) -> void
 			p.stream = s; p.bus = &"Effects"; p.max_polyphony = 3
 			add_child(p)
 			_players[n].append(p)
+	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 	_rub.stream = rub; _rub.play()
 	_hum.stream = hum; _hum.play()
 
@@ -63,7 +68,20 @@ func dragged(game: Game, speed: float) -> void:
 	if game.held == Game.LAMP: _hum.pitch_scale = (82 + 138 * (1 - game.s.lamp_y / Logic.H) + 40 * game.s.lamp_x / Logic.W) / 110
 	else: _rub_target = minf(.09, speed * .006)
 
+## Combat : toutes les couches, trois demi-tons plus haut donc un peu plus vite. La lumière étouffe le son.
+func follow_fight(f: Fight, dt: float) -> void:
+	_music.pitch_scale = 1.1892
+	_rub_gain = 0; _rub.volume_linear = 0; _hum_gain = 0; _hum.volume_linear = 0
+	var calm := f.won or f.dead > 0
+	_layer(0, 1.0, dt, .1)
+	_layer(1, .3 if calm else .95, dt, .25)
+	_layer(2, .0001 if calm else 1.1 if f.pause <= 0 else .5, dt, .25)
+	_layer(3, .0001 if calm else 1.3, dt, .1)
+	_cut = _to(_cut, 420.0 if f.dead > 0 else 1500.0 if f.light > .3 else 9000.0, dt, .08)
+	_filter.cutoff_hz = _cut
+
 func follow(game: Game, dt: float) -> void:
+	_music.pitch_scale = 1.0
 	_played += dt
 	_rub_gain = _to(_rub_gain, _rub_target, dt, .03)
 	_rub_target = _to(_rub_target, 0, dt, .05)

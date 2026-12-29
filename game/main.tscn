@@ -7,12 +7,17 @@
 [ext_resource type="Shader" path="res://shaders/room.gdshader" id="5"]
 [ext_resource type="Shader" path="res://shaders/scene.gdshader" id="6"]
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="7"]
+[ext_resource type="Shader" path="res://shaders/arena.gdshader" id="8"]
+[ext_resource type="Script" path="res://arena.gd" id="9"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
 
 [sub_resource type="ShaderMaterial" id="scene"]
 shader = ExtResource("6")
+
+[sub_resource type="ShaderMaterial" id="floor"]
+shader = ExtResource("8")
 
 [sub_resource type="ShaderMaterial" id="post"]
 shader = ExtResource("7")
@@ -63,6 +68,8 @@ is_desk = true
 [node name="View" type="SubViewport" parent="."]
 disable_3d = true
 size = Vector2i(1302, 732)
+size_2d_override = Vector2i(1600, 900)
+size_2d_override_stretch = true
 render_target_update_mode = 4
 
 [node name="Scene" type="ColorRect" parent="View"]
@@ -70,6 +77,17 @@ material = SubResource("scene")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+
+[node name="Floor" type="ColorRect" parent="View"]
+visible = false
+material = SubResource("floor")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Arena" type="Node2D" parent="View"]
+visible = false
+script = ExtResource("9")
 
 [node name="Post" type="ColorRect" parent="View"]
 material = SubResource("post")

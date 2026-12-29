@@ -100,7 +100,24 @@ static func all() -> Dictionary:
 	b = buffer(1.05)                     # fin de niveau : la faille aspire tout, puis trois notes en la mineur
 	breath(b, 0, .38, 3400, 140, .34, 1.2); beep(b, 0, 110, .55, TRIANGLE, .24, 30)
 	chip_note(b, .22, 659.3, .10); chip_note(b, .34, 523.3, .10); chip_note(b, .46, 440, .55, true); o.swallow = [to_stream(b)]
+	_fight(o)
 	return o
+
+static func _fight(o: Dictionary) -> void:
+	var b := buffer(.13); breath(b, 0, .12, 3800, 900, .30); o.slash = [to_stream(b)]
+	b = buffer(.22); breath(b, 0, .2, 3000, 260, .45); beep(b, 0, 130, .18, TRIANGLE, .12, 55); o.slash_heavy = [to_stream(b)]
+	b = buffer(.12); breath(b, 0, .05, 2400, 700, .35); beep(b, 0, 220, .10, SQUARE, .07, 70); o.hit = [to_stream(b)]
+	b = buffer(.42); breath(b, 0, .3, 2600, 110, .40); beep(b, 0, 330, .4, SAW, .08, 38); o.kill = [to_stream(b)]
+	b = buffer(.25); breath(b, 0, .04, 5200, 3000, .3); beep(b, 0, 1174, .2, SQUARE, .035); beep(b, 0, 1760, .24, TRIANGLE, .08); o.parry = [to_stream(b)]
+	b = buffer(.6); breath(b, 0, .05, 6000, 3000, .4); beep(b, 0, 1318, .2, SQUARE, .04); beep(b, .06, 1760, .25, SQUARE, .04); beep(b, .12, 2637, .45, TRIANGLE, .10); o.parry_perfect = [to_stream(b)]
+	b = buffer(.17); breath(b, 0, .16, 600, 2800, .26); o.dash = [to_stream(b)]
+	b = buffer(.56); beep(b, 0, 196, .18, SQUARE, .035, 294); beep(b, .19, 294, .18, SQUARE, .035, 440); beep(b, .38, 440, .17, SQUARE, .04, 660); o.warn = [to_stream(b)]
+	b = buffer(.46); breath(b, 0, .45, 420, 2400, .38); beep(b, 0, 70, .4, TRIANGLE, .18, 130); o.charge = [to_stream(b)]
+	b = buffer(.36); breath(b, 0, .28, 2000, 90, .60); beep(b, 0, 95, .34, TRIANGLE, .32, 34); o.crash = [to_stream(b)]
+	b = buffer(.14); beep(b, 0, 95, .13, TRIANGLE, .24, 45); o.thud = [to_stream(b)]
+	b = buffer(.09); breath(b, 0, .08, 4600, 2600, .13, 2); o.scorch = [to_stream(b)]
+	b = buffer(.34); breath(b, 0, .12, 1500, 200, .4); beep(b, 0, 175, .32, SAW, .09, 42); o.hurt = [to_stream(b)]
+	b = buffer(.75); chip_note(b, 0, 440, .1); chip_note(b, .12, 523.3, .1); chip_note(b, .24, 659.3, .45, true); o.wave = [to_stream(b)]
 
 ## Frottement d'une fenêtre qu'on traîne : une seconde de bruit filtré, en boucle.
 static func rub() -> AudioStreamWAV:

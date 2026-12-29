@@ -3,6 +3,7 @@ class_name Facade extends Control
 
 signal pointer(kind: String, pos: Vector2)   # "down", "move", "up", en coordonnées du jeu
 signal level_chosen(i: int)
+signal fight_chosen
 signal reset
 signal volume_changed(v: float)
 
@@ -12,6 +13,8 @@ const HOLLOW := Rect2(18, 16, 1384, 814.118)
 const MARGIN := 130.0
 
 var keys: Array[Key] = []
+var fight_key: Key
+var fighting := false
 var screen: TextureRect
 var volume: HSlider
 var reset_key: Key
@@ -87,6 +90,11 @@ func build(levels: int, picture: Texture2D) -> void:
 		add_child(k)
 		keys.append(k)
 		x += 56
+	fight_key = Key.new(Texts.FIGHT, FONT.get_string_size(Texts.FIGHT, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 26)
+	fight_key.position = Vector2(x + 8, y)
+	fight_key.accessibility_name = Texts.FIGHT
+	fight_key.pressed.connect(fight_chosen.emit)
+	add_child(fight_key)
 
 	_gauge = Control.new()
 	_gauge.mouse_filter = MOUSE_FILTER_IGNORE
@@ -140,11 +148,19 @@ func say(t: String) -> void: _spoken.text = t
 
 func show_score(game: Game) -> void:
 	for i in keys.size():
-		keys[i].latched = i == game.level
+		keys[i].latched = i == game.level and not fighting
 		keys[i].lamp = 2 if game.has_medal(i) else 1 if game.records.has(i) else 0
 		keys[i].accessibility_name = Texts.level_name(i, game.records.get(i, 0), game.has_medal(i))
 		keys[i].queue_redraw()
-	show_battery(game.energy, game.energy_max, false)
+	if not fighting: show_battery(game.energy, game.energy_max, false)
+
+## En combat, les touches ne prennent plus le clavier : espace et les flèches servent à MIA.
+func set_fighting(on: bool) -> void:
+	fighting = on
+	fight_key.latched = on
+	get_viewport().gui_release_focus()
+	for c: Control in keys + [fight_key, reset_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
+	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW
 
 ## blink : la prochaine barre dépensée clignote.
 func show_battery(cells: int, full: int, blink: bool) -> void:
@@ -153,7 +169,7 @@ func show_battery(cells: int, full: int, blink: bool) -> void:
 	const U := 26.0 / 15
 	_battery.size = Vector2((full * 6 + 7) * U, 26)
 	_gauge.size = Vector2(_battery.size.x + 22, 44)
-	_gauge.position = Vector2((keys[-1].position.x + 44 + volume.position.x - _gauge.size.x) / 2, HOLLOW.end.y + 6)
+	_gauge.position = Vector2((fight_key.position.x + fight_key.size.x + volume.position.x - _gauge.size.x) / 2, HOLLOW.end.y + 6)
 	_battery.position = (_gauge.size - _battery.size) / 2
 	_gauge.accessibility_name = Texts.battery(cells, full)
 	_battery.queue_redraw()
@@ -182,6 +198,8 @@ func shake() -> void:
 func _to_game(p: Vector2) -> Vector2:
 	var s := p / screen.size * 2 - Vector2.ONE
 	return (s * (Vector2.ONE + Vector2(.032 * s.y * s.y, .055 * s.x * s.x)) * .5 + Vector2(.5, .5)) * Vector2(1600, 900)
+
+func mouse_in_game() -> Vector2: return _to_game(screen.get_local_mouse_position())
 
 func _on_screen_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion: pointer.emit("move", _to_game(e.position))

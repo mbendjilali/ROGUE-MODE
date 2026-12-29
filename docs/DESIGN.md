@@ -93,6 +93,14 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - Dans l'ombre, elle récupère. En lumière, elle s'épuise progressivement, sans mourir aussitôt.
 - Un sbire projette aussi une ombre : on peut s'y cacher.
 
+Essayé dans le prototype [P], à confirmer en jouant :
+- La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles se placent à l'opposé de la lampe avant de charger : le dilemme vient d'elles.
+- Bouclier levé au dernier moment : parade parfaite, la lampe s'éteint 1,8 s.
+- Une charge qui finit dans une fenêtre assomme la Sentinelle, mais la fenêtre glisse et se casse au troisième choc.
+- Une fenêtre lancée à l'épée blesse, même celle qui abritait MIA.
+- En combat, les ombres vont jusqu'au bord de l'écran.
+- Mort : reprise au début de la vague en cours.
+
 [P] Le contrôle direct est un moment de l'histoire. Coincée par le premier sbire, elle écrit « help me » et le joueur peut enfin la diriger. Il n'existe qu'en combat, sinon les puzzles deviennent trop simples.
 
 ### Les ennemis [P]
