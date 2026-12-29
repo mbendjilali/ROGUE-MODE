@@ -2,15 +2,27 @@
 
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
-**En pause depuis le 29 décembre 2026, après l'étape 5 :** Moussa revoit le design du jeu, donc cette feuille de route. Ne pas commencer l'étape 6 sans son accord.
+**Refonte du 29 décembre 2026, proposée, en attente de l'accord de Moussa.** Ne pas toucher au code avant. Le nouveau jeu est décrit dans `docs/DESIGN.md`.
 
-0. **Passage à Godot 4.** Fait et validé le 29 décembre 2026 : les 4 niveaux refaits à l'identique, version web retirée (elle reste dans l'historique git, commit `64dc7ea`).
-1. **Prototype de combat contre la Sentinelle.** *Validé par Moussa le 29 décembre 2026 (touche « Fight », devenue DEBUG) : musique et difficulté réussies.* Une arène, une lampe ennemie, l'épée, le bouclier-fenêtre, l'esquive. Premier retour : les mécaniques plaisent ; demandé et fait : même charte que les puzzles, faisceau plus large, soin plus faible, Sentinelles plus fortes et plus nombreuses. Deuxième retour : légèrement trop difficile ; demandé et fait : fenêtres verrouillées, vie des fenêtres +50 %, bouclier brisable, super-sbire, super-combo, lumière rouge, musique inquiétante. Question à trancher : est-ce amusant pendant cinq minutes ? Sinon, on change le combat avant d'aller plus loin.
-2. **La nuit.** *Faite le 29 décembre 2026.* Règle, interrupteur, variation musicale, solveur, niveaux 5 à 8. Retour de Moussa : musique réussie ; niveaux trop simples ; un bug permettait de passer une fenêtre à travers une autre. Fait : bug corrigé, niveau 7 refait, solveur qui tient compte du trajet des fenêtres.
-3. **Interface.** *Livrée le 29 décembre 2026, en attente du verdict.* Touches WORLD et DEBUG, batterie dans l'écran, menus, carte, plein écran. Bande originale exportée.
-4. **La forêt**, premier monde à explorer : 6 écrans reliés, un secret, sa musique. *Validée le 29 décembre 2026 (« très sympathique »).* Retour : pièce secrète jamais trouvée ; fait : la faille cachée grésille et le journal la situe. Revenir sur ses pas par les failles : plus tard, décision de Moussa. Demandé et fait côté combat : l'épée pointe vers la souris, espace devient une ruée, espace et clic une super-attaque.
-5. **Le combat entre dans le monde.** Des sbires gardent un passage de la forêt, un objet à gagner rouvre un chemin. *Validée le 29 décembre 2026.* Le grand arbre est gardé, la clé « root » ouvre une faille de la clairière, septième lieu. Retour : le passage du puzzle au combat plaît, les nouveaux sons aussi ; la ruée est « très sympa » mais très puissante, garder son temps de recharge. Bug corrigé : ce combat se jouait sans musique.
-6. **Dossiers reliés et vidéo**, avec 6 niveaux.
-7. **Acte 1 complet**, jouable du début à la fin, avec la palette et l'arrangement de chaque moment.
-8. **Vagues infinies** dans le mode DEBUG : sbires de plus en plus puissants, boosts pour MIA. À placer quand Moussa le voudra.
-9. Actes 2, 3 et 4, puis export Godot pour Windows et Linux.
+## Fait : le prototype
+Passage à Godot 4, combat, nuit, interface, forêt, combat dans le monde : jouables. Validés par Moussa : le combat (musique et difficulté), la forêt, le passage du puzzle au combat, la ruée. L'interface (carte, menus, plein écran) n'a pas reçu d'avis.
+
+Ce qui en reste dans le nouveau jeu : les règles de l'ombre et de la nuit, le combat entier, le solveur, le moniteur, les musiques, le décor de la forêt. Ce qui change : la carte par écrans, les niveaux du bureau, le personnage et son histoire.
+
+## À faire
+1. **Prototype de la grande carte.** Un morceau de Thread Forest, 3 × 3 écrans d'un seul tenant, caméra qui suit.
+   - La carte est sombre, la lumière y forme des îlots.
+   - Un œil de ROGUE patrouille. S'il voit MODE 4, le combat commence sur place ; on en sort en gagnant ou en se cachant.
+   - Deux puzzles placés dans la carte.
+   - Deux façons de se déplacer, à comparer : clic qui appelle, ou clavier.
+   - *À juger :* se déplace-t-on avec plaisir ? l'alternance est-elle vivante ? Sinon, on change ici, avant de construire la suite.
+2. **MODE 4 et ROGUE dans le jeu.** Les nouveaux noms, l'orbe bleue et ses états jusqu'à l'encre, la couleur de lumière de la forêt.
+3. **Le début.** Le bureau, trois ou quatre tâches, le message, l'éveil, la première rencontre avec ROGUE. Cinq à dix minutes.
+4. **Dialogues et artefacts.** Parler avec MODE 4, choisir, se souvenir des choix ; lire les traces des développeurs et des anciens MODE.
+5. **Thread Forest complète**, avec sa mécanique (arrêter un programme), ses indices et son objet. Le jeu se joue alors du lancement à la fin de la première région.
+6. **Data Mine**, un nouveau sbire, la révélation et le malware.
+7. **Memory Leak**, si le jeu a besoin d'une région de plus.
+8. **Hell BIOS et ROGUE.**
+9. **L'évasion et les fins**, puis export pour Windows et Linux.
+
+À placer quand Moussa le voudra : les **vagues infinies** du mode DEBUG.

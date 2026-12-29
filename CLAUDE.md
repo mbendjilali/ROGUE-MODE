@@ -2,6 +2,8 @@
 
 Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne pas les changer sans lui demander). Ordre de travail : `docs/ROADMAP.md`.
 
+Le design a été refondu le 29 décembre 2026 : MIA devient MODE 4, l'antivirus devient ROGUE, l'entreprise est B&Mo, et la carte ne sera plus découpée en écrans. Le code et ce fichier décrivent encore l'ancien prototype.
+
 ## Travailler avec Moussa
 - Répondre en français, court et clair. Le texte du jeu, lui, est en anglais.
 - Il juge en jouant. Livrer vite une version jouable plutôt que multiplier les tests.
