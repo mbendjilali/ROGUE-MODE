@@ -7,6 +7,8 @@ signal spoken(text: String)              # phrase pour les lecteurs d'écran
 signal score_changed                     # batterie ou médailles
 signal shake                             # batterie vide
 signal found                             # une ombre a révélé une faille cachée
+signal passed(door: Logic.Door)          # elle est passée dans le lieu voisin
+signal onward                            # bouton du dialogue de fin
 
 const LAMP := 99                         # numéro de la lampe parmi les objets, les fenêtres étant 0, 1, 2…
 const SCAN_CALM := 8.2                   # l'antivirus calcule, puis son faisceau traverse l'écran
@@ -17,7 +19,10 @@ const DLG := Rect2(620, 330, 356, 174)   # dialogue de fin
 const TAIL := 7
 
 var levels: Array
-var records := {}                        # niveau -> meilleur nombre de coups
+var desks := 0                           # niveaux du bureau ; les lieux reliés viennent après
+var records := {}                        # meilleur nombre de coups, par niveau (3) ou par traversée ("8lr")
+var seen := {}                           # lieux visités -> côté par lequel elle y est entrée
+var secrets := {}                        # failles cachées déjà empruntées, "12l"
 var level := 0
 var s: Logic.Situation
 var energy := 0
@@ -48,7 +53,7 @@ var can_exit := false
 var door: Logic.Door = null              # la sortie où elle va, quand elle peut en atteindre une
 var goal := -1
 var dirty := true
-var _moved := false
+var _late := 0.0                         # depuis le dernier calcul des chemins
 var _known_open := false
 var _last_open := true
 
@@ -77,13 +82,54 @@ var hover := -1
 func _init() -> void:
 	levels = JSON.parse_string(FileAccess.get_file_as_string("res://levels.json"))
 
-func par() -> int: return int(levels[level].par)
-func has_medal(i: int) -> bool: return records.has(i) and records[i] <= int(levels[i].par)
-func is_last() -> bool: return level == levels.size() - 1
+	for l: Dictionary in levels: if not l.has("doors"): desks += 1
 
-func start(i: int) -> void:
+func is_place(i: int) -> bool: return levels[i].has("doors")
+## Ce que mesure la partie en cours : un niveau, ou une traversée du lieu.
+func run() -> Variant: return "%d%s%s" % [level, s.from, door.side if door else ""] if is_place(level) else level
+func par() -> int: return int(levels[level].par.get(s.from + (door.side if door else ""), 0)) if is_place(level) else int(levels[level].par)
+func has_medal(i: int) -> bool: return merit(i) == 2
+
+## 0 : jamais fini, 1 : fini, 2 : médaille, pour toutes les traversées connues d'un lieu.
+func merit(i: int) -> int:
+	if not is_place(i): return 0 if not records.has(i) else 2 if records[i] <= int(levels[i].par) else 1
+	var done_ones := 0
+	for k: String in levels[i].par:
+		var n: int = records.get("%d%s" % [i, k], 0)
+		if n: done_ones += 1
+		if n > int(levels[i].par[k]): return 1
+	return 2 if done_ones == levels[i].par.size() else mini(1, done_ones)
+
+## Le bureau et la lisière sont ouverts dès le début ; le reste se découvre en y arrivant.
+func known(i: int) -> bool: return i <= desks or seen.has(i)
+
+## Les passages qui partent d'un lieu connu : [côté, lieu].
+func links(i: int) -> Array:
+	var o := []
+	if not is_place(i) or not known(i): return o
+	for k: String in levels[i].doors:
+		var d: Dictionary = levels[i].doors[k]
+		if d.has("to") and (not d.get("secret", false) or secrets.has("%d%s" % [i, k])): o.append([k, int(d.to)])
+	return o
+
+## Ce que la carte dit d'un lieu, ligne par ligne.
+func report(i: int) -> Array:
+	if not is_place(i): return [Texts.level(i), Texts.medal_at(int(levels[i].par)), Texts.best(records[i]) if records.has(i) else ""]
+	var o := [Texts.PLACES[i - desks]]
+	var missing := false
+	for k: String in levels[i].par:
+		var way := "%d%s" % [i, k[1]]
+		if levels[i].doors[k[0]].get("hidden", false) and not records.has("%d%s" % [i, k]) and seen.get(i, "") != k[0]: missing = true
+		elif levels[i].doors[k[1]].get("secret", false) and not secrets.has(way): missing = true
+		else: o.append(Texts.crossing(k, int(levels[i].par[k]), records.get("%d%s" % [i, k], 0)))
+	if missing and seen.has(i): o.append(Texts.MISSING)
+	return o
+
+func start(i: int, side := "") -> void:
 	level = i
-	s = Logic.Situation.new(levels[i])
+	s = Logic.Situation.new(levels[i], side)
+	if is_place(i): seen[i] = s.from
+	door = null
 	energy = int(levels[i].en); energy_max = energy
 	moves = 0; burns = 0; message = ""
 	_scan_reset()
@@ -92,7 +138,7 @@ func start(i: int) -> void:
 	_known_open = false
 	var m := s.start.get_center()
 	x = m.x; y = m.y; vx = 0; vy = 0
-	life = 1; born = 0; gone = 0; wait = .7; hot = false; walked = 0; _moved = false
+	life = 1; born = 0; gone = 0; wait = .7; hot = false; walked = 0
 	tail_x.resize(TAIL); tail_x.fill(x)
 	tail_y.resize(TAIL); tail_y.fill(y)
 	dirty = true; burst = 1
@@ -100,14 +146,18 @@ func start(i: int) -> void:
 
 ## Une image de jeu. Le temps est découpé en petits pas pour que rien ne traverse un mur.
 func frame(dt: float) -> void:
-	if dirty or _moved:
-		dirty = false; _moved = false
+	_late += dt
+	if dirty and not done and not (dragging and _late < .025):      # pendant qu'on traîne une fenêtre, 40 calculs par seconde suffisent
+		dirty = false; _late = 0
 		recalc()
 	var n := maxi(1, ceili(dt / .017))
 	for i in n: _step(dt / n)
 	if done and not modal:
 		_done_t += dt
-		if _done_t >= .6:
+		if _done_t >= .6 and door.to >= 0:
+			modal = true
+			passed.emit(door)
+		elif _done_t >= .6:
 			modal = true; burst = .5
 			redraw.emit(); spoken.emit(Texts.end_spoken(level, moves, par()))
 
@@ -128,7 +178,8 @@ func recalc() -> void:
 	else:
 		reach.resize(Logic.NX * Logic.NY); reach.fill(-1)
 	goal = Logic.door_cells(door)[4] if can_exit else Logic.rest(s, grid, reach)
-	if goal >= 0: route = Logic.flood(grid, Logic.door_cells(door) if can_exit else PackedInt32Array([goal]))
+	if dragging and route.size() == grid.size(): pass           # elle est figée : son chemin attendra qu'on lâche
+	elif goal >= 0: route = Logic.flood(grid, Logic.door_cells(door) if can_exit else PackedInt32Array([goal]))
 	elif route.is_empty(): route = reach.duplicate()
 	if _known_open and _last_open != s.open: noise.emit(&"open" if s.open else &"close")
 	_known_open = true; _last_open = s.open
@@ -177,11 +228,10 @@ func _step(dt: float) -> void:
 	if not safe:                         # en pleine lumière elle ne fuit plus : elle brûle sur place, jusqu'à ce qu'on la recouvre
 		vx = 0; vy = 0
 		life -= dt / 1.15
-		if not hot: hot = true; noise.emit(&"burn")
+		if not hot: hot = true; dirty = true; noise.emit(&"burn")
 		if life <= 0: _melt(Texts.MELTED)
-		dirty = true
 	else:
-		hot = false
+		if hot: hot = false; dirty = true
 		life = minf(1, life + dt * .7)
 		var back := _near(false) if goal >= 0 and route[c] < 0 else -1
 		if back >= 0 and not dragging:
@@ -197,7 +247,9 @@ func _step(dt: float) -> void:
 	vy += ((dy / d * minf(speed, d * 14) if d > 1 else 0.0) - vy) * q
 	if safe: _crawl(dt)
 	born = minf(1, born + dt * 2)
-	if Logic.cell_of(x, y) != c and not can_exit: _moved = true
+	if Logic.cell_of(x, y) != c and not can_exit:             # tant qu'elle reste dans la même ombre, rien n'est à refaire
+		var k := _near(true)
+		if k < 0 or reach[k] < 0: dirty = true
 	_drag_tail(dt)
 	if can_exit and not dragging and _len(x - out.x, y - out.y) < 34: _win()
 
@@ -260,8 +312,9 @@ func _note(t: Array[String]) -> void:
 
 func _win() -> void:
 	done = true; held = -1; dragging = false; burst = 1; scan_on = false
-	noise.emit(&"swallow")
-	if not records.has(level) or moves < records[level]: records[level] = moves
+	noise.emit(&"passage" if door.to >= 0 else &"swallow")
+	if not records.has(run()) or moves < records[run()]: records[run()] = moves
+	if door.secret: secrets["%d%s" % [level, door.side]] = true
 	score_changed.emit()
 
 # ---------- antivirus : huit secondes de calcul, puis un faisceau ; seules les fenêtres et les failles l'arrêtent ----------
@@ -295,12 +348,10 @@ func pick(px: float, py: float) -> int:
 		if not s.wins[i].fixed and Logic.under(s.wins[i], px, py): return i
 	return -1
 
-func on_next_button(px: float, py: float) -> bool: return modal and over_button(px, py)
+func on_next_button(px: float, py: float) -> bool: return modal and door.to < 0 and over_button(px, py)
 
 static func over_button(px: float, py: float) -> bool:
 	return px > DLG.end.x - 176 and px < DLG.end.x - 12 and py > DLG.end.y - 52 and py < DLG.end.y - 8
-
-func next_level() -> void: start((level + 1) % levels.size())
 
 func would_pay() -> bool: return held < 0 and hover >= 0 and energy > 0
 
@@ -312,7 +363,7 @@ func _put(px: float, py: float) -> void:
 
 func press(px: float, py: float) -> void:
 	if done:
-		if on_next_button(px, py): next_level()
+		if on_next_button(px, py): onward.emit()
 		return
 	var k := pick(px, py)
 	if k >= 0:

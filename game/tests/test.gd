@@ -1,6 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|night|stress|fight]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- agree|play|forest|screen|night|stress|fight]
 ## agree : mêmes règles que le solveur. play : les niveaux joués à la souris avec leur solution.
+## forest : les lieux reliés, chaque traversée jouée à la souris. screen : carte, menus, plein écran.
 ## night : l'interrupteur et la lumière des fenêtres.
 ## fight : les règles du combat, puis souris et clavier dans l'arène.
 ## stress : gestes au hasard ; bad = créature coincée, clear = passage en pleine lumière, les deux doivent valoir 0.
@@ -23,6 +24,8 @@ func run() -> void:
 	var only := OS.get_cmdline_user_args()
 	if only.is_empty() or "agree" in only: agree()
 	if only.is_empty() or "play" in only: await play()
+	if only.is_empty() or "forest" in only: await forest()
+	if only.is_empty() or "screen" in only: await screen()
 	if only.is_empty() or "night" in only: await night()
 	if only.is_empty() or "fight" in only: await fight()
 	if only.is_empty() or "stress" in only: stress(80)
@@ -57,39 +60,115 @@ func agree() -> void:
 	check(bad == 0, "regles identiques a celles du solveur : %d situations, %d ecarts" % [all.size(), bad])
 
 func play() -> void:
-	var main: Control = load("res://main.tscn").instantiate()
-	main.records_path = ""               # ne touche pas aux vrais records
-	root.add_child(main)
-	await process_frame
-	main.set_process(false)
+	var main := await _open()
 	var game: Game = main.game
 	for level in SOLUTIONS.size():
-		_click(main.facade.keys[level].get_global_rect().get_center())
-		check(game.level == level, "touche du niveau %d" % (level + 1))
-		for a: Array in SOLUTIONS[level]:
-			for i in 1500:
-				main._process(DT)
-				if _settled(game) and (not game.s.beam or game.scan_t < 3.5): break
-			if a.is_empty():                 # l'interrupteur : un clic sur la lampe
-				var on := Vector2(game.s.lamp_x, game.s.lamp_y)
-				_mouse(main, on); _button(main, on, true); _button(main, on, false)
-				continue
-			var lamp := int(a[0]) == Game.LAMP
-			var from := Vector2(game.s.lamp_x, game.s.lamp_y) if lamp else Vector2(game.s.wins[a[0]].x + 100, game.s.wins[a[0]].y + 14)
-			var to := Vector2(a[1], a[2]) + (Vector2.ZERO if lamp else Vector2(100, 14))
-			_mouse(main, from); _button(main, from, true)
-			if not lamp:                     # une fenêtre ne traverse rien : on la fait passer là où il y a la place
-				for p in _way(game.s, game.s.wins[a[0]], Vector2(a[1], a[2])): _mouse(main, p + Vector2(100, 14)); main._process(DT / 4)
-			for i in range(1, 9): _mouse(main, (from if lamp else to).lerp(to, i / 8.0)); main._process(DT)
-			_button(main, to, false)
-		for i in 1500:
-			main._process(DT)
-			if game.modal: break
+		_travel(main, level)
+		check(game.level == level, "niveau %d choisi sur la carte" % (level + 1))
+		_solve(main, SOLUTIONS[level])
 		check(game.modal and game.moves == game.par() and game.burns == 0, "niveau %d fini en %d coups, %d brulure" % [level + 1, game.moves, game.burns])
 		check(game.has_medal(level), "medaille du niveau %d" % (level + 1))
 	_mouse(main, Game.DLG.end - Vector2(94, 30)); _button(main, Game.DLG.end - Vector2(94, 30), true)
-	check(game.level == 0 and not game.modal, "bouton du dialogue de fin : retour au niveau 1")
+	check(game.level == game.desks and not game.modal, "apres le dernier niveau du bureau : la foret")
 	main.queue_free()
+
+## Le jeu complet, sans toucher aux vrais records ; le test fait avancer le temps lui-même.
+func _open() -> Control:
+	var main: Control = load("res://main.tscn").instantiate()
+	main.records_path = ""
+	root.add_child(main)
+	await process_frame
+	main.set_process(false)
+	return main
+
+## Touche WORLD, puis clic sur le lieu.
+func _travel(main: Control, i: int) -> void:
+	_click(main.facade.world_key.get_global_rect().get_center())
+	var at: Vector2 = main.hud._tile(i).get_center()
+	_mouse(main, at); _button(main, at, true); _button(main, at, false)
+
+func forest() -> void:
+	var main := await _open()
+	var game: Game = main.game
+	var routes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/forest.json"))
+	for k: String in routes:
+		var i := int(k.left(-2)); var from := k[-2]; var to := k[-1]
+		main.start(i, from)
+		_solve(main, routes[k])
+		var par: int = game.levels[i].par[from + to]
+		check(game.done and game.door.side == to and game.moves == par and game.burns == 0, "%s : %d coups, sortie %s, %d brulure" % [k, game.moves, game.door.side if game.door else "-", game.burns])
+		check(game.records.get(k) == par, "record de la traversee %s" % k)
+		var next := game.door.to if game.door else -1
+		for n in 90: main._process(DT)
+		if next >= 0: check(game.level == next and game.s.from == {l = "r", r = "l", t = "b", b = "t"}[to] and not game.done and game.known(next), "la faille mene au lieu %d" % next)
+		else: check(game.modal and game.level == i, "bout de la foret : dialogue de fin")
+	check(game.secrets.has("12l") and game.merit(12) == 2, "la faille cachee est sur la carte")
+	var s := Logic.Situation.new(game.levels[12], "t")
+	check(not s.exits.any(func(e: Logic.Door) -> bool: return e.side == "l" and e.found) and Logic.seek(s) == null, "en arrivant a l'etang, la faille cachee ne se voit pas")
+	s.night = true
+	check(Logic.seek(s) == null, "la nuit, le champignon l'eclaire : elle ne se montre pas non plus")
+	s = Logic.Situation.new(game.levels[10], "l")
+	var b := s.bridges[0].get_center()
+	check(Logic.wet(s, 661, 120) and not Logic.wet(s, b.x, b.y), "elle ne traverse l'eau que sur le pont")
+	main.queue_free()
+
+func screen() -> void:
+	var main := await _open()
+	var game: Game = main.game
+	check(game.known(8) and not game.known(9), "au depart, la carte ne montre que le bureau et la lisiere")
+	_travel(main, 9)
+	check(main.hud.open == &"map" and game.level == 0, "un lieu dans le brouillard ne s'ouvre pas")
+	var e := InputEventKey.new(); e.keycode = KEY_ESCAPE; e.pressed = true
+	root.push_input(e)
+	check(main.hud.open == &"", "Echap ferme la carte")
+	var tab := InputEventKey.new(); tab.keycode = KEY_TAB; tab.pressed = true
+	root.push_input(tab)
+	for k in [KEY_RIGHT, KEY_RIGHT, KEY_DOWN, KEY_ENTER]:
+		var a := InputEventKey.new(); a.keycode = k; a.pressed = true
+		root.push_input(a)
+	check(game.level == 8, "carte au clavier : Tab, fleches, Entree")
+	for full in [true, false]:
+		_mouse(main, main.hud.FULL.get_center()); _button(main, main.hud.FULL.get_center(), true); _button(main, main.hud.FULL.get_center(), false)
+		var w: float = main.facade.screen.size.x
+		check(main.facade.full == full and main.facade.debug_key.visible != full and (w > main.size.x * .98 or w >= main.size.y * 16 / 9 * .98 or not full), "icone plein ecran : %s, image large de %.0f" % ["oui" if full else "non", w])
+	_travel(main, 4)
+	check(game.level == 4, "la carte marche encore apres le plein ecran")
+	var before: int = game.energy
+	_mouse(main, Vector2(1300, 18)); _button(main, Vector2(1300, 18), true); _mouse(main, Vector2(1300, 500)); _button(main, Vector2(1300, 500), false)
+	main._process(DT)
+	check(game.energy == before and main.hud._cells == before, "la batterie de l'interface suit celle du jeu : %d" % before)
+	_mouse(main, Vector2(80, 18)); _button(main, Vector2(80, 18), true)
+	_mouse(main, Vector2(100, 58)); _button(main, Vector2(100, 58), true)
+	check(main.fight != null, "menu Applications : le combat")
+	for i in 30: main._process(DT)
+	var t: float = main.fight.time
+	main.show_map()
+	for i in 30: main._process(DT)
+	check(t > 0 and main.fight.time == t, "la carte met le combat en pause")
+	main.queue_free()
+
+## Joue une suite de coups a la souris, en attendant chaque fois qu'elle s'arrete.
+func _solve(main: Control, moves: Array) -> void:
+	var game: Game = main.game
+	for a: Array in moves:
+		for i in 1500:
+			main._process(DT)
+			if _settled(game) and (not game.s.beam or game.scan_t < 3.5): break
+		if a.is_empty():                 # l'interrupteur : un clic sur la lampe
+			var on := Vector2(game.s.lamp_x, game.s.lamp_y)
+			_mouse(main, on); _button(main, on, true); _button(main, on, false)
+			continue
+		var lamp := int(a[0]) == Game.LAMP
+		var from := Vector2(game.s.lamp_x, game.s.lamp_y) if lamp else Vector2(game.s.wins[a[0]].x + 100, game.s.wins[a[0]].y + 14)
+		var to := Vector2(a[1], a[2]) + (Vector2.ZERO if lamp else Vector2(100, 14))
+		_mouse(main, from); _button(main, from, true)
+		if not lamp:                     # une fenêtre ne traverse rien : on la fait passer là où il y a la place
+			for p in _way(game.s, game.s.wins[a[0]], Vector2(a[1], a[2])): _mouse(main, p + Vector2(100, 14)); main._process(DT / 4)
+		for i in range(1, 9): _mouse(main, (from if lamp else to).lerp(to, i / 8.0)); main._process(DT)
+		_button(main, to, false)
+	for i in 1500:
+		main._process(DT)
+		if game.modal or game.done and game.is_place(game.level): break
 
 ## Un chemin de 10 en 10 pixels pour une fenêtre, d'où elle est jusqu'à la place voulue.
 func _way(s: Logic.Situation, b: Logic.Win, to: Vector2) -> PackedVector2Array:
@@ -257,13 +336,9 @@ func fight() -> void:
 	f = _duel(); f.won = true; _run(f, 6)
 	check(f.gone == 1, "victoire : elle sort par la faille")
 
-	var main: Control = load("res://main.tscn").instantiate()
-	main.records_path = ""
-	root.add_child(main)
-	await process_frame
-	main.set_process(false)
-	_click(main.facade.fight_key.get_global_rect().get_center())
-	check(main.fight != null and main.arena.visible, "touche Fight : l'arene s'ouvre")
+	var main := await _open()
+	_click(main.facade.debug_key.get_global_rect().get_center())
+	check(main.fight != null and main.arena.visible, "touche DEBUG : l'arene s'ouvre")
 	main.fight.won = true; main.fight.gone = 1; main._process(DT)
 	_button(main, Game.DLG.end - Vector2(94, 30), true)
 	check(not main.fight.won and main.fight.wave == 0, "bouton du dialogue de fin : le combat recommence")
@@ -276,15 +351,18 @@ func fight() -> void:
 	root.push_input(e)
 	check(main.fight._super_wish > 0, "E : super-combo")
 	for i in 90: main._process(DT)
-	_click(main.facade.keys[1].get_global_rect().get_center())
-	check(main.fight == null and main.game.level == 1 and not main.arena.visible, "touche 2 : retour au puzzle")
+	_travel(main, 1)
+	check(main.fight == null and main.game.level == 1 and not main.arena.visible, "carte : retour au puzzle")
 	main.queue_free()
 
 func stress(rounds: int) -> void:
 	var g := Game.new()
 	var bad := 0; var clear := 0; var wins := 0; var n := 0
 	for k in rounds:
-		g.start(k % 3 if k % 2 else 4 + k / 2 % 3)        # sans l'antivirus, qui la ferait fondre
+		if k % 4 == 3:                   # la forêt, par une porte où mène vraiment un passage
+			var i := 8 + k / 4 % 6; var ways: Dictionary = g.levels[i].par
+			g.start(i, ways.keys().pick_random()[0])
+		else: g.start(k % 3 if k % 2 else 4 + k / 2 % 3)        # sans l'antivirus, qui la ferait fondre
 		for turn in 4:
 			var free := g.s.wins.filter(func(b: Logic.Win) -> bool: return not b.fixed)
 			for q in 60:
@@ -299,7 +377,7 @@ func stress(rounds: int) -> void:
 				if g.done: break
 				var x := g.x; var y := g.y; var burns := g.burns
 				g.frame(.017)
-				if not g.done and burns == g.burns and (x != g.x or y != g.y) and not Logic.dark(g.s, g.x, g.y, 1): clear += 1
+				if not g.done and burns == g.burns and (x != g.x or y != g.y) and (not Logic.dark(g.s, g.x, g.y, 1) or Logic.wet(g.s, g.x, g.y)): clear += 1
 			n += 1
 			if g.done: wins += 1; break
 			g.recalc()

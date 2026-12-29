@@ -108,6 +108,11 @@ static func all() -> Dictionary:
 	b = buffer(1.05)                     # fin de niveau : la faille aspire tout, puis trois notes en la mineur
 	breath(b, 0, .38, 3400, 140, .34, 1.2); beep(b, 0, 110, .55, TRIANGLE, .24, 30)
 	chip_note(b, .22, 659.3, .10); chip_note(b, .34, 523.3, .10); chip_note(b, .46, 440, .55, true); o.swallow = [to_stream(b)]
+	b = buffer(.75)                      # d'un lieu à l'autre : la faille aspire, sans la petite fanfare de fin
+	breath(b, 0, .34, 3400, 140, .32, 1.2); beep(b, 0, 110, .5, TRIANGLE, .22, 30); breath(b, .36, .3, 200, 1500, .12, 1.4); o.passage = [to_stream(b)]
+	b = buffer(1.6)                      # une faille cachée se montre : cinq notes qui montent sans se poser
+	for i in 5: beep(b, i * .085, [587.3, 698.5, 880.0, 1108.7, 1396.9][i], .5, TRIANGLE, .075); beep(b, i * .085, [587.3, 698.5, 880.0, 1108.7, 1396.9][i] * 2, .18, SQUARE, .012)
+	o.secret = [to_stream(_echo(b, .170, .42))]
 	_fight(o)
 	return o
 

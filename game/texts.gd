@@ -5,10 +5,28 @@ const NAME := "MIA"                      # nom de travail : le changer ici suffi
 static var low := NAME.to_lower()
 
 const YEAR := "1997"
-const RESET := "Reset"
+const RESET := "RESET"
+const WORLD := "WORLD"
+const DEBUG := "DEBUG"
 const MENU: Array[String] = ["Applications", "Places", "System"]
 const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+
+## Lignes des menus : nom, raccourci.
+const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], quit = ["Quit", ""]}
+const WINDOWED := "Leave full screen"
+
+# Carte
+const T_MAP := "World"
+const DESK_NAME := "The desktop"
+const FOREST_NAME := "The forest"
+const MAP_HELP := "arrows + Enter, or click      Tab: close"
+const GO := "Go"
+const PLACES: Array[String] = ["Edge of the wood", "The clearing", "The old bridge", "The hollow oak", "The still pond", "The great tree"]
+const SIDES := {l = "west", r = "east", t = "north", b = "south"}
+const MISSING := "something is hidden here."
+static func crossing(k: String, par: int, best: int) -> String:
+	return "%s to %s: %s" % [SIDES[k[0]], SIDES[k[1]], "medal at %d" % par if best == 0 else "%d, medal" % best if best <= par else "%d, medal at %d" % [best, par]]
 
 ## Consigne de chaque niveau, lue par les lecteurs d'écran.
 const HINT: Array[String] = [
@@ -19,7 +37,13 @@ const HINT: Array[String] = [
 	"Click the lamp, or press N, for night. Light windows glow and burn her; dark windows block their light.",
 	"A light window shelters her by day and burns her by night. Switch at the right moment.",
 	"The solar cell takes any light: the lamp, or a light window at night.",
-	"At night, only a dark window hides her from the antivirus."]
+	"At night, only a dark window hides her from the antivirus.",
+	"Trees and rocks give shade too, and stop your windows.",
+	"Two ways out. She takes the nearest one she can reach.",
+	"Ink cannot cross water, except on the bridge. Mushrooms glow at night.",
+	"A place nobody logged.",
+	"Two ways out, and only one of them shows.",
+	"The oldest tree of the forest."]
 
 ## Le journal enseigne et raconte : 30 caractères par ligne au plus dans les petites fenêtres.
 const JOURNAL: Array[Array] = [
@@ -30,10 +54,17 @@ const JOURNAL: Array[Array] = [
 	["23:40 i clicked the lamp:", "      night fell.", "23:41 at night my pages glow.", "      their light burns her.", "23:52 the picture hides her."],
 	["01:15 by day i shelter her.", "      by night i burn her.", "01:20 some shadows are best", "      prepared in the dark.", "01:31 the lamp is only asleep."],
 	["02:08 the cell takes any", "      light, even mine.", "02:20 she stopped to look", "      at the picture again."],
-	["03:40 at night, only the dark", "      hides her from it.", "03:45 who wrote 03:46?", "03:46 thank you."]]
+	["03:40 at night, only the dark", "      hides her from it.", "03:45 who wrote 03:46?", "03:46 thank you."],
+	["04:10 the wallpaper changed.", "      i did not change it.", "04:12 trees give shade too.", "      my windows stop there.", "04:20 she took the path."],
+	["04:31 two ways out. she takes", "      the nearest one", "      she can reach.", "04:33 so the shade decides."],
+	["04:52 ink and water: only", "      the bridge.", "04:55 the mushrooms glow", "      at night, like my pages."],
+	["nobody logs in here.", "i made this place before", "they gave me a name.", "under the bark it says", "\"www.\" and then nothing."],
+	["05:06 still water.", "05:08 one mushroom grows", "      against the edge, alone.", "05:11 some rifts only show", "      in the shade."],
+	["05:33 the oldest tree.", "05:36 she slept here, before", "      we found her.", "05:40 after it, there is no", "      more wallpaper."]]
 
 const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected.",
-	"She likes the dark.", "She knows when to wait.", "Any light will do.", "It only saw the windows."]
+	"She likes the dark.", "She knows when to wait.", "Any light will do.", "It only saw the windows.",
+	"She went deeper.", "She chose a way.", "She did not look down.", "She remembers this place.", "The water kept her shape.", "The forest lets her go."]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -63,16 +94,18 @@ const DAY := "The lamp is awake."
 
 # Dialogue de fin
 const NEXT := "Next level"
-const BACK := "Back to 1"
+const INTO_FOREST := "Follow her"
+const TO_MAP := "World map"
 const MEDAL := "medal earned"
 
 static func moves(n: int) -> String: return "%d move%s" % [n, "s" if n > 1 else ""]
 static func score(n: int, best: int) -> String: return "%s, best %d" % [moves(n), best]
+static func crossed(n: int, medal: bool) -> String: return moves(n) + (", " + MEDAL if medal else "")
 static func medal_at(n: int) -> String: return "medal at " + moves(n)
 static func end_spoken(level: int, n: int, par: int) -> String: return "%s %s, medal at %d." % [ENDING[level], moves(n), par]
+static func level(i: int) -> String: return "Level %d" % (i + 1)
+static func best(n: int) -> String: return "best " + moves(n)
 static func battery(n: int, total: int) -> String: return "Moves left: %d of %d" % [n, total]
-static func level_name(i: int, best: int, medal: bool) -> String:
-	return "Level %d%s" % [i + 1, ", medal" if medal else ", done in %d moves" % best if best else ""]
 const SCREEN := "Game desktop: drag the windows or the lamp to cast a path of shadow from one rift to the other"
 const VOLUME := "Volume"
 
@@ -80,7 +113,6 @@ static func clock(d: Dictionary) -> String:
 	return "%s %d %s  %02d:%02d" % [DAYS[d.weekday], d.day, MONTHS[d.month - 1], d.hour, d.minute]
 
 # ---------- combat (prototype) ----------
-const FIGHT := "Fight"
 const FIGHT_WON := "They will send more."
 const FIGHT_AGAIN := "Again"
 const SUPER := "E: select all, delete"

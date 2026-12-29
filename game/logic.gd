@@ -250,12 +250,12 @@ static func _fill_shadow(g: PackedByteArray, b: Win, lx: float, ly: float) -> vo
 
 ## Première et dernière case à l'ombre de b sur la ligne j ; la première après la dernière s'il n'y en a pas.
 static func _shadow_row(b: Win, lx: float, ly: float, j: int, t: float, lo := 0, hi := NX - 1) -> Vector2i:
-	if b.round:                          # on avance des deux côtés jusqu'à l'ombre
-		if t < FAR:
-			var far := lx + (b.x - lx) * (1.0 + t)
-			lo = maxi(lo, floori(minf(b.x, far) / CELL))
-			hi = mini(hi, ceili(maxf(b.x + b.w, far + b.w * (1.0 + t)) / CELL))
+	if b.round:                          # l'ombre tient entre le disque et son agrandissement ; on avance des deux côtés jusqu'à elle
+		var k := 1.0 + t
 		var v := j * CELL + 5.0
+		if v < minf(b.y, ly + (b.y - ly) * k) or v > maxf(b.y + b.h, ly + (b.y + b.h - ly) * k): return Vector2i(0, -1)
+		lo = maxi(lo, floori(minf(b.x, lx + (b.x - lx) * k) / CELL))
+		hi = mini(hi, ceili(maxf(b.x + b.w, lx + (b.x + b.w - lx) * k) / CELL))
 		while lo <= hi and not box_shade(b, lx, ly, lo * CELL + 5.0, v, INSET, t): lo += 1
 		while hi >= lo and not box_shade(b, lx, ly, hi * CELL + 5.0, v, INSET, t): hi -= 1
 		return Vector2i(lo, hi)
@@ -293,6 +293,11 @@ static func _fill_glow(g: PackedByteArray, s: Situation, b: Win) -> void:
 		var y := j * CELL + 5.0
 		var i0 := maxi(0, floori((b.x - r) / CELL))
 		var i1 := mini(NX - 1, ceili((b.x + b.w + r) / CELL))
+		if b.round:                      # déjà tout près du bord du disque
+			var half := (r + b.w / 2) * (r + b.w / 2) - (y - ly) * (y - ly)
+			if half <= 0.0: continue
+			i0 = maxi(i0, floori((lx - sqrt(half)) / CELL) - 1)
+			i1 = mini(i1, ceili((lx + sqrt(half)) / CELL))
 		while i0 <= i1 and not _in_glow(b, i0 * CELL + 5.0, y, INSET): i0 += 1
 		while i1 >= i0 and not _in_glow(b, i1 * CELL + 5.0, y, INSET): i1 -= 1
 		if i0 > i1: continue

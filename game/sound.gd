@@ -13,6 +13,7 @@ var _music := AudioStreamPlayer.new()
 var _mix := AudioStreamSynchronized.new()
 var _gain := [1.0, 1.0, .0001, 1.0]
 var _moon := 0.0                         # 0 : jour, 1 : nuit
+var _wood := 0.0                         # 0 : bureau, 1 : forêt
 var _war := AudioStreamPlayer.new()      # la musique de combat, à part : les deux se fondent l'une dans l'autre
 var _war_mix := AudioStreamSynchronized.new()
 var _war_gain := [.0001, .0001, .0001, .0001, .0001]
@@ -41,10 +42,11 @@ func _ready() -> void:
 	_filter.resonance = 1.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), _filter)
 	set_volume(volume)
-	_mix.stream_count = 8                # jour puis nuit : tout avance ensemble, le fondu ne se remarque pas
+	_mix.stream_count = 12               # jour, nuit, forêt : tout avance ensemble, le fondu ne se remarque pas
 	for i in 4:
 		_mix.set_sync_stream(i, load("res://music/%s.wav" % STEMS[i]))
 		_mix.set_sync_stream(i + 4, load("res://music/night/%s.wav" % NIGHT_STEMS[i]))
+		_mix.set_sync_stream(i + 8, load("res://music/forest/%s.wav" % STEMS[i]))      # écrites par tools/forest_music.gd
 	_music.stream = _mix
 	_music.bus = &"Music"
 	add_child(_music)
@@ -80,6 +82,7 @@ func set_volume(v: float) -> void:
 
 func play(n: StringName) -> void:
 	if _players.has(n): _players[n].pick_random().play()
+	if n == &"passage": _hush = .35; _cut = 3500; _rub_gain = 0; _rub_target = 0; _hum_gain = 0
 	if n == &"swallow": _hush = 1.25; _cut = 3500; _rub_gain = 0; _rub_target = 0; _hum_gain = 0
 
 ## Un geste de la souris sur l'objet tenu.
@@ -138,6 +141,7 @@ func follow(game: Game, dt: float) -> void:
 		_filter.cutoff_hz = _cut
 		return
 	_moon = move_toward(_moon, 1.0 if game.s.night else 0.0, dt / .6)
+	_wood = move_toward(_wood, 1.0 if game.is_place(game.level) else 0.0, dt / 1.5)
 	var held := game.dragging
 	var out := (game.door if game.door else game.s.nearest(game.x, game.y)).box.get_center()
 	var from := game.s.start.get_center()
@@ -154,5 +158,6 @@ static func _to(v: float, target: float, dt: float, tau: float) -> float: return
 
 func _layer(i: int, target: float, dt: float, tau: float) -> void:
 	_gain[i] = _to(_gain[i], target, dt, tau)
-	_mix.set_sync_stream_volume(i, linear_to_db(maxf(.0001, _gain[i] * cos(_moon * PI / 2))))
+	_mix.set_sync_stream_volume(i, linear_to_db(maxf(.0001, _gain[i] * cos(_moon * PI / 2) * cos(_wood * PI / 2))))
+	_mix.set_sync_stream_volume(i + 8, linear_to_db(maxf(.0001, _gain[i] * cos(_moon * PI / 2) * sin(_wood * PI / 2))))
 	_mix.set_sync_stream_volume(i + 4, linear_to_db(maxf(.0001, _gain[i] * sin(_moon * PI / 2))))

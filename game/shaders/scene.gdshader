@@ -34,6 +34,14 @@ uniform float peek;                     // pointeur sur la lampe : contour de ce
 const float GLOW = 150.;                // mêmes valeurs que dans logic.gd
 const float FAR = 50.;
 
+// paysage
+uniform float land;                     // 0 : le bureau, 1 : la forêt
+uniform sampler2D ground : filter_linear, repeat_disable;      // peint par forest.gdshader : couleurs en haut, relief et nature en bas
+uniform sampler2D ground_is : filter_nearest, repeat_disable;  // la même image, sans lissage
+uniform int np;
+uniform vec4 prop[12];                  // arbres, rochers, champignons : x, y, rayon, hauteur
+uniform float prop_gives[12];           // comme gives
+
 // combat
 uniform vec3 beam = vec3(0., 10., 1.);  // lampe ennemie : direction, demi-angle (10 : éclaire partout), éclat
 uniform int ns;
@@ -80,6 +88,12 @@ vec2 shade_of(vec2 P, vec2 from, vec4 b, float t) {
 	float u = (a + c) * .5;
 	return vec2(sb(from + D * u, b, 4.) / u, 1. / u - 1.);
 }
+// La même distance pour un disque, sans tâtonner. Même règle que _disc_shade dans logic.gd.
+vec2 disc_of(vec2 P, vec2 from, vec4 b, float t) {
+	vec2 D = P - from, C = b.xy - from;
+	float u = clamp(dot(C, D) / max(dot(D, D), 1e-4), 1. / (1. + t), 1.);
+	return vec2((length(D * u - C) - b.z) / u, 1. / u - 1.);
+}
 // La nuit, même règle que glowing dans logic.gd : distance signée à ce que les fenêtres claires éclairent (positive : éclairé),
 // force de la lumière, et la même sans tenir compte des fenêtres sombres.
 vec3 moon(vec2 P) {
@@ -90,6 +104,22 @@ vec3 moon(vec2 P) {
 		m.z = max(m.z, k);
 		for (int j = 0; j < nb && s > -30.; j++) {
 			if (gives[j] == 0.) { s = min(s, shade_of(P, box[i].xy + box[i].zw * .5, box[j], FAR).x); }
+		}
+		for (int j = 0; j < np && s > -30.; j++) {
+			if (prop_gives[j] == 0.) { s = min(s, disc_of(P, box[i].xy + box[i].zw * .5, prop[j], FAR).x); }
+		}
+		m.x = max(m.x, s);
+		m.y = max(m.y, k * smoothstep(-3., 3., s));
+	}
+	for (int i = 0; i < np; i++) {
+		if (prop_gives[i] < .5) { continue; }
+		float q = length(P - prop[i].xy) - prop[i].z, s = GLOW - q, k = clamp(1. - max(q, 0.) / GLOW, 0., 1.);
+		m.z = max(m.z, k);
+		for (int j = 0; j < nb && s > -30.; j++) {
+			if (gives[j] == 0.) { s = min(s, shade_of(P, prop[i].xy, box[j], FAR).x); }
+		}
+		for (int j = 0; j < np && s > -30.; j++) {
+			if (prop_gives[j] == 0.) { s = min(s, disc_of(P, prop[i].xy, prop[j], FAR).x); }
 		}
 		m.x = max(m.x, s);
 		m.y = max(m.y, k * smoothstep(-3., 3., s));
@@ -128,7 +158,14 @@ float rift(vec2 P, vec4 r, float k, out float fr) {
 void fragment() {
 	vec2 P = UV * vec2(1600., 900.);
 	vec2 n;
-	vec3 alb = wall(P, n);
+	vec3 alb;
+	float is = 0.;                       // nature du point : .25 eau, .5 rocher, .75 feuillage, 1 champignon
+	if (land > .5) {
+		alb = texture(ground, UV * vec2(1., .5)).rgb;
+		vec3 g = texture(ground_is, UV * vec2(1., .5) + vec2(0., .5)).rgb;
+		n = (g.rg * 2. - 1.) * 1.3;
+		is = g.b;
+	} else { alb = wall(P, n); }
 	vec4 dk = soft4(desk, UV, 1. / vec2(2400., 1350.), 2400. / res.x);
 	alb = mix(alb, dk.rgb / max(dk.a, .001), dk.a);
 	n *= 1. - dk.a;
@@ -140,6 +177,10 @@ void fragment() {
 	for (int i = 0; i < nb; i++) {
 		if (info[i].x <= 0.) { continue; }
 		vec2 s = shade_of(P, lamp, box[i], info[i].x);
+		if (s.x < sd) { sd = s.x; wide = s.y; }
+	}
+	for (int i = 0; i < np; i++) {
+		vec2 s = disc_of(P, lamp, prop[i], prop[i].w);
 		if (s.x < sd) { sd = s.x; wide = s.y; }
 	}
 	vec2 D = lamp - P;
@@ -154,8 +195,11 @@ void fragment() {
 		if (m < sd) { sd = m; wide = min(.5, d / 2000.); }
 	}
 	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
+	float top = step(.4, is);            // le dessus d'un arbre reste au soleil : son ombre est derrière lui
+	sh = max(sh, top * .92);
 	float at = 1. / (1. + pow(d / 640., 2.)), wrap = clamp(.94 + .42 * dot(n, D / max(d, 1.)), .72, 1.4);
 	vec3 warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
+	warm = mix(warm, mix(vec3(.93, .88, .60), vec3(1.02, .98, .80), at), land);      // en forêt, un soleil vert et or
 	warm *= mix(1., .70 + .60 * noise(P * .0075 + vec2(time * .16, -time * .23)), evil);     // elle fume
 	vec3 pale = mix(vec3(1., .90, .80), vec3(1., .46, .36), evil);
 	float day = beam.z * (1. - night);
@@ -167,7 +211,18 @@ void fragment() {
 	float rc = texture(reach, UV).r;
 	vec3 dim = mix(vec3(.060, .060, .105), vec3(.170, .085, .250), smoothstep(.2, .8, rc));
 	vec3 blue = mix(vec3(.045, .058, .150), vec3(.120, .150, .400), smoothstep(.2, .8, rc)) * clamp(1. + .55 * dot(n, vec2(-.6, -.8)), .55, 1.6);      // clair de lune sur les plis
-	vec3 c = alb * (mix(dim, blue, night) + L);
+	vec3 c = alb * (mix(dim, blue, night) + L + top * night * (vec3(.10, .13, .26) + vec3(.34, .42, .56) * mo.z * mo.z));
+	if (land > .5) {
+		if (is > .9) { c += alb * vec3(.55, .80, 1.) * (.12 + night * (.75 + .12 * sin(time * 1.7 + P.x * .02))); }      // les champignons luisent
+		if (is > .2 && is < .3) {        // reflets
+			vec2 u = floor(P / 4.);
+			float g = step(.80, noise(vec2(u.x * .10 + time * .25, u.y * .55)) * .6 + noise(vec2(u.x * .16 - time * .4, u.y * .7 + 9.)) * .5);
+			c += g * mix(vec3(.30, .32, .22) * sh, vec3(.05, .08, .16) + vec3(.2, .3, .4) * mo.y, night);
+		}
+		vec2 u = floor(P / 150.), v = (u + .5 + .36 * vec2(sin(time * .31 + h1(u) * 40.), cos(time * .23 + h1(u + 3.) * 40.))) * 150.;      // lucioles
+		float fly = smoothstep(.55, 1., sin(time * (.8 + h1(u + 8.)) + h1(u + 5.) * 40.)) * step(.45, h1(u + 11.)) * step(36., P.y);
+		c += vec3(.80, 1., .45) * night * fly * (step(length(P - v), 3.) + .20 * exp(-length(P - v) / 9.));
+	}
 	c += warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * step(36., P.y) * day;
 	c += vec3(.55, .78, 1.) * .34 * exp(-pow((mo.x - 1.) / 2., 2.)) * step(36., P.y) * night;
 	if (peek > 0.) {
@@ -308,6 +363,7 @@ void fragment() {
 	m += (wob - .5) * (17. + 14. * danger);
 	float over = 0.;
 	for (int i = 0; i < nb; i++) { if (sb(body[0], box[i], 8.) < -4.) { over = 1.; } }
+	for (int i = 0; i < np; i++) { if (length(body[0] - prop[i].xy) < prop[i].z - 4.) { over = 1.; } }
 	float a = smoothstep(3., -6., m) * mix(1., .80, over);
 	c = mix(c, mix(vec3(.016, .008, .022), vec3(.42, .08, .03), danger * .7), a * step(.02, alive));
 	float rim = exp(-pow((m - 1.) / 3., 2.)) * alive * (1. - gone);

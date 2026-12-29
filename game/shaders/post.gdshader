@@ -17,6 +17,9 @@ uniform vec4 gate[4];
 uniform float gate_k[4];
 uniform float evil;                     // 1 en combat : la lampe est un œil rouge
 uniform float night;                    // 1 : lampe éteinte, il ne reste qu'une veilleuse en croissant de lune
+uniform vec4 pane;                      // carte ouverte : elle passe par-dessus la lampe, et rien ne la déchire
+uniform float land;                     // 1 en forêt : plus de failles, donc chacune déchire moins loin
+uniform vec3 veil;                      // passage d'un lieu à l'autre : direction, et part de l'écran couverte de noir
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -34,8 +37,10 @@ void fragment() {
 	// les failles déchirent quelques lignes autour d'elles
 	float row = floor(P.y / 6.), T = floor(time * 10.), t0 = h1(vec2(row, T));
 	float near = ga.x < 1. ? exp(-abs(P.y - ga.y - ga.w * .5) / 70.) * exp(-P.x / 260.) : exp(-length(P - ga.xy - ga.zw * .5) / 170.);
-	for (int i = 0; i < 4; i++) { if (gate_k[i] >= 0.) { near = max(near, exp(-length(P - gate[i].xy - gate[i].zw * .5) / 170.)); } }
-	P.x += (h1(vec2(row, T + 3.)) - .5) * (step(.80, t0) * near * 70. + step(.75, t0) * burst * 160.);
+	for (int i = 0; i < 4; i++) { if (gate_k[i] >= 0.) { near = max(near, exp(-length(P - gate[i].xy - gate[i].zw * .5) / mix(170., 85., land))); } }
+	vec2 in_pane = step(pane.xy, P) * step(P, pane.xy + pane.zw);
+	float bare = 1. - in_pane.x * in_pane.y;
+	P.x += (h1(vec2(row, T + 3.)) - .5) * bare * step(pane.z, 0.) * (step(.80, t0) * near * 70. + step(.75, t0) * burst * 160.);
 	vec2 ca = s * (.12 + r2 * .45 + burst * 9.);
 	vec3 c = vec3(S(P + ca, 0.).r, S(P, 0.).g, S(P - ca, 0.).b);
 
@@ -43,9 +48,9 @@ void fragment() {
 	vec2 q = P - lamp;
 	float R = 33., d = length(q);
 	vec3 warm = mix(mix(vec3(1., .70, .42), vec3(1., .13, .08), evil), vec3(.42, .62, 1.), night);
-	c += warm * .13 * exp(-max(d - R, 0.) / 20.) * night;
-	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick;
-	if (d < R + 1.) {
+	c += warm * .13 * exp(-max(d - R, 0.) / 20.) * night * bare;
+	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick * bare;
+	if (d < R + 1. && bare > 0.) {
 		float u = clamp(d / R, 0., 1.), lens = 1. - sqrt(max(1. - u * u * .99, 0.));
 		vec3 g = vec3(0.), w = vec3(0.);
 		for (int i = 0; i < 12; i++) {
@@ -73,6 +78,12 @@ void fragment() {
 		c = mix(c, g, smoothstep(R + .7, R - .7, d));
 	}
 	c += vec3(1., .42, .18) * .7 * held * exp(-pow((d - R - 9.) / 1.7, 2.));
+
+	if (veil.z > 0.) {                   // le noir des failles avale l'écran par blocs
+		vec2 cell = floor(P / vec2(40., 20.));
+		float u = dot((cell * vec2(40., 20.)) / vec2(1600., 900.) - .5, veil.xy) + .5, k = h1(cell);
+		c = mix(c, h1(cell + 9.) < .035 ? vec3(.26, .08, .36) : vec3(.012, .006, .018), step(1. - veil.z * 1.4, u - k * .4));
+	}
 
 	// halo et couleurs
 	vec3 b = S(P, 3.) * .3 + S(P, 4.) * .35 + S(P, 5.) * .35;

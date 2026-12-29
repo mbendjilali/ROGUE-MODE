@@ -47,7 +47,7 @@ func _draw() -> void:
 			"image": _image(b.w, b.h, b.fixed)
 			"term": _term(b.w, b.h, b.fixed)
 			"clock": _clock(b.w, b.h, b.fixed)
-	if game.modal:
+	if game.modal and game.door.to < 0:
 		_o = _slot(END_SLOT)
 		_end(Game.DLG.size.x, Game.DLG.size.y)
 
@@ -175,14 +175,14 @@ func _end(w: float, h: float) -> void:
 	var medal := game.moves <= game.par()
 	_frame(w, h, Texts.T_END, false)
 	_text(Texts.ENDING[game.level], 20, 54, 25, INK, TITLE, w - 40)
-	_text(Texts.score(game.moves, game.records.get(game.level, game.moves)), 20, 84, 22, INK, MONO, w - 40)
+	_text(Texts.score(game.moves, game.records.get(game.run(), game.moves)), 20, 84, 22, INK, MONO, w - 40)
 	_text(Texts.MEDAL if medal else Texts.medal_at(game.par()), 20, 107, 22, Color("#a8501a") if medal else Color("#5c4852"), MONO, w - 40)
 	if medal:
 		for r: Array in [[8, 0, 16, 4], [4, 4, 24, 16], [8, 20, 16, 4]]: _rect(w - 60 + r[0], 76 + r[1], r[2], r[3], Color("#e9a52e"))
 		_rect(w - 52, 82, 4, 8, Color("#fff3c4"))
 		_rect(w - 52, 100, 6, 14, Color("#c4431c"))
 		_rect(w - 42, 100, 6, 14, Color("#c4431c"))
-	_button(w, h, Texts.BACK if game.is_last() else Texts.NEXT)
+	_button(w, h, Texts.NEXT if game.level < game.desks - 1 else Texts.INTO_FOREST if game.level < game.desks else Texts.TO_MAP)
 
 func _button(w: float, h: float, label: String) -> void:
 	_rect(w - 172, h - 46, 156, 32, ORANGE)
@@ -206,8 +206,8 @@ func _desk() -> void:
 	_disc(24, 18, 8, ORANGE)
 	_disc(24, 18, 3.4, Color("#33302b"))
 	var c := Color("#e8dfd3")
-	for i in 3: _text(Texts.MENU[i], 44 + [0, 106, 166][i], 19, 22, c, TITLE)
-	_text(Texts.clock(Time.get_datetime_dict_from_system()), 1580, 19, 22, c, TITLE, 0, 2)
+	for i in 3: _text(Texts.MENU[i], 44 + [0, 106, 178][i], 19, 22, c, TITLE)
+	_text(Texts.clock(Time.get_datetime_dict_from_system()), 1544, 19, 22, c, TITLE, 0, 2)
 	if fight: _wave()
 
 ## Dans la barre du haut : la vague, et une petite fenêtre par Sentinelle restante.

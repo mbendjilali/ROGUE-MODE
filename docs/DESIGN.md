@@ -62,6 +62,7 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 - [D] La lampe et les fenêtres ne se déplacent pas en même temps.
 - Chaque déplacement coûte une barre. Remettre un objet à sa place rembourse.
 - [D] Elle ne traverse jamais la lumière. Éclairée, elle brûle sur place et se dissout en 1,15 s.
+- [D] Une fenêtre ne traverse jamais une autre fenêtre, même d'un geste vif : elle glisse le long.
 - Médaille au nombre minimal de coups trouvé par le solveur, record gardé.
 - Cellule solaire : la sortie n'est ouverte que si la cellule est éclairée.
 - Antivirus : un faisceau traverse l'écran toutes les 10,7 s. Seules les fenêtres et les failles protègent.
@@ -136,6 +137,10 @@ Essayé dans le prototype [P], à confirmer en jouant :
 
 6 à 8 niveaux de combat en tout.
 
+### Vagues infinies [D], pas encore développées
+La touche DEBUG ouvre aujourd'hui l'arène du prototype. Ce mode deviendra une suite de vagues sans fin : les sbires y deviennent de plus en plus puissants, et MIA y reçoit de plus en plus de boosts.
+[?] Quels boosts, choisis ou donnés, gardés ou perdus à la mort ?
+
 ## 6. Le monde
 [D] Le fond d'écran change et montre des paysages, comme dans une aventure. Inspirations : D&D et les premiers jeux Zelda sur console. Décors originaux, aucun élément repris de ces univers.
 
@@ -148,7 +153,26 @@ Essayé dans le prototype [P], à confirmer en jouant :
 | La cité en ruine, fichiers supprimés | 3 | Repaire des sbires |
 | La mer, le réseau | 4 | L'évasion |
 
-[P] Une carte relie les niveaux, couverte de brouillard. Un objet par région rouvre des passages. Une fiche de personnage se cache dans la fenêtre « Properties ».
+### La forêt [D] : des écrans reliés ; [P] le reste, à confirmer en jouant
+Six écrans, en deux rangées de trois. MIA passe de l'un à l'autre par les failles, sans dialogue de fin : le noir balaie l'écran dans le sens de la marche et le nom du lieu s'affiche.
+
+| | Ouest | Milieu | Est |
+|---|---|---|---|
+| Nord | Edge of the wood | The clearing, deux sorties | The old bridge, rivière et pont |
+| Sud | The hollow oak, secret | The still pond, une sortie cachée | The great tree, fin de la région |
+
+- Arbres et rochers font de l'ombre et arrêtent les fenêtres. Ils ne bougent pas.
+- Plusieurs sorties : elle prend la plus proche qu'elle peut atteindre. **C'est l'ombre du joueur qui décide où elle va.**
+- L'eau ne se traverse que sur le pont.
+- Les champignons éclairent la nuit, comme les fenêtres claires.
+- Une faille cachée n'apparaît que si son emplacement est à l'ombre. Le sentier n'y mène pas, et la carte dit seulement « something is hidden here ».
+- Le chêne creux porte un premier morceau d'adresse, « www. », pour la recherche d'URL de l'acte 4. Ses lignes sans heure sont de MIA.
+- Les failles sont à sens unique : pour revenir, on passe par la carte.
+- Une médaille par traversée, de 2 à 5 coups.
+- Style : sol en gros pixels tramés, comme sur une vieille console, sous des fenêtres nettes ; lumière vert et or ; lucioles la nuit.
+
+La carte « World » montre les niveaux du bureau et la forêt sous le brouillard. Un lieu s'y dévoile quand on y arrive.
+[P] Un objet par région rouvre des passages (pas encore fait). Une fiche de personnage se cache dans la fenêtre « Properties ».
 Les fenêtres restent toujours par-dessus : c'est un vieux PC dont le fond d'écran est devenu un monde. Vue de dessus, comme les ombres.
 
 ## 7. Lumière et musique
@@ -161,6 +185,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 | Acte 2, mélancolie | Rose fané vers mauve `#e0a0b8` | Le thème actuel, en la mineur, 96 BPM |
 | Nuit | En place : bleu profond, fenêtres blanc-bleu, couleurs du fond éteintes | En place : même thème et même tempo, mélodie une octave plus bas à la flûte, clochettes, nappe, presque pas de percussions, beaucoup d'écho, fondu sans coupure |
 | Acte 3, danger | Orange brûlé vers rouge `#ff6a45` | Basse plus serrée, mode phrygien, 112 BPM |
+| Forêt | En place : vert et or, bleu profond la nuit | En place : même thème et même tempo, à la harpe, à la flûte, à la clarinette et aux cordes, contrebasse pincée, tambour sur cadre, oiseaux ; en stéréo avec réverbération |
 | Combat | [D] Rouge sang ; les attaques sont turquoise puis jaunes | En place : le thème en mode phrygien (si bémol), une octave plus bas, haché, 112 BPM, avec un bourdon qui monte de vague en vague |
 | Antivirus | Blanc pur | Toutes les couches, 144 BPM, thème en morceaux |
 | Évasion | Noir, puis une aube | Le thème seul, une voix, do majeur |
@@ -171,6 +196,9 @@ Déjà en place : figée, il ne reste presque que la basse ; en marche, le rythm
 ## 8. Style
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
+- [D] La batterie est dans l'interface de l'écran, les niveaux se choisissent sur la carte (touche WORLD), le combat s'ouvre par DEBUG.
+- [D] Plein écran : l'image remplit l'écran. [P] Le moniteur disparaît, le verre et le balayage restent. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.
+- [P] Les menus de la barre du haut servent vraiment : Applications (combat), Places (carte, Tab), System (plein écran, volume, reset, quitter).
 - [D] Tout ce qui s'affiche est dans l'écran ou sur le plastique, jamais en dehors. Les commandes de la façade ont toutes la même hauteur.
 - [D] Les failles d'entrée et de sortie sont des glitchs noirs.
 - [D] Un son pour chaque geste, et pas d'animation trop longue.

@@ -12,27 +12,31 @@ Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne 
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `-- play`, `-- night`, `-- fight` ou `-- stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- agree`, `play`, `forest`, `screen`, `night`, `fight` ou `stress` pour n'en lancer qu'un. Ils peuvent tourner en même temps.
 - Solveur (Node nécessaire) : `node tools/solver.js [niveau]`. Sans Node installé, celui de VS Code convient : `ELECTRON_RUN_AS_NODE=1 Code.exe tools/solver.js 3`. Si une règle change : `node tools/agree.js`, puis le test `agree`.
-- Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps.
+- Nouveaux niveaux : `node tools/generate.js <3 à 8> <secondes>` en cherche au hasard sur le modèle de ce niveau. En lancer plusieurs en même temps. Écrans de la forêt : `node tools/forest.js <1 à 6> <secondes>`, qui vérifie chaque traversée entrée → sortie ; les solutions vont dans `game/tests/forest.json`.
 - Musique de nuit : comme celle de combat, avec `tools/night_music.gd`. Après `--import`, vérifier `edit/loop_mode=2` dans les `.wav.import`.
+- Musique de la forêt : pareil, avec `tools/forest_music.gd` (stéréo, instruments synthétisés).
+- Bande originale : `godot --headless --path game -s "$PWD/tools/soundtrack.gd" -- "$PWD/bande-originale"`. Dossier ignoré par git, à refaire si une musique change.
 - Musique de combat : `godot --headless --path game -s "$PWD/tools/fight_music.gd"` la réécrit en quelques secondes, puis `--import`.
 - Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.
 
 ## Fichiers de `game/`
 - `logic.gd` : règles pures, sans affichage. Mêmes règles que `tools/logic.js`, utilisé par le solveur.
 - `game.gd` : une partie (MIA, antivirus, gestes du joueur). Aucun affichage : elle émet des signaux.
-- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus, `night` = la lampe a un interrupteur.
+- `levels.json` : niveaux. `en` = batterie, `par` = médaille, `fixed` = verrouillée, `t` = hauteur de la fenêtre, `beam` = antivirus, `night` = la lampe a un interrupteur. Un lieu de la forêt a en plus `doors` (côté → faille, `to` : lieu voisin, `closed` : ne sert qu'à entrer, `secret` : cachée tant qu'aucune ombre ne la couvre), `entry`, `props` (arbres, rochers, champignons), `water`, `bridges`, et un `par` par traversée ("lr" : de la gauche vers la droite).
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
-- `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, records.
-- `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
+- `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, passages d'un lieu à l'autre, sauvegarde (`user://records.json` : records, lieux vus, failles cachées, réglages).
+- `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
 - `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
-- `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit jouées en même temps (`music/night/`), 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
-- `shaders/` : `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
+- `sound.gd` : musique en 4 pistes synchronisées (`music/`), 4 autres pour la nuit (`music/night/`) et 4 pour la forêt (`music/forest/`) jouées en même temps, 5 pour le combat (`music/fight/`), et bruitages. `synth.gd` fabrique les bruitages au démarrage.
+- `shaders/` : `forest` (sol de la forêt, peint une fois par lieu dans la vue `Ground`), `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
 - Écran logique 1600 × 900. Grille de 160 × 90 cases de 10 px pour les chemins.
-- **Ombre :** une fenêtre de hauteur `t` couvre tout ce qui est entre elle et son agrandissement `1+t` vu de la lampe. Test exact dans `box_shade`, distance approchée par recherche ternaire dans le shader (`shade_of`). Changer l'un oblige à changer l'autre.
+- **Ombre :** une fenêtre de hauteur `t` couvre tout ce qui est entre elle et son agrandissement `1+t` vu de la lampe. Test exact dans `box_shade`, distance approchée par recherche ternaire dans le shader (`shade_of`). Changer l'un oblige à changer l'autre. Arbres, rochers et champignons sont des disques : `_disc_shade`, `disc_of` dans le shader, `discShade` en JavaScript.
+- **Sorties :** MIA prend la plus proche à pied parmi celles qu'elle peut atteindre (`door`). Même règle dans `after` du solveur.
+- **Chemins :** `recalc` coûte jusqu'à 11 ms la nuit. Ne mettre `dirty` que si la lumière ou une fenêtre a changé, pas à chaque pas.
 - **Nuit :** `glowing` dans `logic.gd`, `moon` dans le shader, `glowing` dans `tools/logic.js` : changer l'un oblige à changer les autres. Est éclairé ce qui est à moins de `GLOW` d'une fenêtre claire, sauf si une fenêtre sombre coupe la ligne vers son centre.
 - **Ombre en combat :** même forme, donnée par six demi-plans (`Fight.shadow_of`) que la règle et le shader lisent tous les deux. Le test `fight` la compare à `box_shade`.
 - **Fenêtre qu'on traîne :** `_slide` dans `game.gd` avance par pas de 4 px et longe les obstacles, elle ne traverse jamais. Le solveur fait pareil (`region`) : une place légale mais sans chemin ne compte pas.
@@ -40,6 +44,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - **Instinct :** `rest()` choisit la case atteignable la plus proche de la sortie.
 - **Rendu :** deux passes dans la vue `View`. `scene` dessine le bureau, `post` relit l'image avec ses mipmaps. Moteur de rendu « Compatibility » (OpenGL).
 - **Galbe :** `contenu = s·(1 + (.032, .055)·s.yx²)`. Les mêmes constantes sont dans `post`, `case`, `glass`, dans `facade.gd` (souris) et dans `tests/test.gd`.
+- 12 arbres, rochers et champignons au plus par lieu, 4 failles de sortie (tailles des tableaux du shader).
 - Les fenêtres sont peintes dans un atlas 2048 × 2048, emplacements de 720 × 520, échelle 2. Le dialogue de fin occupe l'emplacement 5, donc 5 fenêtres au plus par niveau.
 - Positions en `float` séparés (double précision), pas en `Vector2`, pour rester d'accord avec le solveur.
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
