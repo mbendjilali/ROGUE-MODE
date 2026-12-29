@@ -136,14 +136,32 @@ func fight() -> void:
 	check(f.foes[0].state == Fight.STUNNED and f.light > 0 and f.ink > 80, "bouclier tourne vers la Sentinelle : charge paree, mais eclairee")
 	f = _duel(Fight.CHARGE); f.aim_at = Vector2(520, 450); _run(f, .12); f.guard = true; _run(f, .4)
 	check(f.parries == 1 and f.lamp_off > 0, "bouclier leve au dernier moment : parade parfaite, la lampe s'eteint")
-	f = _duel(Fight.CHARGE); f._open([600, 380, 120, 140, 1]); f.panes[0].shown = 1; _run(f, .5)
+	f = _duel(Fight.CHARGE); f._open(Vector2(600, 380), 1, Vector2(120, 140)); f.panes[0].shown = 1; _run(f, .5)
 	check(f.foes[0].state == Fight.STUNNED and f.panes[0].hp == Fight.PANE_HP - 1, "la charge s'ecrase dans une fenetre")
-	f = _duel(Fight.STUNNED); f._open([640, 380, 120, 140, 1]); f.panes[0].shown = 1; f.aim_at = Vector2(520, 450); f.slash(); _run(f, .5)
+	f = _duel(Fight.STUNNED); f._open(Vector2(640, 380), 1, Vector2(120, 140)); f.panes[0].shown = 1; f.aim_at = Vector2(520, 450); f.slash(); _run(f, .5)
 	check(f.foes[0].hp == Fight.FOE_HP - 2, "fenetre lancee a l'epee : elle blesse la Sentinelle")
-	f = _duel(); f._open([1440, 400, 140, 130, 1]); f.panes[0].shown = 1; _run(f, 1.5)
+	f = _duel(); f._open(Vector2(1440, 400), 1, Vector2(140, 130)); f.panes[0].shown = 1; _run(f, 1.5)
 	check(not f.panes[0].box.has_point(f.lamp), "une fenetre posee sur la lampe est repoussee")
 	f = _duel(); f.steer = Vector2.UP; f.dodge(); _run(f, Fight.DASH_TIME)
 	check(f.at.y < 300, "esquive : %.0f px" % (450 - f.at.y))
+	f = _duel(); f.lamp_off = 9; f.ink = 50; _run(f, 3)
+	check(f.ink > 50 and f.ink < 58, "l'ombre soigne peu : %.0f d'encre en 3 secondes" % (f.ink - 50))
+	f = _duel(Fight.CHARGE); f.at = Vector2(800, 800); f.foes[0].chain = 1; f.foes[0].left = 60; _run(f, .15)
+	check(f.foes[0].state == Fight.AIM, "une charge dans le vide s'enchaine")
+	var bad := 0
+	for i in 4000:                       # même ombre que dans les puzzles
+		var l := Vector2(randf_range(0, 1600), randf_range(0, 900))
+		var p := Vector2(randf_range(0, 1600), randf_range(0, 900))
+		var w := Logic.Win.new()
+		w.x = randf_range(0, 1200); w.y = randf_range(0, 600); w.w = randf_range(60, 400); w.h = randf_range(60, 300); w.t = randf_range(.3, 2)
+		var r := Rect2(w.x, w.y, w.w, w.h)
+		var planes := Fight.shadow_of(l, Fight._corners(r.get_center(), r.size / 2), w.t)
+		var worst := -INF
+		for k in planes: worst = maxf(worst, k.x * p.x + k.y * p.y + k.z)
+		if absf(worst) > .01 and (worst < 0) != Logic.box_shade(w, l.x, l.y, p.x, p.y, 0): bad += 1
+	check(bad == 0, "ombre du combat identique a celle des puzzles : %d ecarts sur 4000" % bad)
+	f = _duel(); f.won = true; _run(f, 6)
+	check(f.gone == 1, "victoire : elle sort par la faille")
 
 	var main: Control = load("res://main.tscn").instantiate()
 	main.records_path = ""
@@ -152,6 +170,9 @@ func fight() -> void:
 	main.set_process(false)
 	_click(main.facade.fight_key.get_global_rect().get_center())
 	check(main.fight != null and main.arena.visible, "touche Fight : l'arene s'ouvre")
+	main.fight.won = true; main.fight.gone = 1; main._process(DT)
+	_button(main, Game.DLG.end - Vector2(94, 30), true)
+	check(not main.fight.won and main.fight.wave == 0, "bouton du dialogue de fin : le combat recommence")
 	_button(main, Vector2(900, 400), true)
 	var e := InputEventKey.new()
 	e.keycode = KEY_SPACE; e.physical_keycode = KEY_SPACE; e.pressed = true

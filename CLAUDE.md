@@ -23,13 +23,14 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `texts.gd` : tous les textes et le nom du personnage (`NAME`).
 - `main.gd`, `main.tscn` : boucle, clavier, envoi de l'état aux shaders, records.
 - `windows.gd` : dessin des fenêtres et du bureau. `facade.gd`, `key.gd` : moniteur et touches.
-- `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` et `shaders/arena.gdshader` le dessinent en formes simples.
+- `fight.gd` : règles du combat (prototype), sans affichage. Tous les réglages de sensation sont en tête de fichier. `arena.gd` envoie son état à `scene.gdshader`, le même que les puzzles, et ne dessine que l'épée, les éclats et la batterie de MIA.
 - `sound.gd` : musique en 4 pistes synchronisées (`music/`) et bruitages. `synth.gd` fabrique les bruitages au démarrage.
-- `shaders/` : `scene` (bureau, ombres, MIA), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
+- `shaders/` : `scene` (bureau, ombres, MIA, et en combat faisceau, Sentinelles, bouclier), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
 - Écran logique 1600 × 900. Grille de 160 × 90 cases de 10 px pour les chemins.
 - **Ombre :** une fenêtre de hauteur `t` couvre tout ce qui est entre elle et son agrandissement `1+t` vu de la lampe. Test exact dans `box_shade`, distance approchée par recherche ternaire dans le shader (`shade_of`). Changer l'un oblige à changer l'autre.
+- **Ombre en combat :** même forme, donnée par six demi-plans (`Fight.shadow_of`) que la règle et le shader lisent tous les deux. Le test `fight` la compare à `box_shade`.
 - **`INSET = 9` :** une case n'est sombre qu'à 9 px du bord. Deux ombres ne communiquent que si elles se recouvrent vraiment à l'écran. Ne pas réduire : c'est ce qui empêchait de tricher.
 - **Instinct :** `rest()` choisit la case atteignable la plus proche de la sortie.
 - **Rendu :** deux passes dans la vue `View`. `scene` dessine le bureau, `post` relit l'image avec ses mipmaps. Moteur de rendu « Compatibility » (OpenGL).
@@ -45,4 +46,5 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - Un niveau dessiné à la main est souvent insoluble : toujours passer par le solveur.
 - Le solveur cherche au hasard : son minimum est fiable en pratique, pas prouvé.
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
+- Ce qui ne sert qu'au combat dans `scene.gdshader` doit être remis à zéro par `arena.clear()`, sinon le puzzle suivant en garde la trace.
 - Lignes de `journal.txt` : 30 caractères au plus dans les petites fenêtres.

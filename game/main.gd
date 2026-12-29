@@ -26,6 +26,8 @@ var _slow := 0
 var _last_pointer := Vector2.ZERO
 var _reach_image: ImageTexture
 var _reach_seen := PackedInt32Array()
+var _all_reach: ImageTexture             # en combat, elle peut aller dans toutes les ombres
+var _painted := []                       # ce que montrent les fenêtres de l'arène
 
 func _ready() -> void:
 	_load_records()
@@ -33,6 +35,9 @@ func _ready() -> void:
 	$Atlas/Draw.game = game
 	$Desk/Draw.game = game
 	_reach_image = ImageTexture.create_from_image(Image.create_empty(Logic.NX, Logic.NY, false, Image.FORMAT_R8))
+	var white := Image.create_empty(1, 1, false, Image.FORMAT_R8)
+	white.fill(Color.WHITE)
+	_all_reach = ImageTexture.create_from_image(white)
 	scene.set_shader_parameter("atlas", atlas.get_texture())
 	scene.set_shader_parameter("desk", desk.get_texture())
 	scene.set_shader_parameter("reach", _reach_image)
@@ -61,20 +66,21 @@ func start_fight() -> void:
 	fight.spoken.connect(facade.say)
 	fight.spark.connect(arena.on_spark)
 	arena.fight = fight
-	arena.floor_material = $View/Floor.material
 	var keys := ""
 	for k in [KEY_W, KEY_A, KEY_S, KEY_D]:      # les lettres du clavier du joueur : ZQSD en français
 		var own := KEY_NONE if DisplayServer.get_name() == "headless" else DisplayServer.keyboard_get_label_from_physical(k)
 		keys += OS.get_keycode_string(own if own else k)
-	arena.help = Texts.fight_help(keys)
+	$Atlas/Draw.help = Texts.fight_help(keys)
 	_show_fight(true)
 	power = 1.0 if calm else 0.0
 	fight.start()
 
 func _show_fight(on: bool) -> void:
-	$View/Scene.visible = not on
-	$View/Floor.visible = on
 	arena.visible = on
+	for draw: Node2D in [$Atlas/Draw, $Desk/Draw]: draw.fight = fight
+	_painted = []
+	scene.set_shader_parameter("reach", _all_reach if on else _reach_image)
+	if not on: arena.clear(scene)
 	facade.set_fighting(on)
 	facade.show_score(game)
 
@@ -91,7 +97,7 @@ func _layout() -> void:
 	view.size = Vector2i(w, roundi(w * 9.0 / 16))
 
 func _repaint() -> void:
-	if game.modal: get_viewport().gui_release_focus()
+	if game.modal and not fight: get_viewport().gui_release_focus()
 	for v: SubViewport in [atlas, desk]:
 		v.get_child(0).queue_redraw()
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -106,7 +112,7 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 	if fight:
 		if kind != "down": return
 		if not fight.won: fight.slash()
-		elif arena.BUTTON.has_point(p): fight.start()
+		elif arena.ended() and Game.over_button(p.x, p.y): fight.start()
 		return
 	match kind:
 		"down": game.press(p.x, p.y)
@@ -131,7 +137,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 			var full := get_window().mode == Window.MODE_FULLSCREEN
 			get_window().mode = Window.MODE_MAXIMIZED if full else Window.MODE_FULLSCREEN
 		KEY_SPACE when fight: fight.dodge()
-		KEY_ENTER, KEY_KP_ENTER when fight: if fight.won: fight.start()
+		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: if game.modal: start((game.level + 1) % game.levels.size())
 
 func _steering() -> Vector2:             # positions physiques des touches : WASD, donc ZQSD en AZERTY, ou les flèches
@@ -166,9 +172,13 @@ func play_fight(dt: float) -> void:
 	arena.advance(dt)
 	facade.show_battery(ceili(fight.ink / 10), 10, fight.ink < 35 and int(time / .22) % 2 == 1)
 	sound.follow_fight(fight, dt)
-	var away := Vector4(-9000, -9000, 1, 1)      # pas de faille dans l'arène
-	_send(post, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = away, gb = away,
-		power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow(), held = 0.0})
+	var shown := [fight.wave, fight.to_come + fight.foes.size(), fight.pause > .5, fight.note, arena.ended()]
+	for w in fight.panes: shown.append([w.slot, w.kind])
+	if shown != _painted: _painted = shown; _repaint()
+	arena.send(scene, calm)
+	for m: ShaderMaterial in [scene, post]:
+		_send(m, {res = Vector2(view.size), lamp = fight.lamp, time = 0.0 if calm else time, burst = fight.burst * .5, ga = arena.GONE, gb = arena.rift()})
+	_send(post, {power = power, seed = 1.0 if calm else float(int(time * 12) % 97), flick = arena.glow() * _flicker(time), held = 0.0})
 
 ## Envoie l'état aux shaders. ease : vitesse des petites transitions, .1 à 60 images par seconde.
 func render(t: float, ease_k: float) -> void:
@@ -223,8 +233,10 @@ func render(t: float, ease_k: float) -> void:
 	_send(scene, {danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, openk = open_shown, alive = game.born,
 		nb = n, box = box, info = info, nc = s.cells.size(), cel = cel, body = body, look = look, ghost = ghost,
 		scan = Vector3(game.scan_x, 1 if game.scan_on else 0, game.scan_p)})
-	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = 1.0 if calm else 1 + .025 * sin(t * 9) + .02 * sin(t * 23),
+	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = _flicker(t),
 		held = 1.0 if s.can_move_lamp and (game.held == Game.LAMP or game.hover == Game.LAMP) else 0.0})
+
+func _flicker(t: float) -> float: return 1.0 if calm else 1 + .025 * sin(t * 9) + .02 * sin(t * 23)
 
 static func _send(m: ShaderMaterial, values: Dictionary) -> void:
 	for k: String in values: m.set_shader_parameter(k, values[k])

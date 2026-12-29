@@ -12,6 +12,8 @@ const SLOT := Vector2(720, 520)
 const END_SLOT := 5
 
 var game: Game
+var fight: Fight                         # combat en cours : ses fenêtres remplacent celles du puzzle
+var help: Array[String] = []
 var _k := 2.0                            # échelle
 var _o := Vector2.ZERO                   # coin de l'emplacement
 var _photo := {}                         # couloir déjà calculé, par taille
@@ -22,12 +24,25 @@ func _draw() -> void:
 		_k = 1.5
 		_desk()
 		return
+	if fight:
+		for p in fight.panes:
+			_o = _slot(p.slot)
+			var s := p.box.size
+			match p.kind:
+				0: _notes(s.x, s.y, false, help, fight.note)
+				1: _alert(s.x, s.y, false)
+				2: _image(s.x, s.y, false)
+				3: _term(s.x, s.y, false)
+		if fight.gone >= 1:
+			_o = _slot(END_SLOT)
+			_fight_end(Game.DLG.size.x, Game.DLG.size.y)
+		return
 	for i in game.s.wins.size():
 		var b := game.s.wins[i]
 		_o = _slot(i)
 		match b.kind:
 			"alert": _alert(b.w, b.h, b.fixed)
-			"notes": _notes(b.w, b.h, b.fixed)
+			"notes": _notes(b.w, b.h, b.fixed, Texts.JOURNAL[game.level], game.message)
 			"anti": _anti(b.w, b.h, b.fixed)
 			"image": _image(b.w, b.h, b.fixed)
 			"term": _term(b.w, b.h, b.fixed)
@@ -91,13 +106,12 @@ func _alert(w: float, h: float, fixed: bool) -> void:
 	_text(Texts.ALERT_WAIT, w - 246, y + 15, 22, INK, TITLE, 76)
 	_text(Texts.ALERT_KILL, w - 147, y + 15, 22, Color("#2a0d14"), TITLE, 126)
 
-func _notes(w: float, h: float, fixed: bool) -> void:
+func _notes(w: float, h: float, fixed: bool, lines: Array, message: String) -> void:
 	_frame(w, h, Texts.T_NOTES, fixed)
 	_rect(0, 28, w, h - 28, Color("#f6f1ea"))
-	var lines: Array = Texts.JOURNAL[game.level]
 	var step := minf(23, (h - 38) / (lines.size() + 1))
 	for i in lines.size(): _text(lines[i], 12, 44 + i * step, 21, Color("#1f1218"), MONO, w - 20)
-	_text(game.message if game.message else "_", 12, 44 + lines.size() * step, 21, Color("#c4331c"), MONO, w - 20)
+	_text(message if message else "_", 12, 44 + lines.size() * step, 21, Color("#c4331c"), MONO, w - 20)
 
 func _anti(w: float, h: float, fixed: bool) -> void:
 	_frame(w, h, Texts.T_ANTI, fixed)
@@ -150,13 +164,24 @@ func _end(w: float, h: float) -> void:
 		_rect(w - 52, 82, 4, 8, Color("#fff3c4"))
 		_rect(w - 52, 100, 6, 14, Color("#c4431c"))
 		_rect(w - 42, 100, 6, 14, Color("#c4431c"))
+	_button(w, h, Texts.BACK if game.is_last() else Texts.NEXT)
+
+func _button(w: float, h: float, label: String) -> void:
 	_rect(w - 172, h - 46, 156, 32, ORANGE)
-	_text(Texts.BACK if game.is_last() else Texts.NEXT, w - 94, h - 29, 22, Color("#2a0d14"), TITLE, 0, 1)
+	_text(label, w - 94, h - 29, 22, Color("#2a0d14"), TITLE, 0, 1)
+
+func _fight_end(w: float, h: float) -> void:
+	_frame(w, h, Texts.T_FIGHT_END, false)
+	_text(Texts.FIGHT_WON, 20, 54, 25, INK, TITLE, w - 40)
+	_text(Texts.fight_score(fight.time), 20, 84, 22, INK, MONO, w - 40)
+	_text(Texts.fight_detail(fight.restarts, fight.parries), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
+	_button(w, h, Texts.FIGHT_AGAIN)
 
 # ---------- bureau ----------
 
 func _desk() -> void:
-	for c in game.s.cells: _cable(c)
+	if not fight:
+		for c in game.s.cells: _cable(c)
 	_ramp(0, 0, 1600, 36, Color("#4b4740"), Color("#33302b"))
 	_rect(0, 35, 1600, 1.5, Color("#1c1a17"))
 	_disc(24, 18, 8, ORANGE)
@@ -164,6 +189,17 @@ func _desk() -> void:
 	var c := Color("#e8dfd3")
 	for i in 3: _text(Texts.MENU[i], 44 + [0, 106, 166][i], 19, 22, c, TITLE)
 	_text(Texts.clock(Time.get_datetime_dict_from_system()), 1580, 19, 22, c, TITLE, 0, 2)
+	if fight: _wave()
+
+## Dans la barre du haut : la vague, et une petite fenêtre par Sentinelle restante.
+func _wave() -> void:
+	var name := Texts.wave(fight.wave, Fight.WAVES.size())
+	var fresh := fight.pause > .5
+	if fresh: _rect(700, 4, 200, 28, ORANGE)
+	_text(name, 800, 19, 22, Color("#2a0d14") if fresh else Color("#e8dfd3"), TITLE, 0, 1)
+	for i in fight.to_come + fight.foes.size():
+		_rect(920 + i * 22, 11, 16, 14, Color("#4fd1b3"))
+		_rect(920 + i * 22, 11, 16, 4, Color("#8d877c"))
 
 func _cable(c: Vector2) -> void:
 	var m := game.s.exit.get_center()

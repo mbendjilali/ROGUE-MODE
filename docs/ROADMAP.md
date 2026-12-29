@@ -3,7 +3,7 @@
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
 0. **Passage à Godot 4.** Fait et validé le 29 décembre 2026 : les 4 niveaux refaits à l'identique, version web retirée (elle reste dans l'historique git, commit `64dc7ea`).
-1. **Prototype de combat contre la Sentinelle.** *Livré, en attente du verdict de Moussa (touche « Fight »).* Une arène, une lampe ennemie, l'épée, le bouclier-fenêtre, l'esquive. Formes simples, aucun décor. Question à trancher : est-ce amusant pendant cinq minutes ? Sinon, on change le combat avant d'aller plus loin.
+1. **Prototype de combat contre la Sentinelle.** *Deuxième version livrée le 29 décembre 2026, en attente du verdict de Moussa (touche « Fight »).* Une arène, une lampe ennemie, l'épée, le bouclier-fenêtre, l'esquive. Premier retour : les mécaniques plaisent ; demandé et fait : même charte que les puzzles, faisceau plus large, soin plus faible, Sentinelles plus fortes et plus nombreuses. Question à trancher : est-ce amusant pendant cinq minutes ? Sinon, on change le combat avant d'aller plus loin.
 2. **La nuit.** Règle, interrupteur, variation musicale, solveur mis à jour, 4 niveaux.
 3. **Lumière et musique par acte.** Une palette et un arrangement par moment, réglables dans un fichier de données. La musique est aujourd'hui en 4 pistes audio fixes : il faudra un générateur de notes pour changer de tempo ou de mode.
 4. **Dossiers reliés et vidéo**, avec 6 niveaux.

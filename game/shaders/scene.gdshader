@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 // Première passe : le bureau, les ombres, les fenêtres, les failles et MIA, en coordonnées logiques 1600 x 900.
+// Le même dessin sert aux puzzles et au combat. Le combat ajoute un faisceau, des Sentinelles et un bouclier.
 
 uniform vec2 res;                       // taille réelle de l'image, en pixels
 uniform vec2 lamp;
@@ -13,7 +14,7 @@ uniform float alive;
 uniform float burst;
 uniform int nb;
 uniform vec4 box[8];                    // fenêtres : x, y, largeur, hauteur
-uniform vec4 info[8];                   // hauteur t, emplacement dans l'atlas, survol, 2 = antivirus
+uniform vec4 info[8];                   // hauteur t (0 : ombre dans edge), emplacement dans l'atlas, survol, 2 = antivirus ou 0 à 1 = abîmée
 uniform int nc;
 uniform vec4 cel[4];                    // cellules : x, y, éclairée
 uniform sampler2D atlas : filter_linear, repeat_disable;
@@ -25,6 +26,17 @@ uniform vec4 ga;                        // faille d'entrée
 uniform vec4 gb;                        // faille de sortie
 uniform vec3 ghost;                     // où ira-t-elle ? x, y, présence
 uniform vec3 scan;                      // faisceau : x, présence, avancement
+
+// combat
+uniform vec3 beam = vec3(0., 10., 1.);  // lampe ennemie : direction, demi-angle (10 : éclaire partout), éclat
+uniform int ns;
+uniform vec3 edge[72];                  // ombres : six demi-plans chacune, le premier face à la lampe, voir Fight.shadow_of
+uniform int nf;
+uniform vec4 foe[8];                    // Sentinelle : x, y, direction, annonce (0 à 1 ; 2 : en charge)
+uniform vec4 foe_is[8];                 // vie, présence, assommée, touchée
+uniform vec4 foe_size;                  // demi-taille de la fenêtre, demi-largeur et longueur de la charge
+uniform vec4 shield;                    // x, y, inclinaison, présence (2 : parade parfaite possible)
+uniform vec2 shield_size;
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 float noise(vec2 p) {
@@ -38,6 +50,9 @@ float sb(vec2 p, vec4 b, float r) {      // distance signée à un rectangle arr
 	return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
 }
 // Les textes sont peints deux fois trop grands : quatre lectures évitent qu'ils scintillent une fois réduits.
+vec2 turned(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x + s * v.y, c * v.y - s * v.x); }
+const vec3 TEAL = vec3(.42, .95, .82);   // la lumière du scan
+const vec3 ALARM = vec3(.95, .25, .12);
 vec4 soft4(sampler2D t, vec2 uv, vec2 texel, float foot) {
 	vec2 o = texel * .25 * max(foot, 0.);
 	return .25 * (texture(t, uv + o) + texture(t, uv - o) + texture(t, uv + vec2(o.x, -o.y)) + texture(t, uv + vec2(-o.x, o.y)));
@@ -95,21 +110,43 @@ void fragment() {
 	// lumière et ombres
 	float sd = 1e5, wide = 0.;
 	for (int i = 0; i < nb; i++) {
+		if (info[i].x <= 0.) { continue; }
 		vec2 s = shade_of(P, box[i], info[i].x);
 		if (s.x < sd) { sd = s.x; wide = s.y; }
 	}
 	vec2 D = lamp - P;
-	float d = length(D), soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
+	float d = length(D);
+	for (int i = 0; i < ns; i++) {
+		float m = -1e5;
+		for (int j = 0; j < 6; j++) { m = max(m, dot(edge[i * 6 + j], vec3(P, 1.))); }
+		if (m < sd) { sd = m; wide = clamp(-dot(edge[i * 6], vec3(P, 1.)) / max(dot(edge[i * 6], vec3(lamp, 1.)), 1.), 0., 1.); }
+	}
+	if (beam.y < 4.) {
+		float m = (beam.y - abs(mod(atan(-D.y, -D.x) - beam.x + PI, TAU) - PI)) * d;
+		if (m < sd) { sd = m; wide = min(.5, d / 2000.); }
+	}
+	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
 	float at = 1. / (1. + pow(d / 640., 2.)), wrap = clamp(.94 + .42 * dot(n, D / max(d, 1.)), .72, 1.4);
 	vec3 warm = mix(vec3(1., .74, .50), vec3(1., .90, .74), at);
-	vec3 L = mix(warm * (.36 + .84 * at) * wrap * sh, vec3(.80, .74, .70), bar);
+	vec3 L = mix(warm * (.36 + .84 * at) * wrap * sh * beam.z, vec3(.80, .74, .70), bar);
 	float rc = texture(reach, UV).r;
 	vec3 c = alb * (mix(vec3(.060, .060, .105), vec3(.170, .085, .250), smoothstep(.2, .8, rc)) + L);
-	c += warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * step(36., P.y);
+	c += warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * step(36., P.y) * beam.z;
 	c += vec3(.46, .22, .70) * .075 * smoothstep(.4, 1., rc) * smoothstep(.56, .74, noise(vec2(P.x * .04, P.y * .16) + vec2(time * .5, floor(time * 6.)))) * (1. - sh);
 	if (scan.y > .0) {
 		float bq = P.x - scan.x, g = exp(-pow(bq / 7., 2.)) * 1.1 + exp(-abs(bq) / 34.) * .40 + step(bq, 0.) * exp(bq / 150.) * .22;
 		c += vec3(.42, .95, .82) * g * scan.y * (.8 + .35 * h1(vec2(floor(P.y / 4.), floor(time * 30.)))) * step(36., P.y);
+	}
+
+	// le chemin d'une charge : un scan qui se remplit, puis vire au rouge quand la direction est fixée
+	for (int i = 0; i < nf; i++) {
+		float k = foe[i].w;
+		if (k <= 0. || k > 1.) { continue; }
+		vec2 q = turned(P - foe[i].xy, foe[i].z);
+		float side = foe_size.z - abs(q.y), on = step(0., q.x) * smoothstep(1., -1., q.x - foe_size.w) * step(36., P.y);
+		float g = step(0., side) * (.10 + .24 * step(q.x, k * foe_size.w) + .8 * exp(-pow((q.x - k * foe_size.w) / 6., 2.))) + .75 * exp(-pow(side / 2.2, 2.));
+		g *= on * (.8 + .35 * h1(vec2(floor(q.x / 4.), floor(time * 30.))));
+		if (k < .68) { c += TEAL * g; } else { c = mix(c, vec3(.90, .07, .09), min(g * 1.7, 1.)); }
 	}
 
 	// cellules solaires
@@ -132,10 +169,17 @@ void fragment() {
 		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q);
 		if (q < .8) {
 			vec2 f = P - b.xy, tl = vec2(mod(info[i].y, 2.), floor(info[i].y / 2.)) * vec2(720., 520.);
+			float rot = info[i].w > 1. ? 0. : info[i].w, torn = 0.;
+			if (rot > 0.) {              // abîmée : des lignes glissent, des blocs manquent, comme au bord des failles
+				float row = floor(f.y / 9.), T = floor(time * 9.);
+				f.x = clamp(f.x + (h1(vec2(row, T)) - .5) * 70. * step(1. - rot * .3, h1(vec2(row, T + 3.))), 2., b.z - 2.);
+				vec2 u = floor(f / vec2(26., 9.));
+				torn = step(1. - rot * rot * .7, h1(u + 7. * info[i].y) + .12 * (h1(u + T) - .5));
+			}
 			vec4 t = soft4(atlas, (tl + f * 2. + 1.) / 2048., vec2(1. / 2048.), 3200. / res.x);
 			vec2 w = lamp - P;
-			float dd = length(w), aw = 1. / (1. + pow(dd / 600., 2.));
-			vec3 k = t.rgb * (vec3(.44, .40, .44) + vec3(1., .90, .80) * (.18 + .48 * aw));
+			float dd = length(w), aw = beam.z / (1. + pow(dd / 600., 2.));
+			vec3 k = t.rgb * (vec3(.44, .40, .44) + vec3(1., .90, .80) * (.18 * beam.z + .48 * aw));
 			vec2 g = vec2(sb(P + vec2(1., 0.), b, 8.) - sb(P - vec2(1., 0.), b, 8.), sb(P + vec2(0., 1.), b, 8.) - sb(P - vec2(0., 1.), b, 8.)) * .5;
 			k += vec3(1., .74, .48) * exp(-pow((q + 1.2) / 1.5, 2.)) * max(dot(g, w / max(dd, 1.)), 0.) * (.30 + .9 * aw);
 			if (info[i].w > 1.5) {       // barre d'avancement de l'antivirus
@@ -147,7 +191,50 @@ void fragment() {
 				}
 			}
 			k += vec3(.42, .95, .82) * .16 * exp(-pow((P.x - scan.x) / 16., 2.)) * scan.y;
+			if (torn > 0.) {
+				float ch = h1(floor(f / vec2(26., 9.)) + floor(time * 9.));
+				k = mix(vec3(.012, .006, .018), ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85)), step(.80, h1(floor(f / vec2(9.)) + floor(time * 9.))) * .8);
+			}
 			k += vec3(1., .42, .18) * .6 * info[i].z * exp(-pow((q + 1.4) / 1.8, 2.));
+			c = mix(c, k, smoothstep(.8, -.6, q));
+		}
+	}
+
+	// Sentinelles : de petites fenêtres de l'antivirus, avec un œil. Leur barre est leur vie.
+	for (int i = 0; i < nf; i++) {
+		vec2 h = foe_size.xy;
+		vec4 b = vec4(foe[i].xy - h, h * 2.), st = foe_is[i];
+		vec2 f = P - b.xy;
+		if (foe[i].w > 0.) { f.x += (h1(vec2(floor(f.y / 6.), floor(time * 20.))) - .5) * (foe[i].w > 1. ? 26. : 12.) * step(.55, h1(vec2(floor(f.y / 6.), floor(time * 20.) + 5.))); }
+		float q = sb(f, vec4(0., 0., h * 2.), 6.);
+		if (q > 70.) { continue; }
+		float here = step(h1(floor(f / vec2(13., 7.)) + floor(time * 14.)), st.y), hot = foe[i].w > 1. ? 1. : step(.68, foe[i].w);
+		vec3 glow = mix(TEAL, ALARM * 1.1, hot) * (1. - st.z);
+		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q) * st.y;
+		c += glow * .22 * exp(-max(q, 0.) / 16.) * step(0., q) * st.y;
+		if (q < .8 && here > 0.) {
+			vec3 t = mix(vec3(.357, .341, .310), vec3(.227, .216, .196), f.y / 14.);
+			for (int j = 0; j < 3; j++) {
+				t = mix(t, j == 0 ? vec3(.925, .416, .200) : vec3(.553, .529, .486), smoothstep(.6, -.6, length(f - vec2(9. + float(j) * 9., 7.5)) - 3.));
+			}
+			if (f.y > 14.) {
+				t = vec3(.05, .10, .09) + .035 * step(.5, fract(f.y / 6.));
+				vec2 g = floor((f - vec2(h.x, 31.)) / 3.) * 3. + 1.5, look_at = vec2(cos(foe[i].z), sin(foe[i].z)) * vec2(9., 4.);
+				float open_eye = mix(1., .16, st.z), white = step(length(g / vec2(23., 12.5 * open_eye)), 1.);
+				t = mix(t, mix(vec3(.62, .95, .86), vec3(1., .62, .40), hot), white);
+				t = mix(t, vec3(.03, .06, .06), step(length(g - look_at), 6.5) * white * (1. - st.z));
+				vec2 e = f - vec2(6., h.y * 2. - 13.);
+				if (e.x > 0. && e.y > 0. && e.x < h.x * 2. - 12. && e.y < 7.) {
+					float at_x = e.x / (h.x * 2. - 12.);
+					t = mix(vec3(.10, .17, .16), mix(vec3(.30, .82, .70), ALARM, hot), step(at_x, st.x) * step(.12, fract(at_x * 5.)));
+				}
+			}
+			vec2 w = lamp - P;
+			float dd = length(w), aw = beam.z / (1. + pow(dd / 600., 2.));
+			vec3 k = t * (vec3(.62, .60, .62) + vec3(1., .90, .80) * (.18 * beam.z + .42 * aw)) + t * glow * .25;
+			k = mix(k, vec3(.80, .76, .74) * (.55 + .4 * aw), .62 * st.z);      // « not responding » : elle pâlit
+			k += glow * .55 * exp(-pow((q + 1.2) / 1.6, 2.));
+			k = mix(k, vec3(1., .96, .90), st.w);
 			c = mix(c, k, smoothstep(.8, -.6, q));
 		}
 	}
@@ -184,6 +271,23 @@ void fragment() {
 		vec2 v = B - eye - vec2(float(s) * 7.5, 0.);
 		float q = length(v / vec2(2.3, max(4.6 * wink, .6)));
 		c += (vec3(1., .90, .76) * smoothstep(1.25, .6, q) * 1.1 + vec3(.9, .6, .45) * .22 * exp(-length(v) / 5.)) * alive * (1. - gone);
+	}
+
+	// le bouclier : une petite fenêtre tenue de profil, sa barre de titre vers l'ennemi
+	if (shield.w > 0.) {
+		vec2 v = turned(P - shield.xy, shield.z), w = lamp - P;
+		float q = sb(v, vec4(-shield_size, shield_size * 2.), 4.);
+		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q);
+		if (q < .8) {
+			vec3 t = v.x < 1. ? vec3(.965, .945, .918) * (.90 + .10 * step(.4, fract(v.y / 7.))) : mix(vec3(.357, .341, .310), vec3(.227, .216, .196), v.x / shield_size.x);
+			for (int j = 0; j < 3; j++) {
+				t = mix(t, j == 0 ? vec3(.925, .416, .200) : vec3(.553, .529, .486), smoothstep(.6, -.6, length(v - vec2(5.5, -shield_size.y + 9. + float(j) * 10.)) - 3.));
+			}
+			vec3 k = t * (vec3(.62, .58, .60) + vec3(1., .90, .80) * .66 * beam.z / (1. + pow(length(w) / 600., 2.)));
+			k += vec3(1., .42, .18) * .6 * exp(-pow((q + 1.4) / 1.8, 2.));
+			k = mix(k, vec3(1., .96, .90), .7 * step(1.5, shield.w));
+			c = mix(c, k, smoothstep(.8, -.6, q));
+		}
 	}
 
 	// où ira-t-elle quand tout s'arrêtera ?

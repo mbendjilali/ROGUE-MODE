@@ -288,8 +288,10 @@ func pick(px: float, py: float) -> int:
 		if not s.wins[i].fixed and Logic.under(s.wins[i], px, py): return i
 	return -1
 
-func on_next_button(px: float, py: float) -> bool:
-	return modal and px > DLG.end.x - 176 and px < DLG.end.x - 12 and py > DLG.end.y - 52 and py < DLG.end.y - 8
+func on_next_button(px: float, py: float) -> bool: return modal and over_button(px, py)
+
+static func over_button(px: float, py: float) -> bool:
+	return px > DLG.end.x - 176 and px < DLG.end.x - 12 and py > DLG.end.y - 52 and py < DLG.end.y - 8
 
 func next_level() -> void: start((level + 1) % levels.size())
 

@@ -81,6 +81,8 @@ L'histoire passe par les fenêtres, qui ont un double usage [D] : enseigner la r
 
 ## 5. Le combat
 [D] Énergique, en temps réel, pas de commandes à taper. Seulement à certains moments. MIA porte une épée et un bouclier et doit passer à travers les sbires.
+[D] Le combat a exactement la charte graphique des puzzles : même bureau, mêmes fenêtres, même lumière, même MIA.
+[D] Il doit être exigeant : faisceau large, soin faible, Sentinelles nombreuses et agressives, sans leur donner plus de vie.
 [D] **Pendant le combat, la lampe appartient à l'ennemi.** Il a deux façons de la détruire : la frapper par ses sbires, ou l'exposer à la lumière.
 
 ### Le cœur du combat [P]
@@ -94,11 +96,15 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - Un sbire projette aussi une ombre : on peut s'y cacher.
 
 Essayé dans le prototype [P], à confirmer en jouant :
-- La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles se placent à l'opposé de la lampe avant de charger : le dilemme vient d'elles.
+- La lampe tourne autour de l'arène, et son faisceau la cherche. Les Sentinelles encerclent MIA, la première à l'opposé de la lampe : le dilemme vient d'elles.
+- Une Sentinelle est une petite fenêtre de l'antivirus, avec un œil. Sa charge est annoncée par la lumière du scan, qui vire au rouge quand la direction est fixée. Assommée, elle pâlit comme un programme qui ne répond plus.
+- Une charge dans le vide s'enchaîne sur une autre à partir de la vague 3. Une Sentinelle frappée sans être assommée riposte.
 - Bouclier levé au dernier moment : parade parfaite, la lampe s'éteint 1,8 s.
 - Une charge qui finit dans une fenêtre assomme la Sentinelle, mais la fenêtre glisse et se casse au troisième choc.
 - Une fenêtre lancée à l'épée blesse, même celle qui abritait MIA.
-- En combat, les ombres vont jusqu'au bord de l'écran.
+- Les ombres suivent la même règle que dans les puzzles, un peu plus longues.
+- Une fenêtre abîmée se couvre de glitchs, ceux des failles.
+- Après la dernière vague, une faille s'ouvre et MIA s'en va.
 - Mort : reprise au début de la vague en cours.
 
 [P] Le contrôle direct est un moment de l'histoire. Coincée par le premier sbire, elle écrit « help me » et le joueur peut enfin la diriger. Il n'existe qu'en combat, sinon les puzzles deviennent trop simples.
