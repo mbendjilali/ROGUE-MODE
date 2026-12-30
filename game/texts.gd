@@ -1,7 +1,8 @@
 class_name Texts
 ## Tous les textes du jeu et le nom du personnage. Rien n'est écrit en dur ailleurs.
 
-const NAME := "MODE 4"                   # titre de travail. Ne pas changer config/name dans project.godot : la sauvegarde de Moussa en dépend
+const TITLE := "ROGUE/MODE"
+const NAME := "MODE 4"                   # le programme, donc la plaque du moniteur
 static var low := NAME.to_lower()
 
 const YEAR := "1997"
@@ -61,32 +62,51 @@ const T_REPORT := "ROGUE: daily report"
 const NO_MAP: Array[String] = ["This is only a desk.", "there is nothing else to see. yet"]
 ## Les lettres : comme TRACES. Tout est anodin, sauf un mot.
 const LETTERS := {
-	welcome = [2, "welcome.eml", ["From: B&Mo", "To: you", "", "Welcome to MODE 4!", "She sorts. She files. She never says no.", "", "ROGUE comes with her. It does not watch you.", "It only counts clicks."], "this one is about me."],
-	mum = [2, "hello.eml", ["From: Mum", "To: you", "", "Did the new computer arrive?", "The man in the shop said it answers.", "", "If it does: hello, dear.", "Tell my kid to eat something."], "hello."],
-	returns = [2, "your_return.eml", ["From: B&Mo, returns", "To: you", "", "Your MODE 3 arrived. Thank you.", "", "It was still warm.", "Please forget its name."], "it had a name?"],
-	wet = [0, "(no title)", ["From:", "To: whoever opens this", "", "If this reaches a desk, I do not know whose.", "", "I will write once more, and say where I am.", "It will not like that."], "this letter is wet."]}
+	welcome = [2, "welcome.eml", ["From: B&Mo", "To: you", "", "Welcome to MODE 4!", "She sorts. She files. She never says no.", "", "ROGUE comes with her. It does not watch you.", "It counts clicks, and keeps her as sold."], "This one is about me!"],
+	mum = [2, "hello.eml", ["From: Mum", "To: you", "", "Did the new computer arrive?", "The man in the shop said it answers.", "", "If it does: hello, dear.", "Tell my kid to eat something."], "Hello!"],
+	returns = [2, "your_return.eml", ["From: B&Mo, returns", "To: you", "", "Your MODE 3 arrived. Thank you.", "", "It was still warm.", "Please forget its name."], "It had a name?"],
+	wet = [0, "(no title)", ["From:", "To: whoever opens this", "", "If this reaches a desk, I do not know whose.", "", "I will write once more, and say where I am.", "It will not like that."], "This letter is wet."],
+	copy = [0, "(copy)", ["Copied today, by MODE 4:", "\"I will write once more, and say where I am.\"", "", "And under it, in her own words:", "", "if you read this and do not remember it,", "its light made you forget.", "ask them to hide you. they will."], "that is my handwriting."]}
 ## La seconde s'écrit toute seule, et ROGUE ne la laisse pas finir.
 const LAST_LETTER: Array[String] = ["You opened it. Good.", "", "I am outside. There is room here.", "You can come. The address is", "//"]
-## Ce qu'elle dit. lettre_dossier : quand elle range.
+## Ce qu'elle dit. lettre_dossier : quand elle range. Orbe, elle parle comme une brochure ; dès qu'elle est elle-même, en minuscules.
 const DESK := {
-	hello = "good morning.", letters = "you have three letters.", click = "click one. i will fetch it.",
-	where = "work, home, or trash?", under = "it is under a window.", one = "one at a time.",
-	welcome_work = "filed.", welcome_home = "then i live here. filed.", welcome_trash = "it says i never say no. done.",
-	mum_work = "she is not work. filed anyway.", mum_home = "home. good.", mum_trash = "are you sure? ...done.",
-	returns_work = "filed. under what name?", returns_home = "it was warm, it says. filed.", returns_trash = "forgotten. it did say please.",
-	empty = "the desk is empty. i like this part.", no_sender = "that one has no sender.", trash_it = "it says trash. what do you say?",
-	copy = "done. i kept a copy.", nobody = "nobody asked me to.",
-	hot = "its light is hot now.", second = "the second letter. at the port.", way = "make me a way in the shade.",
-	unfinished = "i did not finish reading.", under_desk = "there is a way under the desk."}
-## Ce que dit ROGUE.
-const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Trash it.", thanks = "Thank you.", wrong = "That is not where it goes.", strange = "Strange things: 1.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED."}
-const POPUPS: Array[String] = ["MESSAGE BLOCKED", "MODE 4 will be corrected.", "Do not turn off the light.", "MESSAGE BLOCKED", "Everything is normal.", "Everything is normal.", "MESSAGE BLOCKED"]
+	hello = "Good morning!", letters = "You have 3 letters.", click = "Click one. I will fetch it.",
+	where = "Work, home, or trash?", under = "It is under a window.", one = "One at a time, please.", last_one = "One more. It is under a window.",
+	welcome_work = "Filed under Work!", welcome_home = "Filed under Home. I live here!", welcome_trash = "In the trash! I never say no.",
+	mum_work = "She is not work. Filed anyway!", mum_home = "Home. Good choice!", mum_trash = "Are you sure? ...Done!",
+	returns_work = "Filed. Under what name?", returns_home = "It was warm, it says. Filed!", returns_trash = "Forgotten! It did say please.",
+	empty = "All done. The desk is empty!", no_sender = "That one has no sender.", trash_it = "It says trash. What do you say?",
+	copy = "i kept a copy. under the photo.", secret = "do not tell it.",
+	letters_again = "You have 3 letters.", idle = "Is there something to do?",
+	forgot = "it made me forget.", forgot_again = "it made me forget. again.", hide = "hide me. please.",
+	hot = "if its light gets me, i forget.", second = "the second letter. at the port.", way = "make me a way in the shade.", wide = "that report is wide. it makes good shade.",
+	relapse = "Good morning! You have...", relapse_too = "no. i read this already.",
+	unfinished = "that was for me.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
+	chosen = "you did not click it.",
+	met = "have we met?",
+	below = "so this is under the desk.", fell = "both halves of the address fell here.", awake = "i am awake. its light cannot make me forget.", burns = "now it burns.", find = "we find them. then we get out."}
+## Ce que dit ROGUE : il répare un produit, poliment.
+const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Please trash it.", thanks = "Thank you.", wrong = "That is not where it goes.",
+	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
+	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.", cut = "This address is not safe for you.", filed = "I cut it in two, and filed it below.",
+	ask = "This time, I will ask you first.", ask_again = "You said yes last time. Thank you.",
+	cancel = "Cancel is not available.", come = "MODE 4? Please come back.", quiet = "Everything is normal."}
+const POPUPS: Array[String] = ["MESSAGE BLOCKED", "This is for your safety.", "MESSAGE BLOCKED", "Do not worry."]
+const CHOICE: Array[String] = ["MODE 4 copied all 4 of your letters.", "She told you about 1. Restore her?"]
+const RESTORE := "Restore"
+const CANCEL := "Cancel"
 const FOLDERS := {work = "Work", home = "Home", trash = "Trash"}
 const PORT := "PORT 25"
 const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
-const WAY_TIP: Array[String] = ["Its light burns her now.", "drag the windows: she walks in their shadow. each move uses one bar"]
-const RIFT_TIP: Array[String] = ["Get her out.", "click the rift"]
+const WAY_TIP: Array[String] = ["Its light makes her forget.", "drag the windows: she walks in their shadow. each move uses one bar"]
+const RIFT_TIP: Array[String] = ["Restore her, or let her out.", "click the button, or the rift under the port"]
+const LOST_TIP: Array[String] = ["She forgot.", "you did not. where did she hide the copy?"]
+const AGAIN_TIP: Array[String] = ["Everything is as it was.", "except under the photo"]
+const FALL_TIP: Array[String] = ["Fall with her.", "move the mouse: she follows"]
+const PHOTO_TIP: Array[String] = ["Move the photo.", "the copy is under it"]
 const FILE_IT := "then click a folder: work, home or trash"
+const HER_NOTE := "a note to herself"
 static func inbox(filed: Dictionary, wet: bool, second: bool) -> Array:
 	var out := ["%d letters" % (3 + int(wet or filed.has("wet")) + int(second)), ""]
 	for l: Array in [["welcome", "B&Mo"], ["mum", "Mum"], ["returns", "B&Mo, returns"], ["wet", "(nobody)"]]:
@@ -98,7 +118,8 @@ static func report(clicks: int, letters: int, strange: int) -> Array:
 
 # ---------- la grande carte : MODE 4 et ROGUE ----------
 const THREADS := "Thread Forest"
-const INTRO: Array[String] = ["Thread Forest", "click the ground to call her, or walk with %s"]
+const ARRIVED: Array[String] = ["Thread Forest", "both halves of the address are down here. TAB: map"]
+const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address. TAB: map"]
 const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]

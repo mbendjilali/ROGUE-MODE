@@ -14,11 +14,13 @@ uniform float power;                    // allumage, de 0 à 1
 uniform vec4 gate;                      // une faille, et son ouverture ; -1 : aucune
 uniform float gate_k = -1.;
 uniform float evil;                     // 1 en combat : la lampe est un œil rouge
+uniform float sun = 0.;                 // 1 : ce n'est encore que le soleil du fond d'écran
 uniform float iris;                     // 1 : l'œil de ROGUE au repos, ambré, pupille ronde
 uniform float cool;                     // 1 sur la grande carte : couleurs de nuit
 uniform vec4 pane;                      // carte ouverte : elle passe par-dessus la lampe, et rien ne la déchire
 uniform vec3 veil;                      // passage d'un lieu à l'autre : direction, et part de l'écran couverte de noir
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
+uniform vec3 zoom = vec3(800., 450., 1.);      // ce que l'image met au milieu, et de combien elle s'approche
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 vec3 S(vec2 P, float l) { return textureLod(screen, P / vec2(1600., 900.), l).rgb; }
@@ -30,6 +32,7 @@ void fragment() {
 	float py = smoothstep(.0, .55, power), pxx = smoothstep(.0, .18, power);
 	v /= vec2(max(pxx, .02), max(py, .006));
 	vec2 P = (v * .5 + .5) * vec2(1600., 900.);
+	P = zoom.xy + (P - vec2(800., 450.)) / zoom.z;
 	float r2 = dot(s, s);
 	float edge = smoothstep(1.002, .994, max(abs(v.x), abs(v.y)));
 	// une faille déchire quelques lignes autour d'elle
@@ -61,6 +64,7 @@ void fragment() {
 		g = g * .7 + mix(vec3(1., .80, .54), vec3(1., .20, .09), evil) * (core * 1.3 + .18) * flick;
 		float hi = pow(abs(dot(normalize(q + 1e-3), vec2(-.6, -.8))), 3.);
 		g += mix(warm, vec3(1.), .6) * exp(-pow((R - d - 1.2) / 1.5, 2.)) * (.35 + 1.1 * hi);
+		g = mix(g, mix(vec3(1., .82, .36), vec3(1., .97, .80), smoothstep(.95, .55, u)), sun);
 		if (iris > 0.) {
 			vec2 e = z - gaze * .36;
 			float open_eye = dot(gaze, gaze), l = length(e);

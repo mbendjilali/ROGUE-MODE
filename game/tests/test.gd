@@ -1,6 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|screen|fight|knots|finds|eye|gate|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
+## mess : le même, au hasard.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
@@ -13,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, desk = desk, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, stress = stress}
+	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -61,7 +62,6 @@ func desk() -> void:
 			if f.call(): return true
 			main._process(DT)
 		return f.call()
-	var began := main.time as float
 	check(w != null and w.wild == 0 and main.scene == main._wide and main.realm == main.get_node("View/Desktop"), "une premiere partie s'ouvre sur le bureau : elle est une orbe")
 	var frames := [w.lamps.all(func(l: World.Lamp) -> bool: return l.cells.is_empty()), w.zones[1].knot]
 	check(frames == [true, false], "la lumiere ne brule pas encore, et deplacer une fenetre ne coute rien")
@@ -79,31 +79,75 @@ func desk() -> void:
 		_pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1)
 		click.call(w.folders[step[1]]); check(ok and until.call(func() -> bool: return w.filed.get(step[0]) == step[1]), "%s : lue, puis rangee dans %s" % step)
 	check(until.call(reading) and w.carry == "wet" and w.filed.size() == 3, "la lettre sans expediteur : elle va la chercher sans qu'on le demande")
-	_pump(main, .6); click.call(Vector2(800, 850))
+	_pump(main, 2.5); click.call(Vector2(800, 850))
 	check(until.call(func() -> bool: return not w.locked()), "et attend qu'on decide")
-	click.call(w.folders.trash); check(until.call(func() -> bool: return w.phase == Desktop.TIDY), "meme jetee, ROGUE la compte comme etrange")
+	click.call(w.at); check(reading.call(), "un clic sur elle : on relit la lettre qu'elle porte"); _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1)
+	click.call(w.folders.trash)
+	check(until.call(func() -> bool: return w.strange == 1) and w.mails.size() == 1 and w._hidden(w.mails[0].at), "meme jetee, elle en cache une copie sous la photo")
+	check(until.call(func() -> bool: return w.phase == Desktop.REPAIR, 20.0) and until.call(func() -> bool: return w.phase == Desktop.LOST) and w.wild == 0 and w.strange == 0, "ROGUE la repare : elle est lisse, et a tout oublie")
+	_pump(main, 20); click.call(w.mails[0].at); _pump(main, 4)
+	check(w.phase == Desktop.LOST and w.carry == "", "rien n'avance tant que la photo cache la copie")
+	var find := func(to: Vector2) -> void:      # le joueur déplace la photo et rend la copie
+		var hall: Logic.Win = w.wins.filter(func(b: Logic.Win) -> bool: return b.kind == "hall")[0]
+		var grab := Vector2(hall.x + 60, hall.y + 14)
+		_mouse(main, grab); _button(main, grab, true)
+		for i in 20: _mouse(main, grab.lerp(to, (i + 1) / 20.0)); main._process(DT)
+		_button(main, to, false); _pump(main, .1)
+		if w.mails: click.call(w.mails[0].at)      # sinon, elle attendait à côté et l'a déjà prise
+	find.call(Vector2(1200, 130))
+	check(until.call(reading) and w.carry == "copy", "le joueur deplace la photo, elle relit sa copie")
+	_pump(main, .6); click.call(Vector2(800, 850)); check(reading.call(), "un clic deja parti ne la referme pas")
+	_pump(main, 1.8); click.call(Vector2(800, 850)); check(until.call(func() -> bool: return w.phase == Desktop.TIDY), "elle se souvient, ROGUE recommence")
 	check(until.call(func() -> bool: return w.phase == Desktop.WAY) and w.zones[1].knot and not w.lamps[0].cells.is_empty() and w.dark(w.at) and w.at.distance_to(w.zones[1].entry) < 60, "il range tout ; sa lumiere brule, elle est a l'ombre")
 	var same := range(w.wins.size()).all(func(i: int) -> bool: return Vector2(w.wins[i].x, w.wins[i].y) == w.home[i])
 	click.call(Vector2(1480, 600)); _pump(main, 5)
 	check(same and w.phase == Desktop.WAY, "sans toucher aux fenetres, elle n'atteint pas le port")
 	_untie(main, 1, w._things.knots[0].solution.slice(0, 2)); var used := w.zones[1].moves; main._reset(); _pump(main, .2)
 	check(used == 2 and w.phase == Desktop.WAY and w.zones[1].moves == 0 and w.zones[1].energy == w.zones[1].energy_max and w.dark(w.at), "R remet le puzzle au depart, sans rejouer la scene")
+	w.at = Vector2(800, 700); w.target = Vector2.INF
+	var lost: bool = until.call(func() -> bool: return w.phase == Desktop.REPAIR, 3.0)
+	check(lost and until.call(func() -> bool: return w.phase == Desktop.WAY) and w.wild < .3 and w.dark(w.at) and w.falls == 1 and w.life == 1, "en pleine lumiere elle ne brule pas : elle oublie, et repart du debut du chemin")
+	_pump(main, 4); check(w.wild == Desktop.ORBE, "puis se rappelle")
 	_untie(main, 1, w._things.knots[0].solution)
-	check(until.call(func() -> bool: return w.phase == Desktop.LETTER) and w.zones[1].moves == int(w._things.knots[0].par) and w.falls == 0, "denoue en %d gestes : la seconde lettre s'ecrit" % w.zones[1].moves)
-	check(until.call(func() -> bool: return w.phase == Desktop.UNDER, 30.0) and w.wild == 1 and main.realm.alert == 1, "ROGUE bloque tout, elle s'eveille, une faille s'ouvre")
+	check(until.call(func() -> bool: return w.phase == Desktop.LETTER) and w.zones[1].moves == int(w._things.knots[0].par), "denoue en %d gestes : la seconde lettre s'ecrit" % w.zones[1].moves)
+	check(until.call(func() -> bool: return w.phase == Desktop.CHOICE, 30.0) and w.wild < 1 and main.realm.alert == 1 and w.halves > 0, "ROGUE coupe l'adresse en deux, puis demande s'il doit la reparer")
+	click.call(Desktop.RESTORE.get_center()); check(w.phase == Desktop.CHOICE and w.restored == 0, "un clic trop rapide ne repond pas a la place du joueur")
+	click.call(Desktop.CANCEL.get_center()); _pump(main, .3); check(w.phase == Desktop.CHOICE and w.order == Texts.ORDERS.cancel, "Cancel ne marche pas")
+	until.call(func() -> bool: return w.opened >= 1)
+	click.call(Desktop.RESTORE.get_center())
+	check(until.call(func() -> bool: return w.phase == Desktop.LOST) and w.restored == 1 and w.wild < .3 and w.filed.size() == 4 and w._hidden(w.mails[0].at), "Restore marche : tout est comme avant, sauf sa copie, sous la photo")
+	_pump(main, 3); find.call(Vector2(760, 480)); until.call(reading); _pump(main, 2.5); click.call(Vector2(800, 850))
+	until.call(func() -> bool: return w.phase == Desktop.WAY, 20.0); _untie(main, 1, w._things.knots[0].solution)
+	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE, "on rejoue tout, jusqu'a la faille (etape %d, porte %s, %d barres, elle en %s)" % [w.phase, w.carry, w.zones[1].energy, w.at])
 	click.call(Desktop.RIFT.get_center())
-	check(until.call(func() -> bool: return main.world is not Desktop) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash", "elle sort : la foret, et ses choix sont retenus")
-	_pump(main, 1.5); check(main._veil == 0 and main.scene.get_shader_parameter("indoor") == 0.0 and main.scene.get_shader_parameter("gate_k") == -1.0, "rien du bureau ne reste a l'ecran")
-	print("         sans rien lire, l'ouverture dure %d s" % int(main.time - began))
+	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
+	var asleep: bool = w.phase == Desktop.AWAKE and until.call(func() -> bool: return w.phase == Desktop.FALL)
+	_mouse(main, Vector2(300, 500)); _pump(main, 4)
+	check(asleep and absf(w.at.x - 300) < 40 and w.sunk() > Desktop.GRASS, "puis elle tombe sous le bureau, et suit la souris")
+	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
+	_pump(main, 1.5); check(main._veil == 0 and main.scene.get_shader_parameter("indoor") == 0.0 and main.scene.get_shader_parameter("gate_k") == -1.0 and main.post.get_shader_parameter("zoom") == Vector3(800, 450, 1) and main.post.get_shader_parameter("sun") == 0.0 and main.realm.power() == 0, "rien du bureau ne reste a l'ecran")
 	main.start_desk(); w = main.world; click.call(w._v(w._things.letters.welcome))      # sans attendre qu'elle ait fini de dire bonjour
 	until.call(func() -> bool: return w.carry == "welcome"); _pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1); click.call(w.folders.work)
 	check(until.call(func() -> bool: return w.filed.has("welcome")), "une lettre prise des la premiere seconde se range aussi")
-	var bad := 0; var last := {}
+	main.start_desk(); w = main.world; _pump(main, 7); w.mails.clear(); w.filed = {welcome = "work", mum = "home", returns = "work"}
+	w.phase = Desktop.STRANGE; w._drop("wet", true); _pump(main, .5); w.wins[0].x = w.mails[0].at.x - 150; w.wins[0].y = w.mails[0].at.y - 100
+	check(until.call(func() -> bool: return w.carry == "wet"), "une fenetre posee sur la lettre mouillee ne bloque pas la scene")
+	main.start_desk(); w = main.world; _pump(main, 20); check(w.line == "" and until.call(func() -> bool: return w.line == Texts.DESK.click, 20.0), "le joueur qui ne fait rien : elle redit quoi faire")
+	w.held = -1; var free := range(4).all(func(i: int) -> bool: return w.legal(i, w.wins[i].x + 10, w.wins[i].y) or w.legal(i, w.wins[i].x - 10, w.wins[i].y))
+	check(free, "les quatre fenetres se deplacent des le debut")
+	main.queue_free()
+
+## Le bureau encore, par quelqu'un qui n'écoute rien : d'où qu'il en soit, la scène doit toujours pouvoir se finir.
+func mess() -> void:
+	var main := await _open()
+	var w: Desktop
+	var click := func(p: Vector2) -> void: _mouse(main, p); _button(main, p, true); _button(main, p, false)
+	var bad := 0; var last := []; var done := 0
 	for turn in 4:                       # n'importe quoi, n'importe quand, mais souvent sur ce qui compte
 		main.start_desk(); w = main.world
-		for i in 160:
+		for i in [20, 60, 100, 140][turn]:
 			if main.world != w: break
-			var some: Array = w.folders.values() + w._things.letters.values().map(func(a: Array) -> Vector2: return w._v(a)) + [w.port, Desktop.RIFT.get_center()]
+			var some: Array = w.folders.values() + w._things.letters.values().map(func(a: Array) -> Vector2: return w._v(a)) + [w.port, Desktop.RIFT.get_center(), Desktop.CANCEL.get_center(), w._photo()] + w.mails.map(func(m: Desktop.Mail) -> Vector2: return m.at) + ([Desktop.RESTORE.get_center()] if randf() < .2 else [])
 			var p: Vector2 = some.pick_random() if randf() < .75 else Vector2(randf_range(5, 1595), randf_range(40, 890))
 			if randf() < .75: click.call(p)
 			else:
@@ -113,9 +157,35 @@ func desk() -> void:
 			await process_frame               # sans cela, tout ce qui attend une vraie image s'accumule, et Godot met une minute à fermer
 			if w.phase == Desktop.WAY and randf() < .06: _untie(main, 1, w._things.knots[0].solution)
 			if main.world == w and (not Rect2(0, 36, 1600, 864).has_point(w.at) or w.carry and w.filed.has(w.carry) or w.phase == Desktop.WAY and w.zones[1].energy < 0): bad += 1
-		last[w.phase if main.world == w else 99] = true
-	check(bad == 0 and last.keys().max() > Desktop.TIDY, "des gestes au hasard ne cassent pas la scene (etapes %s)" % [last.keys()])
+		last.append(w.phase if main.world == w else 99); done += int(await _finish(main, w))
+	check(bad == 0 and done == 4, "apres des gestes au hasard, la scene se finit toujours : %d fois sur 4 (arretes aux etapes %s)" % [done, last])
 	main.queue_free()
+
+## Finit l'ouverture depuis n'importe où, comme un joueur qui a compris.
+func _finish(main: Control, w: Desktop) -> bool:
+	var click := func(p: Vector2) -> void: _mouse(main, p); _button(main, p, true); _button(main, p, false)
+	for i in 160:
+		await process_frame
+		if main.world != w: return true
+		if main.hud.open == &"read": _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1); continue
+		_pump(main, 1)
+		if w.locked() or main.world != w: continue
+		match w.phase:
+			Desktop.WAY: _untie(main, 1, w._things.knots[0].solution)
+			Desktop.CHOICE: if w.opened >= 1: click.call(Desktop.RIFT.get_center())
+			_:
+				if w.carry: click.call(w.folders[["work", "home", "trash"].filter(func(k: String) -> bool: return w.pick(w.folders[k]) < 0)[0]]); _pump(main, 3)
+				elif w.mails:
+					var over := w.pick(w.mails[0].at)
+					if over >= 0:            # une fenêtre la couvre : la tirer ailleurs, n'importe où
+						var from := Vector2(w.wins[over].x + 60, w.wins[over].y + 14)
+						_mouse(main, from); _button(main, from, true)
+						var to := Vector2(randf_range(80, 1300), randf_range(60, 700))
+						for k in 20: _mouse(main, from.lerp(to, (k + 1) / 20.0)); main._process(DT)
+						_button(main, to, false)
+					else: click.call(w.mails[0].at); _pump(main, 3)
+	print("         bloquee : etape %d, porte %s, lettres %s, elle en %s, cible %s" % [w.phase, w.carry, w.mails.map(func(m: Desktop.Mail) -> Array: return [m.id, m.at, w.pick(m.at)]), w.at, w.target])
+	return false
 
 func screen() -> void:
 	var main := await _open()

@@ -877,13 +877,16 @@ func release() -> void:
 
 func refused() -> bool: return _refused and held >= 0
 
+## Une lampe arrête les fenêtres, même éteinte.
+func _firm(_l: Lamp) -> bool: return true
+
 func legal(i: int, x: float, y: float) -> bool:
 	var b := wins[i]
 	var z := zones[zone_of[i]]
 	var r := Rect2(x, y, b.w, b.h)
 	if not (z.box if z.knot else Rect2(Vector2.ZERO, size)).grow_individual(-6, -TOP - 6, -6, -6).encloses(r): return false
 	for k in wins.size(): if k != i and Logic.hit(x, y, b.w, b.h, wins[k].x, wins[k].y, wins[k].w, wins[k].h, 4): return false
-	for l in lamps: if r.grow(34).has_point(l.at): return false
+	for l in lamps: if _firm(l) and r.grow(34).has_point(l.at): return false
 	for q in zones:
 		if q.knot: for m: Vector2 in [q.entry, q.goal]: if r.grow(40).has_point(m): return false
 		if q.knot and q != z and r.intersects(q.box): return false

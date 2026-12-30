@@ -41,6 +41,8 @@ uniform int np;
 uniform vec4 prop[PROPS];               // arbres et composants : x, y, rayon, hauteur
 uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
 uniform float indoor = 0.;              // 1 : le bureau du début, son papier peint et sa lumière chaude
+uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
+uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
 uniform float tall = 50.;               // hauteur des ombres d'une lampe fixe. Sur le bureau docile, elles sont courtes
 #else
 const int EDGES = 72;
@@ -131,6 +133,7 @@ float rift(vec2 P, vec4 r, float k, out float fr) {
 #include "res://shaders/mode4.gdshaderinc"
 #ifdef WORLD
 #include "res://shaders/gatekeeper.gdshaderinc"
+#include "res://shaders/meadow.gdshaderinc"
 uniform int keep_at = -1;               // sa place parmi les Sentinelles : lui n'est pas une fenêtre
 #endif
 
@@ -152,7 +155,7 @@ void fragment() {
 	}
 	vec3 now = texture(board_is, G0 / world_size).rgb;
 	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
-	if (indoor > .5) { alb = wall(P, n); now = vec3(0.); }
+	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
 #else
 	alb = wall(P, n);
 #endif
@@ -212,11 +215,15 @@ void fragment() {
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
-	if (indoor > .5) {                   // le bureau : une seule lumière chaude, et des ombres violettes
-		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd);
-		warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
-		L = mix(warm * (.36 + .84 * at) * light[0].w * clamp(.94 + .42 * dot(n, (lamp - P) / max(d, 1.)), .72, 1.4) * edge_, vec3(.80, .74, .70), bar);
-		c = alb * (vec3(.170, .085, .250) + L) + warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * (1. - bar);
+	if (indoor > .5) {                   // le bureau : le soleil, et des ombres bleues. Quand il brûle, tout vire à l'ambre ; à l'alerte, au rouge
+		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall);
+		vec3 day_ = mix(vec3(1., .97, .90) * (.70 + .10 * at), mix(vec3(1., .60, .27), vec3(1., .84, .52), at) * (.62 + .42 * at), scorch);
+		L = mix(mix(day_, mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at) * (.42 + .84 * at), evil) * light[0].w * edge_ * (1. - deep), vec3(.80, .74, .70), bar);
+		alb = mix(alb, vec3(dot(alb, vec3(.34, .46, .20))) * vec3(1.1, .92, .88), .85 * evil * (1. - bar));
+		c = alb * (mix(mix(vec3(.15, .17, .36), vec3(.17, .10, .28), max(scorch, evil)), vec3(.95), deep) * (1. - bar) + L);
+		c += vec3(1., .95, .80) * .10 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * (1. - bar) * (1. - deep);
+		c += now * deep * (1. - bar);
+		c += alb * vec3(.10, .52, 1.25) * process * 2.2 * exp(-length(P - body[0]) / 210.) * (1. - bar);      // l'éveil éclaire l'herbe en bleu
 		high = L;
 	}
 	for (int i = indoor > .5 ? 1 : 0; i < nl; i++) {    // les lampes fixes : une ampoule dans sa douille ; sur le bureau, la première est l'œil

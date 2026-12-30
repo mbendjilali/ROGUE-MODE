@@ -46,7 +46,7 @@ func advance(dt: float) -> void:
 	var tint := Color(.86, .82, .80).lerp(Color(.62, .66, .80), night)      # la barre pâlit la nuit : ce qu'on y pose aussi
 	if tint != _tint: _tint = tint; queue_redraw()
 	if _shake > 0: _shake -= dt; queue_redraw()
-	if open == &"read": _read_for += dt; if _read_for < 1: queue_redraw()
+	if open == &"read": _read_for += dt; if _read_for < 2.4: queue_redraw()
 	if _banner_t > 0: _banner_t -= dt; queue_redraw()
 
 func show_battery(cells: int, total: int, blink: bool) -> void:
@@ -69,7 +69,10 @@ func close() -> void: open = &""; _sure = false; queue_redraw()
 func show_trace(id: String) -> void: open = &"read"; page = id; _read_for = 0; queue_redraw()
 
 ## Un geste déjà commencé ne doit pas refermer la page.
-func _done_reading() -> void: if _read_for > .45: close()
+func _done_reading() -> void: if _closable(): close()
+
+## Deux lettres portent l'histoire, et s'ouvrent parfois sous un clic déjà parti.
+func _closable() -> bool: return _read_for > (2.2 if page in ["wet", "copy"] else .45)
 
 func idle() -> bool: return _banner_t <= 0 and open == &""
 
@@ -272,9 +275,9 @@ func _draw_trace() -> void:
 	_rect(0, h - 104, w, 64, Color("#141b33"))
 	_text(f[3], 72, h - 72, 27, Color("#bfe6ff"), MONO, w - 90)
 	_rect(0, h - 40, w, 40, Color("#3a3732"))
-	_text(Texts.FILE_IT if letter else Texts.trace_help(Texts.TRACES.keys().find(page) + 1, world.trace_count()), 18, h - 20, 22, PAGE, MONO)
+	_text((Texts.HER_NOTE if page == "copy" else Texts.FILE_IT) if letter else Texts.trace_help(Texts.TRACES.keys().find(page) + 1, world.trace_count()), 18, h - 20, 22, PAGE, MONO)
 	if world.found.size() > 1: _text(Texts.OTHERS, w / 2, h - 20, 20, Color("#cfc6b8"), MONO, 0, 1)
-	_text(Texts.CLOSE_PAGE, w - 18, h - 20, 20, Color("#a89f92"), MONO, 0, 2)
+	if _closable(): _text(Texts.CLOSE_PAGE, w - 18, h - 20, 20, Color("#a89f92"), MONO, 0, 2)
 	var o := _o
 	_o = Vector2.ZERO
 	_her(o + Vector2(38, h - 67), 1.15, (world as Desktop).wild if letter else 1.0)

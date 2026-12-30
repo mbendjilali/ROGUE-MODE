@@ -42,7 +42,7 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_flat, _wide]: _send(m, {atlas = atlas.get_texture(), desk = desk.get_texture()})
 	_send(_wide, {board = $Board.get_texture(), board_is = $BoardIs.get_texture()})
 	hud.board = $Board.get_texture(); hud.bar = desk.get_texture()
-	get_window().title = Texts.NAME
+	get_window().title = Texts.TITLE
 	facade.build(view.get_texture())
 	facade.pointer.connect(_on_pointer)
 	facade.world.connect(show_map)
@@ -124,8 +124,8 @@ func _enter(v: Node2D, make: Callable) -> void:
 	_set_world(v.world)
 	realm.follow(0, Vector2.ZERO, true)
 	power = 1.0 if calm or _next else 0.0
-	_tips = [] if world is Desktop else [[Texts.INTRO[0], Texts.INTRO[1] % _keys(), 5.5]]
-	if _tips and world.save == 0: _tips.append([Texts.LAMP_TIP[0], Texts.LAMP_TIP[1], 6.0])
+	_tips = [] if world is Desktop else [[Texts.ARRIVED[0], Texts.ARRIVED[1], 5.0]]
+	if _tips and world.save == 0: _tips.append_array([[Texts.INTRO[0], Texts.INTRO[1] % _keys(), 5.0], [Texts.LAMP_TIP[0], Texts.LAMP_TIP[1], 6.0]])
 	sound.enter_world()
 
 ## La grande carte : ses combats, et son sol, peint une seule fois.
@@ -158,7 +158,7 @@ func _set_world(w: World) -> void:
 	scene = _wide if w else _flat
 	$View/Scene.material = scene
 	atlas.size = Vector2i(2880, 2080) if w else Vector2i(2048, 2048)
-	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO})
+	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0})
 	facade.set_fighting(w == null)
 	if w: facade.set_night(0.0 if w is Desktop else .55)
 	_layout(); _repaint()

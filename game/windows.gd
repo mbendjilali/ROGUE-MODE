@@ -200,7 +200,7 @@ func _fight_end(w: float, h: float) -> void:
 # ---------- barre du haut, et objets du bureau ----------
 
 func _desk() -> void:
-	if world is Desktop: DeskItems.all(self, world, _k)
+	if world is Desktop and world.phase != Desktop.FALL: DeskItems.all(self, world, _k)
 	_ramp(0, 0, 1600, 36, Color("#4b4740"), Color("#33302b"))
 	_rect(0, 35, 1600, 1.5, Color("#1c1a17"))
 	_disc(24, 18, 8, ORANGE)
