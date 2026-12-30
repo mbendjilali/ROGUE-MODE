@@ -408,12 +408,12 @@ func here() -> Zone: return zones[zone_at(at)]
 
 # ---------- lumière, point par point ----------
 
-func shadowed(from: Vector2, p: Vector2, reach: float) -> bool:
+func shadowed(from: Vector2, p: Vector2, reach: float, inset := 0.0) -> bool:
 	for all: Array[Logic.Win] in [wins, props]:
 		for b in all:
 			if absf(b.x + b.w / 2 - from.x) > reach + b.w or absf(b.y + b.h / 2 - from.y) > reach + b.h: continue
 			if over_it(b, from): continue
-			if Logic.box_shade(b, from.x, from.y, p.x, p.y, 0, FAR): return true
+			if Logic.box_shade(b, from.x, from.y, p.x, p.y, inset, FAR): return true
 	return false
 
 ## L'œil flotte : au-dessus d'un objet, il l'éclaire sans en être gêné.
@@ -421,9 +421,11 @@ static func over_it(b: Logic.Win, p: Vector2) -> bool:
 	var c := Vector2(b.x + b.w / 2, b.y + b.h / 2)
 	return p.distance_to(c) < b.w / 2 + 20 if b.round else Rect2(b.x, b.y, b.w, b.h).grow(20).has_point(p)
 
-func burnt(p: Vector2) -> bool:
-	for l in lamps: if l.off <= 0 and p.distance_to(l.at) < l.r and not shadowed(l.at, p, l.r): return true
-	return false
+## Une case où elle a le droit de marcher ne brûle jamais, même quand elle en longe le bord.
+func burnt(p: Vector2) -> bool: return _lit[cell(p)] > 0 and in_light(p)
+
+## La lumière des lampes fixes, telle que world.gdshader la dessine : elle passe un peu sous le bord des fenêtres (INSET).
+func in_light(p: Vector2) -> bool: return lamps.any(func(l: Lamp) -> bool: return l.off <= 0 and p.distance_to(l.at) < l.r and not shadowed(l.at, p, l.r, Logic.INSET))
 
 func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
@@ -748,6 +750,7 @@ func stop(q: Program, quiet := false) -> void:
 	props.erase(q.win); _retouch(q)
 	if quiet: return
 	noise.emit(&"stop"); stopped.emit(q); repaint.emit(); lure(q.at)
+	told.emit(Texts.TAKEN_TIP[0], Texts.TAKEN_TIP[1], 4.5)
 	if target != Vector2.INF: _plan()
 
 func _fade(dt: float) -> void:

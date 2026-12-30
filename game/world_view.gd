@@ -221,7 +221,7 @@ func _program(q: World.Program) -> void:
 			var k := ease(clampf((q.since - .3) / .7, 0, 1), -2)
 			var at := q.at.lerp(world.at + Vector2(0, -84), k)
 			for i in 7: draw_rect(Rect2(q.at.lerp(world.at, clampf(k * 1.5 - i * .08, 0, 1)) + Vector2(sin(_t * 9 + i * 2) * 13, cos(_t * 7 + i) * 9), Vector2(12, 5)), Color(GLITCH[i % 3], (1 - k) * .9))
-			draw_string(TITLE, at + Vector2(-58, 0), Texts.TAKEN % int(World.PROCESS), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Color("#8fe0ff"), clampf((2.6 - q.since) * 2, 0, 1)))
+			draw_string(TITLE, at + Vector2(-58, 0), Texts.TAKEN, HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Color("#8fe0ff"), clampf((2.6 - q.since) * 2, 0, 1)))
 		if q.since < 4.5: _bubble(q.at + Vector2(0, -34), [says[2] % count if "%d" in says[2] else says[2]], clampf(4.5 - q.since, 0, 1))
 		return
 	var hot := world.hover_program == q or world.grip == q

@@ -274,6 +274,7 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 - **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
 - **Not Responding** : une attaque esquivée ou bloquée le fige. Ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
 - Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle une Sentinelle (deux auparavant).
+- *Sixième essai :* trop prévisible, reculer suffit à le figer. Changement proposé dans `docs/BRIEF.md`, à confirmer par Moussa.
 - Ses annonces et ses pauses sont un peu plus longues qu'avant. Mesure, avec des robots : ceux qui esquivent gagnent 19 à 22 fois sur 24 (17 à 19 avant), celui qui fonce 2 fois sur 24.
 
 [D] **L'endroit du combat est à refaire** (cinquième essai) : trop d'obstacles devant la porte, pas assez une arène de gladiateurs. Le boss, lui, ne change pas : « il est génial ». Direction acceptée : un colisée sur le socle d'un processeur, sol doré, grand centre dégagé, entrée qui se referme, Sentinelles et programmes dans les gradins, l'œil de ROGUE au-dessus comme un empereur. Quatre piliers fins donnent la seule ombre. La difficulté doit rester la même : à mesurer.

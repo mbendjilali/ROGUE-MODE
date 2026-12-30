@@ -49,8 +49,16 @@ func rules() -> void:
 	var w := World.new(); bad = 0
 	for i in 4000:                       # la grille et la lumière point par point disent la même chose, à INSET près
 		var p := Vector2(randf_range(20, 4780), randf_range(40, 2680))
-		if not w._stone[w.cell(p)] and not w._lit[w.cell(p)] and w.burnt((Vector2(w._id(w.cell(p))) + Vector2(.5, .5)) * 10): bad += 1
+		if not w._stone[w.cell(p)] and not w._lit[w.cell(p)] and w.in_light((Vector2(w._id(w.cell(p))) + Vector2(.5, .5)) * 10): bad += 1
 	check(bad == 0, "une case sombre n'est jamais eclairee")
+	w.wins[0].x += 4                     # …et l'inverse : ce qui l'arrête se voit. in_light et le shader font le même calcul
+	for l in w.lamps: w._shine(l)
+	var held := 0; bad = 0
+	for c in w._lit.size():
+		var p := (Vector2(w._id(c)) + Vector2(.5, .5)) * 10
+		if not w._lit[c] or w._stone[c] or w.lamps.any(func(l: World.Lamp) -> bool: return absf(p.distance_to(l.at) - l.r) < 10): continue
+		held += 1; if not w.in_light(p): bad += 1
+	check(bad == 0 and held > 1000, "une case interdite est toujours dans une lumiere qui se voit : %d ecarts sur %d" % [bad, held])
 
 ## Le bureau du début, à la souris.
 func desk() -> void:
@@ -530,6 +538,8 @@ func eye() -> void:
 	check(f != null and f.hunting and f.at.distance_to(w.saves[1]) < 60 and w.fights == 1, "il est sur : le combat commence sur place")
 	for i in 60: main._process(DT)
 	check(main.realm.alert == 1 and not f.foes.is_empty(), "l'oeil est rouge, les Sentinelles arrivent")
+	var slip := InputEventKey.new(); slip.keycode = KEY_R; slip.pressed = true; f.ink = 41; main._unhandled_key_input(slip)
+	check(f.ink == 41 and f.restarts == 0, "R ne recommence pas un combat : la touche est a cote de E")
 	var strays := 0
 	for p: Vector2 in [Vector2(1790, 2240), Vector2(4600, 385), Vector2(120, 1100), Vector2(4650, 2480), Vector2(3330, 90)]:      # meme colle au bord de la carte
 		var h := Fight.new(); w.at = p; h.hunt(w, Fight.HUNTS[0])

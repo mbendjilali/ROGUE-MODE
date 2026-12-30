@@ -20,7 +20,7 @@ Moussa est le directeur créatif : il décide ce qu'est le jeu, et juge en jouan
 | 3. Image et son | `directeur-artistique` | Ce qu'on voit et entend |
 | 4. Réalisation | `programmeur` | Une version jouable |
 | 5. Contrôle | `testeur` | Cinq problèmes au plus, corrigés avant de livrer |
-| 6. Essai | Moussa joue | Ses décisions deviennent des [D] dans `docs/DESIGN.md`, ses leçons entrent dans la fiche du métier concerné |
+| 6. Essai | Moussa joue | Ses notes sont triées dans `docs/ESSAIS.md` : bug, réglage, compréhension ou conception. Ses décisions deviennent des [D] dans `docs/DESIGN.md`, ses leçons entrent dans la fiche du métier concerné |
 
 - Les quatre premiers métiers sont des skills (`.claude/skills/`) : charger la fiche avant de faire le travail. Le testeur est un agent à part (`.claude/agents/`) : il n'a pas suivi la conversation, et c'est ce qui le rend utile. Un passage par chantier, pas plus.
 - Une petite correction ne passe pas par tout le circuit : la fiche concernée, un test, et c'est livré.
@@ -62,7 +62,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - **Mini-boss :** `Fight.frame_of` donne le cadre d'une attaque ; la règle (`_crush`) et le dessin (`arena._frame_of`) le lisent tous les deux. `grown` = taille affichée et taille de l'ombre ; `there()` = il est sur la carte ; `frozen()` = « Not Responding », dégâts triples, seulement si sa dernière attaque a raté (`landed`). L'œil ne se bat pas [D].
 - **Barre du haut et carte :** `hud.PAGES` = abscisse des traces cliquables, `hud.REGION` = cadre de la carte (TAB).
 - **Fenêtre qu'on traîne :** `_glide` dans `world.gd` avance par petits pas et longe les obstacles, elle ne traverse jamais. `knots.js` fait pareil : une place légale mais sans chemin ne compte pas.
-- **`INSET = 9` :** une case n'est sombre qu'à 9 px du bord. Deux ombres ne communiquent que si elles se recouvrent vraiment à l'écran. Ne pas réduire : c'est ce qui empêchait de tricher.
+- **`INSET = 9` :** la règle rogne chaque fenêtre de 9 px : la lumière passe un peu sous son bord. Le shader fait pareil pour les lampes fixes, donc ce qui arrête MODE 4 se voit toujours (`in_light`, test `rules`). Avant, une bande large de 80 px pouvait l'arrêter en pleine ombre, entre deux fenêtres presque jointes. Deux ombres ne communiquent que si elles se recouvrent vraiment à l'écran. Ne pas réduire : c'est ce qui empêchait de tricher.
 - **Rendu :** deux passes dans la vue `View`. `scene` ou `world` dessine le lieu, `post` relit l'image avec ses mipmaps. Moteur de rendu « Compatibility » (OpenGL).
 - **Galbe :** `contenu = s·(1 + (.032, .055)·s.yx²)`. Les mêmes constantes sont dans `post`, `case`, `glass`, dans `facade.gd` (souris) et dans `tests/test.gd`.
 - **Grande carte :** cases de 10 px sur 4800 × 2700, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 15 fenêtres au plus sur la carte, l'emplacement 15 de l'atlas (2880 × 2080) sert au dialogue de fin.

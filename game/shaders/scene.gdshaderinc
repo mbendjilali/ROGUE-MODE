@@ -29,6 +29,7 @@ const int EDGES = 108;
 const vec2 ATLAS = vec2(2880., 2080.);   // seize emplacements
 const float COLS = 4.;
 const float FAR = 50.;                   // World.FAR
+const float INSET = 9.;                  // Logic.INSET
 uniform vec2 cam;                       // coin de l'écran sur la carte
 uniform vec2 world_size;
 uniform sampler2D board : filter_nearest, repeat_disable;      // peint par board.gd, un point pour 3 unités
@@ -177,15 +178,15 @@ void fragment() {
 		bool eye_on = light_is[i].w > .5;
 		if (eye_on && quiet > .5) { continue; }
 		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
-		float bare = s, high_ = eye_on ? mix(FAR, .9, evil) : tall;
+		float bare = s, high_ = eye_on ? mix(FAR, .9, evil) : tall, in_ = eye_on ? 0. : INSET;      // une lampe fixe passe un peu sous le bord des fenêtres : on voit exactement où elle s'arrête
 		for (int j = 0; j < nb && s > -30.; j++) {
 			if (info[j].x < 0. || eye_on && (info[j].x <= 0. || sb(light[i].xy, box[j], 0.) < 20.)) { continue; }
-			s = min(s, shade_of(P, light[i].xy, box[j], high_).x);
+			s = min(s, shade_of(P, light[i].xy, box[j] + vec4(in_, in_, -2. * in_, -2. * in_), high_).x);
 		}
 		for (int j = 0; j < np && s > -30.; j++) {
 			float near = length(prop[j].xy - light[i].xy) - prop[j].z;
 			if (near > far || near < 20.) { continue; }
-			s = min(s, disc_of(P, light[i].xy, prop[j], high_).x);
+			s = min(s, disc_of(P, light[i].xy, prop[j] - vec4(0., 0., in_, 0.), high_).x);
 		}
 		if (eye_on) {
 			for (int k = 0; k < ns; k++) {

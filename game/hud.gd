@@ -370,7 +370,7 @@ func _draw_region() -> void:
 	# ce qu'elle a, puis les signes
 	_rect(x, y, 236, 2, Color("#2c3640")); y += 24
 	_text(Texts.traces(world.found.size(), world.trace_count()), x, y, 22, PAGE, MONO); y += 26
-	_text(Texts.PROCESS % int(world.process()), x, y, 22, Color("#8fe0ff"), MONO); y += 24
+	_text(Texts.PROCESS % int(world.process() / 10), x, y, 22, Color("#8fe0ff"), MONO); y += 24
 	_rect(x, y, 236, 2, Color("#2c3640")); y += 34
 	for what: String in Texts.LEGEND:
 		var p := Vector2(x + 16, y)

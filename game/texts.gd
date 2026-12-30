@@ -151,7 +151,8 @@ const CLOSE_PAGE := "click: close"
 const NOT_YET := "not found yet"
 static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n, total]
 const HOLD_IT := "hold: stop it, take its process"
-const TAKEN := "+%d process"
+const TAKEN := "+1 battery bar"
+const TAKEN_TIP: Array[String] = ["Its process is yours.", "one more battery bar, in every fight"]
 
 ## Les programmes de la forêt : numéro, ce qu'ils disent quand elle passe, derniers mots. %d : le compte qui avance.
 const PROGRAMS := {
@@ -182,7 +183,7 @@ const GOAL_READY := ["the way out.", "something holds it"]
 const GOAL_DONE := "found"
 const WAY_IN := "IN"
 const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder"}
-const PROCESS := "process +%d"
+const PROCESS := "bars in fights: +%d"
 
 ## Les fenêtres : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo, 4 horloge.
 ## Même dosage que les traces : une phrase claire, une question qui reste.

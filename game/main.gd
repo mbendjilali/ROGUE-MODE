@@ -352,7 +352,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo() or hud.key(e.keycode): return
 	if hud.open and e.keycode in [KEY_R, KEY_SPACE, KEY_E, KEY_ENTER, KEY_KP_ENTER]: return
 	match e.keycode:
-		KEY_R: _reset()
+		KEY_R when not fight: _reset()   # à côté de E : en plein combat, une faute de frappe recommençait tout. La touche RESET du moniteur marche toujours
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
 		KEY_F11: set_full(not facade.full)
 		KEY_ESCAPE when facade.full: set_full(false)
