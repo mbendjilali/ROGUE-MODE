@@ -27,8 +27,12 @@ var _players := {}
 var _rub := AudioStreamPlayer.new()
 var _rub_gain := 0.0
 var _rub_target := 0.0
-var _mob := AudioStreamPlayer.new()      # le public du colisée
-var _mob_gain := 0.0
+var _voices: Array[AudioStreamPlayer] = []      # le public du colisée : huit voix à la fois, jamais une boucle
+var _mob := {}                           # ce qu'ils savent crier (Synth.mob)
+var _turn := 0
+var _said := ""                          # le dernier cri : jamais deux fois de suite le même
+var _shout := 1.0                        # temps avant le prochain cri, et avant la prochaine bribe
+var _bit := 0.0
 var _feet := AudioStreamPlayer.new()     # les petits programmes de la forêt
 var _making := -1
 
@@ -54,14 +58,15 @@ func _ready() -> void:
 	_war.stream = _war_mix
 	_war.bus = &"Music"
 	add_child(_war)
-	for p: AudioStreamPlayer in [_rub, _mob, _feet]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
+	for i in 8: _voices.append(AudioStreamPlayer.new()); _voices[i].bus = &"Effects"; add_child(_voices[i])
+	for p: AudioStreamPlayer in [_rub, _feet]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
 	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.mob(), Synth.patter()))
 	_music.play()
 
 func _exit_tree() -> void:               # ne pas quitter pendant la fabrication des bruitages
 	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 
-func _install(all: Dictionary, rub_: AudioStreamWAV, mob_: AudioStreamWAV, feet_: AudioStreamWAV) -> void:
+func _install(all: Dictionary, rub_: AudioStreamWAV, mob_: Dictionary, feet_: AudioStreamWAV) -> void:
 	for n: StringName in all:
 		_players[n] = []
 		for s: AudioStreamWAV in all[n]:
@@ -71,7 +76,7 @@ func _install(all: Dictionary, rub_: AudioStreamWAV, mob_: AudioStreamWAV, feet_
 			_players[n].append(p)
 	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 	_rub.stream = rub_; _rub.play()
-	_mob.stream = mob_; _feet.stream = feet_; _feet.play()
+	_mob = mob_; _feet.stream = feet_; _feet.play()
 
 func set_volume(v: float) -> void:
 	volume = v
@@ -87,12 +92,26 @@ func enter_fight() -> void:
 	_war_gain.fill(.0001)
 	_war.play()
 
-## La foule hurle quand il se passe quelque chose. Quand il est vaincu, plus un bruit.
-func _crowd(goal: float, dt: float) -> void:
-	_mob_gain = _to(_mob_gain, goal, dt, .12 if goal > _mob_gain or goal == 0 else .8)
-	_mob.volume_linear = _mob_gain
-	if _mob_gain > .002 and _mob.stream and not _mob.playing: _mob.play(fmod(_war.get_playback_position(), _mob.stream.get_length()))      # elle scande sur la musique
-	elif _mob_gain <= .002 and goal == 0 and _mob.playing: _mob.stop()
+## La foule. Des bribes de voix, tout le temps, chacune à sa hauteur ; un cri de temps en temps ; et une clameur quand elle prend un coup,
+## ou un grondement quand c'est lui. Quand il est vaincu, plus un bruit.
+func _crowd(f: Fight, dt: float) -> void:
+	if _mob.is_empty(): return
+	var b := f.boss(); var start := f.trap_long - f.trap if f.trap > 0 else 9.0
+	if f.won or b == null or start < .9: f.roar = 0; return
+	if f.roar: _cry("roar" if f.roar > 0 else "groan", .95); _shout = randf_range(1.4, 2.6); f.roar = 0; return
+	if b.state == Fight.ARRIVE and Fight.waking(b) > 0: return      # il se réveille : elle retient son souffle
+	_bit -= dt; _shout -= dt
+	if _bit <= 0: _bit = randf_range(.05, .38) / (1 + f.cheer); _cry("bits", randf_range(.18, .5), randf_range(.7, 1.6))
+	if _shout > 0: return
+	_shout = randf_range(1.6, 4.2) / (1 + f.cheer)
+	var happy := f.ink < f.full * .55 and not b.frozen(); var all: Array = ["delete", "yes", "task", "close", "more"] if happy else ["boo", "no", "quit"] if b.frozen() else ["delete", "task", "close", "quit", "all", "more"]
+	_cry(all.pick_random(), randf_range(.45, .8), randf_range(.92, 1.1))
+
+func _cry(what: String, loud: float, pitch := 1.0) -> void:
+	if what == _said and what != "bits": return
+	_said = what; _turn = (_turn + 1) % _voices.size()
+	var p := _voices[_turn]
+	p.stream = _mob[what].pick_random(); p.pitch_scale = pitch; p.volume_linear = loud; p.play()
 
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 
@@ -101,7 +120,6 @@ func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
 ## Hors combat : l'ambiance du lieu, et le bourdon du combat, qui monte quand le danger approche.
 func follow_world(w: World, dt: float) -> void:
 	var near := w.threat()
-	_crowd(0, dt)
 	_feet.volume_linear = 2.0 * w.swarm.bustle if w.swarm else 0.0      # quand ils se figent, ce silence prévient
 	if not _war.playing: _war.play()
 	_blend(.42 * near, dt)
@@ -137,8 +155,7 @@ func heartbeat() -> float: return fmod(_war.get_playback_position() + AudioServe
 ## La lumière étouffe le son.
 func follow_fight(f: Fight, dt: float) -> void:
 	_feet.volume_linear = move_toward(_feet.volume_linear, 0, dt)
-	var b := f.boss() if f.sealed else null; var rising := b != null and b.state == Fight.ARRIVE and Fight.waking(b) > 0      # il se réveille : elle retient son souffle
-	_crowd(0.0 if not f.sealed or f.won or rising or f.trap > 0 and f.trap_long - f.trap < .9 else .22 + .58 * f.cheer, dt)
+	if f.sealed: _crowd(f, dt)
 	if f.dusk > 0:                       # le combat est gagné : la musique de nuit revient
 		_go(1, 1); _blend(0, dt)
 		for i in 4: _layer(i, [1.0, .55, .8, .35][i], dt, .4)

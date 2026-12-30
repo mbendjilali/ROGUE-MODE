@@ -13,6 +13,10 @@ const MONO := preload("res://fonts/VT323.woff2")
 const SwarmView := preload("res://swarm_view.gd")
 
 var world: World
+var depth := true                        # le relief : arbres hauts, crevasses ouvertes. Un réglage, sans effet sur les règles
+var hands: Array[Vector4] = []           # les bricoleurs de l'étage du dessous (Under.hands)
+var _rise := 0.0
+var _deep := 0.0
 var cam := Vector2.ZERO                  # coin de l'écran sur la carte
 var alert := 0.0                         # 0 : œil ambré, 1 : œil rouge
 var _eye_shown := 0.0
@@ -39,6 +43,7 @@ func follow(dt: float, pointer: Vector2, now := false) -> void:
 
 func step(dt: float) -> void:
 	if not fight: _t += dt               # en combat, advance() s'en charge
+	_deep = move_toward(_deep, 1.0 if depth else 0.0, dt * 1.6); _rise = move_toward(_rise, 0.0 if not depth or world.here().knot else .6 if fight else 1.0, dt * 1.6)      # dans un puzzle, tout est plat : on y vise au pixel
 	alert = move_toward(alert, 1.0 if fight and fight.dusk == 0 and not fight.won else 0.0, dt * (5 if fight else 1.2))
 	var open := (1.0 if fight.lamp_off <= 0 else 0.0) if fight else 1.0 if world.eye_open() else 0.0
 	_eye_shown = move_toward(_eye_shown, open, dt * 3)
@@ -108,7 +113,10 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for r: Rect2 in world.zones.slice(1).map(func(z: World.Zone) -> Rect2: return z.box) + world.rooms.slice(0, 1).map(func(r: Array) -> Rect2: return r[0]): hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
 	var n := light.size()
 	light.resize(10); about.resize(10)
-	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)], ["life_at", SwarmView.corner(cam) - cam], ["living", 1.0 if world.swarm else 0.0]]:
+	var hand := PackedVector4Array()
+	for q in hands: if _deep > 0 and hand.size() < 12 and Rect2(-80, -80, 1760, 1060).has_point(Under.EYE + (Vector2(q.x, q.y) - cam - Under.EYE) / (1 + q.z * _deep)): hand.append(Vector4(q.x - cam.x, q.y - cam.y, q.z, q.w))
+	var nh := hand.size(); hand.resize(12)
+	for k: Array in [["rise", _rise if world.swarm else 0.0], ["sunk", _deep if world.swarm else 0.0], ["hand", hand], ["nh", nh], ["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)], ["life_at", SwarmView.corner(cam) - cam], ["living", 1.0 if world.swarm else 0.0]]:
 		m.set_shader_parameter(k[0], k[1])
 
 ## L'œil, dessiné par post.gdshader. flick : son éclat.

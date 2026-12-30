@@ -219,9 +219,9 @@ func screen() -> void:
 	main.hud.close(); main._on_chosen(&"threads", 0); _pump(main, 1.5)
 	check(main.world == w and main.fight == null and not main.arena.visible, "et l'on retrouve la foret")
 	w.pieces = {host = true}; w.save = 2
-	click.call(Vector2(240, 18)); click.call(Vector2(260, 36 + 6 + 32 * 3 + 16))
+	click.call(Vector2(240, 18)); click.call(Vector2(260, 36 + 6 + 32 * 4 + 16))
 	_pump(main, .3); check(main.hud.open == &"menu" and main.world == w, "New game demande confirmation")
-	click.call(Vector2(260, 36 + 6 + 32 * 3 + 16)); _pump(main, 1.5)
+	click.call(Vector2(260, 36 + 6 + 32 * 4 + 16)); _pump(main, 1.5)
 	check(main.world is Desktop and not main._kept.has("threads") and not main._kept.has("desk"), "puis tout recommence")
 	main._on_chosen(&"threads", 0); _pump(main, 1.5)
 	check(main.world != w and main.world.pieces.is_empty(), "la foret aussi")
@@ -331,6 +331,36 @@ func fight() -> void:
 		check(f.smash_id == 1 and f.foes[0].hp <= Fight.FOE_HP - Fight.SMASH_HIT and f.foes[0].state == Fight.STUNNED and f.panes[0].v.length() > 300, "%s d'abord : la frappe tournoyante assomme et lance les fenetres" % first)
 	f.rush(); _run(f, .1); before = f.rushing > 0; _run(f, Fight.SMASH_REST); f.rush(); _run(f, .05)
 	check(not before and f.rushing > 0, "apres elle, la ruee se fait attendre")
+	# enchaîner
+	f = _duel(Fight.STALK); f.lamp_off = 99; f.foes[0].clock = 9; f.foes[0].hp = 9; f.foes[0].at = Vector2(700, 450); f.aim_at = Vector2(300, 450); f.rush(); _run(f, .19 + .16); var hp := f.foes[0].hp; before = f.at.x < f.foes[0].at.x - 60; f.slash(); f.release(); _run(f, .14)
+	check(before and f.kind == Fight.STAB_BACK and hp - f.foes[0].hp == 2 and f.cut_dir.x > .8, "apres l'avoir traverse, un clic le frappe dans le dos, sans viser")
+	check(str(f.line) == str([&"rush", &"backstab"]), "et l'enchainement s'ecrit : %s" % [f.line])
+	f = _duel(Fight.CHARGE); f.lamp_off = 99; f.foes[0].hp = 9; f.aim_at = Vector2(520, 450); f.guard = true; f.guard_for = 1; _run(f, .28); hp = f.foes[0].hp; f.guard = false; f.aim_at = Vector2(800, 100); f.slash(); f.release(); _run(f, .16)
+	check(hp == 9 and hp - f.foes[0].hp == 2 and f.kind == Fight.COUNTER, "apres une parade, un clic part aussitot vers elle : %d" % (hp - f.foes[0].hp))
+	var parry := func(first: float, press: float) -> Fight:      # un clic a l'instant first, le bouclier leve a l'instant press, la charge arrive vers .27 s
+		var g := _duel(Fight.CHARGE); g.lamp_off = 99; g.foes[0].hp = 9; g.foes[0].at = Vector2(420, 450); g.aim_at = Vector2(300, 450); g.guard = press < 0
+		if press < 0: g.guard_for = 1
+		for i in 40:
+			if absf(i * DT - first) < DT * .5: g.slash(); g.release()
+			g.guard = press < 0 or i * DT >= press
+			g.frame(DT)
+			if g.foes[0].state != Fight.CHARGE: break
+		return g
+	f = parry.call(.05, -1.0); check(f.ink == Fight.INK and f.parries == 0 and f._prey_t <= 0, "bouclier tenu et epee martelee : le coup est arrete, sans parade parfaite ni riposte")
+	f = parry.call(-1.0, .14); check(f.parries == 1 and f._prey_t > 0, "bouclier leve au dernier moment : parade parfaite, et riposte")
+	var fill := func(moves: Array) -> float:
+		var g := _duel()
+		for i in moves.size(): g._land(moves[i], i + 1); g._charge_fury(Fight.FURY_HIT * g._gain)
+		return g.fury
+	check(fill.call([&"cut", &"rush", &"backstab", &"heavy", &"cut"]) > fill.call([&"cut", &"cut", &"cut", &"cut", &"cut"]) * 2, "varier remplit la barre deux fois plus vite que repeter")
+	# le coup charge
+	var hold := func(seconds: float, far: float, way := Vector2.ZERO) -> Fight:
+		var g := _duel(Fight.STALK); g.lamp_off = 99; g.foes[0].hp = 99; g.foes[0].clock = 9; g.foes[0].hold = 9; g.foes[0].at = Vector2(800 - far, 450); g.aim_at = Vector2(100, 450); g.steer = way; g.slash(); _run(g, seconds); g.release(); g.steer = Vector2.ZERO; _run(g, .2); return g
+	check(99 - (hold.call(Fight.WIND + .05, 230.0) as Fight).foes[0].hp == Fight.HEAVY_HIT, "clic tenu une demi-seconde, puis relache : un grand coup, de loin")
+	check((hold.call(Fight.WIND - .1, 230.0) as Fight).heavy_id == 0, "relache trop tot : rien de plus que le clic")
+	check(absf((hold.call(1.5, 700.0, Vector2.UP) as Fight).at.y - 450) < Fight.SPEED * 1.5 * .72, "elle est lente tant qu'elle charge")
+	f = _duel(); f.slash(); _run(f, .7); f.guard = true; _run(f, .05); before = f.wind == 0 and f.guarding; f.guard = false; _run(f, .7); f.rush(); _run(f, .05)
+	check(before and f.wind == 0 and f.rushing > 0, "le bouclier et la ruee annulent la charge")
 	f = _duel(); f.lamp_off = 9; f.ink = 50; _run(f, 3)
 	check(f.ink > 50 and f.ink < 58, "l'ombre soigne peu : %.0f d'encre en 3 secondes" % (f.ink - 50))
 	f = _duel(Fight.CHARGE); f.at = Vector2(800, 800); f.foes[0].chain = 1; f.foes[0].left = 60; _run(f, .15)
@@ -371,7 +401,8 @@ func fight() -> void:
 	var e := InputEventKey.new()
 	e.keycode = KEY_SPACE; e.physical_keycode = KEY_SPACE; e.pressed = true
 	root.push_input(e)
-	check(main.fight._slash_wish > 0 and main.fight._rush_wish > 0, "clic : epee, espace : ruee")
+	check(main.fight._slash_wish > 0 and main.fight._rush_wish > 0 and main.fight.hold, "clic : epee, espace : ruee"); _button(main, Vector2(900, 10), false)
+	check(not main.fight.hold, "relacher le clic au-dessus de la barre du haut compte aussi")
 	e = InputEventKey.new(); e.keycode = KEY_E; e.pressed = true
 	root.push_input(e)
 	check(main.fight._super_wish > 0, "E : super-combo")
@@ -569,11 +600,25 @@ func eye() -> void:
 		if main.fight == null: break
 	check(main.fight == null and w.hides == 1 and w.at.distance_to(nook) < 60, "hors de vue assez longtemps, elle leur echappe")
 	check(w.dazed > 3 and main.hud._banner == Texts.HID[0], "l'oeil reste ferme un moment")
+	# une lecon par combat, jusqu'a ce qu'elle soit apprise
+	var lesson := func() -> StringName: main._hunt(Fight.HUNTS[0]); return main.fight.lesson
+	main._kept.erase("moves"); var told := [lesson.call(), lesson.call(), lesson.call()]
+	check(str(told) == str([&"cut", &"cut", &"backstab"]), "un geste pas reussi revient une fois, puis cede la place : %s" % [told])
+	main.fight._land(&"cut", 7); var kept: StringName = main.fight.lesson; main.fight._land(&"backstab", 8)
+	check(kept == &"backstab" and main.fight.lesson == &"" and main._kept.moves.backstab == -1, "reussi, il ne revient plus")
+	# il change de fenetre
+	f = main.fight; f.slash(); main._notification(NOTIFICATION_APPLICATION_FOCUS_OUT); var still := f.time
+	for i in 30: main._process(DT)
+	check(f.time == still and not f.hold, "le joueur est parti dans une autre fenetre : le combat l'attend"); main._notification(NOTIFICATION_APPLICATION_FOCUS_IN); main._process(DT)
+	check(f.time > still, "et reprend avec lui")
 	main._hunt(Fight.HUNTS[0]); f = main.fight; f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
 	for i in 200:
 		main._process(DT)
 		if main.fight == null: break
 	check(main.fight == null and main.hud._banner == Texts.BEATEN[0], "toutes detruites : l'exploration reprend")
+	var tree: World.Program = w.programs.filter(func(q: World.Program) -> bool: return not q.dead)[0]; var spot := Vector2(tree.at.x, tree.at.y)
+	w.press(spot); var early := w.grip; w.release(); w._fresh = 0; w.press(spot)
+	check(early == null and w.grip == tree, "un clic encore tenu a la fin d'un combat n'arrete pas un programme"); w.release()
 	w.save = 1; main._hunt(Fight.HUNTS[0]); f = main.fight
 	for i in 60: main._process(DT)
 	f.ink = 0; f.safe_for = 0; f.dead = .01
@@ -674,6 +719,19 @@ func _gatekeeper() -> void:
 	var tips := []; f.cue.connect(func(t: String, _u: String, _s: float) -> void: tips.append(t))
 	for far: float in [120, 420]: f.at = o.at + Vector2(far, 0); f.shy = Fight.SHY; o.state = Fight.STALK; o.clock = 0; o.last = Fight.AWAY; o.patience = 3; f._command(o, DT)
 	check(tips == [Texts.BOSS_NEAR[0], Texts.BOSS_SHY[0]], "les conseils suivent ce qu'elle fait : %s" % [tips])
+	f.roar = 0; face.call(Fight.SWELL, Vector2(30 - half.x, 0)); var before := f.roar == 1; f._freeze(o, Fight.STUNNED, .1)
+	check(before and f.roar == -1, "la foule exulte quand elle est touchee, et gronde quand il se fige")
+	# le coup chargé, contre lui : une annonce se coupe tant qu'elle est turquoise, une fois
+	var cleave := func(clock: float) -> bool:
+		o.at = Socket.CENTER; o.state = Fight.SWELL; o.warn = Fight.MAX_WARN; o.clock = clock; o.open = false; f.at = o.at + Vector2(-260, 0); f.v = Vector2.ZERO; f.rush_rest = 0; f.rushing = 0; f.safe_for = 9; f.aim_at = o.at; f.heavy = 0; f.slash(); f.wind = 9; f.release()
+		for i in 3: f.frame(DT)
+		return o.state != Fight.SWELL
+	o.poise = 0; check(not cleave.call(.15) and cleave.call(.8), "un coup charge coupe son annonce, tant qu'elle n'est pas jaune")
+	check(not cleave.call(.8) and o.poise > 0, "mais pas deux fois de suite")
+	o.open = false; o.state = Fight.STALK; o.clock = 9; o.poise = 0
+	# marteler ESPACE : elle passe, il ne se fige pas
+	o.dared = -1; f._spammed = true; f._since_rush = 0; f._dare(o, true); before = not o.open; f._spammed = false; f._dare(o, true)
+	check(before and o.open, "marteler ESPACE ne compte pas comme une audace"); o.open = false
 	# les blocs
 	var b := f.blocks[0]; var bad := 0
 	for i in 3000:

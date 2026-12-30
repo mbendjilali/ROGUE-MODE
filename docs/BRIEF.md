@@ -1,49 +1,62 @@
-# Chantier en cours : la forêt vivante
+# Chantier en cours : les combos et le coup chargé
 
-Un seul chantier à la fois. **Validé par Moussa le 30 décembre 2026**, livré le même jour, à juger en jouant. Trois corrections de l'arène sont livrées avec lui (`docs/ESSAIS.md`, septième essai).
+Un seul chantier à la fois. **Validé par Moussa le 30 décembre 2026**, livré le même jour, à juger en jouant. Une démonstration de relief est livrée avec lui (en bas de page).
 
 ## Pourquoi
-« Dans Thread Forest, à part les Sentinelles, il n'y a pas de vie. » C'est pourtant là que l'ordinateur travaille : « plein de petits programmes à la tâche, où ça grouille de vie, ça va très très vite, qui déplacent des blocs. »
+« Je commence à trouver les mécaniques de combat trop restreintes : on devrait pouvoir lier nos combos. » Et, trouvé par le testeur : marteler ESPACE et clic sans regarder gagnait plus d'une fois sur quatre.
 
 ## À la fin, le joueur doit
-- **voir** un lieu qui travaillait avant lui, et qui se moque bien de lui ;
-- **remarquer** que les petits programmes se figent juste avant que ROGUE ne regarde, et s'en servir ;
-- **hésiter**, au moins une fois, avant d'arrêter un programme, parce qu'il voit qui en vivait.
+- **enchaîner** sans s'arrêter : chaque geste qui touche en appelle un autre, et il le voit écrit à l'écran ;
+- **choisir** son coup selon ce que fait l'ennemi, au lieu de toujours frapper pareil ;
+- **sentir** que varier paie, et que marteler ne paie pas.
 
-## Qui ils sont
-- **Des porteurs**, en file sur des pistes peintes sur le circuit, un bloc de couleur sur la tête. Ils tiennent leur droite, posent leur bloc sur la pile du bout, en prennent un autre, et repartent.
-- **Trois trieuses**, où des petites mains rangent des colonnes par taille. Quand tout est rangé, tout s'écroule, et on recommence.
-- **Chaque arbre qui parle a les siens**, à son image : ceux d'`idle_0` dorment, ceux de `wait_17` font la queue, ceux de `zombie_9` portent une pile d'un côté, puis la rapportent.
-- De temps en temps, l'un d'eux marmonne trois mots.
+## Les gestes
+| Geste | Comment | Ce qu'il fait |
+|---|---|---|
+| **Coup** (`cut`) | clic | Comme avant |
+| **Ruée** (`dash`) | ESPACE | Comme avant |
+| **Dans le dos** (`backstab`) | un clic juste après avoir traversé un ennemi | Elle se retourne et frappe deux fois plus fort |
+| **Riposte** (`riposte`) | un clic juste après avoir arrêté un coup au bouclier | Elle bondit sur celui qui l'a frappée, deux fois plus fort |
+| **Tourbillon** (`whirl`) | ESPACE et clic ensemble | Comme avant |
+| **Coup chargé** (`cleave`) | tenir le clic une demi-seconde, relâcher | Une grande lame droite traverse tout sur trois fois la longueur de l'épée, assomme les Sentinelles, fait voler les fenêtres |
 
-## Les règles
-| Situation | Ce qu'ils font |
-|---|---|
-| MODE 4 à moins de 58 pixels | Ils la contournent. Elle ne pousse personne, personne ne l'arrête |
-| Un regard de ROGUE approche, œil ou Sentinelle | Ils se figent un peu avant qu'il n'arrive, et leurs pas se taisent |
-| Dans une lampe fixe | Rien : la lumière ne leur fait rien |
-| On arrête leur programme | Ils lâchent leurs blocs et s'arrêtent. Un seul continue : personne ne lui a dit. Il n'y a plus d'alarme à cet endroit |
-| Un combat | Ils ont tous disparu, et reviennent après |
-
-Ils n'entrent jamais dans un puzzle, ne changent aucune ombre, et n'existent ni sur le bureau ni dans l'arène.
+- **Le prix du coup chargé :** pendant qu'elle le prépare, elle marche deux fois moins vite et n'a pas de bouclier. Un coup reçu, une ruée ou le bouclier l'annulent.
+- **Contre le Gatekeeper :** il coupe une attaque tant que son cadre est turquoise, mais pas deux fois de suite. En jaune, trop tard : c'est la ruée qu'il faut.
+- **En fin d'enchaînement**, il se prépare plus vite.
+- **Varier :** changer de geste rend un peu de ruée, et un geste nouveau remplit la barre orange trois fois plus vite qu'un geste répété.
+- **Marteler :** une ruée lancée moins d'une seconde après la précédente ne fige plus le Gatekeeper. Une parade parfaite demande d'avoir baissé son bouclier soi-même, et une riposte, de ne pas frapper déjà.
 
 ## Ce que le joueur apprend, dans l'ordre
-1. Dès le premier écran, une file passe devant elle, sans danger. Elle dit qu'ils sont tous en retard.
-2. Ils traversent la lumière d'une lampe. Elle, non : elle le remarque.
-3. La première fois qu'ils se figent près d'elle, elle dit ce que ça veut dire. Une seule fois, et ce tout premier regard hésite 3,5 secondes : on apprend sans danger, puis avec.
-4. S'il arrête un programme, il voit les siens tout lâcher.
+Un geste par combat, dans la forêt, jamais deux : d'abord les commandes, puis le dos, le coup chargé, la riposte, et varier. La phrase est écrite en bas de l'écran, où elle ne cache personne, et y reste jusqu'à ce que le geste soit réussi. Pas réussi en deux combats, il cède la place et revient plus tard. Le chantier du premier quart d'heure les fera apprendre en jouant, un à un.
+
+## Ce qu'on voit et entend
+- Chaque coup a ses propres images, peintes d'avance comme la rafale du Gatekeeper.
+- L'enchaînement s'écrit en bas de l'écran comme une ligne de commande : `> dash | backstab | cleave`.
+- La charge allume douze crans autour d'elle. Pleine, tout clignote ; coupée, ils s'éparpillent.
+- Trois bruits de coup en plus.
+- **La foule :** ce ne sont plus des voix en boucle. Neuf cris de robots, chacun en trois versions, choisis selon ce qui se passe. Entre deux, elle se tait.
 
 ## On ne touche pas
-Les puzzles, les traces, les Sentinelles, la difficulté, la musique. Un seul bruit s'ajoute : leurs pas.
+Le croissant de l'épée, la ruée, le bouclier, les Sentinelles, le dessin et les attaques du Gatekeeper, les musiques, la difficulté approuvée.
 
 ## Fini quand
-- Neuf fois sur dix, ils se figent avant que ROGUE ne la voie, assez tôt pour bouger (une seconde et demie).
-- En vignette, on trouve encore MODE 4, les traces et les Sentinelles.
+- Un joueur moyen gagne aussi souvent qu'avant, à dix points près.
+- Marteler ne gagne pas plus d'une fois sur dix.
 - Une image se calcule en moins de 8 ms.
-- Le testeur parle d'eux sans qu'on lui en parle.
 - Moussa a joué.
 
 ## Mesuré à la livraison
-- Vue 45 fois par ROGUE, elle a été prévenue 44 fois, 3,4 secondes avant en moyenne.
-- Ils se figent aussi pour un regard qui passe à côté : une alerte n'est pas une certitude.
-- 1,8 ms par image dans la forêt, contre 1,7 avant.
+- Contre le Gatekeeper, le robot moyen gagne 47 fois sur 96 (39 avant), le robot habile 24 sur 24. Reculer ou tourner en rond : 0 sur 24, comme avant. Les nouveaux gestes le rendaient trop facile : il a 340 de vie, contre 300.
+- Marteler ESPACE et clic : moins d'une fois sur dix. Avant : 65 sur 240.
+- Tenir le bouclier et marteler le clic : 8 sur 144. Le testeur avait trouvé cette faille, qui gagnait 91 fois sur 144.
+- 2 ms par image en combat.
+
+---
+
+# Démonstration : le relief dans la forêt
+Demandée par Moussa : « une fausse 3D avec un effet de parallaxe. Un peu comme une ville à la Blade Runner. » Touche **P** pour l'allumer et l'éteindre, afin de comparer.
+
+- Les arbres et les composants se dressent et penchent quand la caméra bouge.
+- Six crevasses laissent voir l'étage du dessous : une ville de cartes soudées, ses néons, son trafic, et de petits soudeurs au travail.
+- **Rien ne change dans les règles** : ombres, chemins et puzzles sont les mêmes, et MODE 4 passe au-dessus des crevasses. Pendant un puzzle le relief s'aplatit, pour qu'une ombre reste exactement là où on la voit. En combat, il baisse d'un tiers.
+- Moins d'une milliseconde de plus par image.

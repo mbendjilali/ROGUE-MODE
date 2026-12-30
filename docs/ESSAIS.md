@@ -6,6 +6,28 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Huitième essai, Moussa, 30 décembre 2026
+La forêt vivante et les corrections de l'arène.
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| La foule ressemble un peu à des voix, pas trop à des voix de robots | Réglage | Neuf cris passés dans un synthétiseur vocal des années 80 : trois résonances, une seule note tenue, hachée. Trois versions de chacun | **Corrigé**, à écouter |
+| Le son est répété en boucle, « ce qui est immédiatement lassant » | Conception | Il n'y a plus de boucle. La foule crie quand il se passe quelque chose, gronde quand le Gatekeeper est touché, et se tait entre deux | **Corrigé**, à écouter |
+| La rafale est cool, le Gatekeeper fait bien son poids | | Ne plus y toucher | [D] |
+| Rendre les cartes plus intéressantes, avec une fausse 3D et un effet de parallaxe, « un peu comme une ville à la Blade Runner » | Conception | Une démonstration dans la forêt, touche P pour comparer | **Livrée**, à juger |
+| Un monde labyrinthique, à trois échelles, qui nous emmène plus profond | Conception | Un nouveau poste, `level-designer`, et une proposition de carte du monde | **Proposition en cours** |
+
+## Pendant le chantier des combos, le testeur, 30 décembre 2026
+
+| Ce qu'il a trouvé | Ce qu'on en fait | État |
+|---|---|---|
+| Tenir le bouclier et marteler le clic bat le Gatekeeper 91 fois sur 144. Chaque coup baissait et relevait le bouclier, et le jeu y voyait une parade parfaite | Une parade parfaite demande d'avoir baissé le bouclier soi-même ; une riposte, de ne pas frapper déjà. Après : 8 fois sur 144 | **Corrigé** |
+| Les leçons de combat passent en 4,5 secondes, pendant qu'on se fait frapper, cachent une Sentinelle, et ne reviennent jamais | Un geste par combat, écrit en bas de l'écran jusqu'à ce qu'il soit réussi | **Corrigé**, à revoir avec la chute |
+| Changer de fenêtre ne met pas le combat en pause | Le combat attend le retour du joueur | **Corrigé** |
+| On ne sait pas quand le coup chargé est prêt, ni qu'il a été coupé | Douze crans s'allument autour d'elle, clignotent, ou s'éparpillent | **Corrigé**, à juger |
+| Un clic encore tenu à la fin d'un combat peut arrêter un programme | Impossible pendant la seconde qui suit | **Corrigé** |
+| Il a d'abord pris les crevasses pour des plaques en relief | Leur paroi s'assombrit vers le bas, et le bord le plus proche ne brille plus | **Corrigé**, à juger |
+
 ## Septième essai, Moussa, 30 décembre 2026
 L'arène, première version.
 
@@ -14,9 +36,9 @@ L'arène, première version.
 | Les sons de la foule, c'est du bruit blanc | Réglage | Vrai, et mesurable : c'étaient les deux sons les plus proches du bruit blanc du jeu. Ce sont maintenant des voix, qui scandent sur le tempo de la musique et hurlent quand il se passe quelque chose | **Corrigé**, à écouter |
 | Le Gatekeeper est lourd, ses sons au décrochage ne le disent pas | Réglage | L'arrachement était quatre fois moins fort que la frappe tournoyante de MODE 4. Huit broches de plus en plus graves, la foule qui retient son souffle, il force, il s'arrache, il retombe | **Corrigé**, à écouter |
 | Sa rafale n'est pas assez nerveuse | Réglage | Douze coups au lieu de cinq, vingt par seconde, un souffle, et le dernier compte double. Mêmes dégâts au total, même couloir, même temps pour l'esquiver | **Corrigé**, à juger |
-| Certains dessins d'attaque sont simplistes | Conception | Un décor est peint d'avance, une attaque était dessinée à chaque image, donc avec peu de formes. La rafale est maintenant peinte d'avance, image par image | **Corrigé** pour la rafale ; les autres attaques, à voir avec Moussa |
-| Les mécaniques de combat sont trop restreintes, on devrait pouvoir lier nos combos | Conception | Proposition faite à Moussa | **À valider** |
-| Un coup d'épée chargé, en maintenant le clic gauche | Conception | Dans la même proposition | **À valider** |
+| Certains dessins d'attaque sont simplistes | Conception | Un décor est peint d'avance, une attaque était dessinée à chaque image, donc avec peu de formes. La rafale est maintenant peinte d'avance, image par image | **Corrigé** pour la rafale, puis pour les coups de MODE 4 |
+| Les mécaniques de combat sont trop restreintes, on devrait pouvoir lier nos combos | Conception | Tout geste qui touche en appelle un autre. Deux coups nouveaux, dans le dos et riposte. Varier paie, marteler non | Chantier des **combos**, **livré**, à juger |
+| Un coup d'épée chargé, en maintenant le clic gauche | Conception | Tenir, relâcher : une lame qui traverse tout. En échange, elle est lente et sans bouclier | Dans le même chantier, **livré**, à juger |
 
 ## Sixième essai, Moussa, 30 décembre 2026
 Deux parties, de l'intro au Gatekeeper.
@@ -56,7 +78,7 @@ Il a remarqué les petits programmes « tout de suite, sans qu'on m'en parle »,
 | La première attaque arrive avant que le joueur ait appris à la voir venir : 65 joueurs simulés sur 120 n'avaient jamais lu la phrase qui l'explique | Le tout premier regard hésite 3,5 s, et la phrase passe avant toutes les autres. Après : aucun, et 3,7 s pour la lire au pire | **Corrigé** |
 | Arrêter un programme attire ROGUE, et rien ne le dit | Le bandeau et MODE 4 le disent | **Corrigé** |
 | Le Gatekeeper reproche au joueur de s'éloigner alors qu'il est collé à lui | Le conseil dépend de ce qu'il fait. Tombé sans l'avoir jamais figé, on lui redit la règle | **Corrigé** |
-| Marteler ESPACE et clic sans regarder gagne 65 fois sur 240, en deux fois moins de temps qu'un joueur moyen | Pour le chantier des combos : répéter le même geste doit rapporter moins | **À faire** |
+| Marteler ESPACE et clic sans regarder gagne 65 fois sur 240, en deux fois moins de temps qu'un joueur moyen | Répéter le même geste rapporte moins, et une ruée lancée trop tôt après une autre ne fige plus le Gatekeeper. Après : moins d'une fois sur dix | **Corrigé** |
 | Un programme pouvait mourir alors qu'on avait lâché le bouton, carte ouverte | Ouvrir un menu lâche ce qu'on tenait | **Corrigé** |
 
 En passant, trouvé par les tests au hasard : sur le bureau du début, une lettre à la main et collée contre un dossier, elle rouvrait la lettre au lieu de la ranger. **Corrigé.**
@@ -64,7 +86,9 @@ En passant, trouvé par les tests au hasard : sur le bureau du début, une lettr
 ## L'ordre [D]
 **Chantier A, l'arène et ses combattants**. D'abord, parce que la direction est déjà acceptée, et parce que la poursuite du chantier B aura besoin de Sentinelles plus malignes. **Livré le 30 décembre.**
 
-**Ensuite, la forêt vivante** (`docs/BRIEF.md`), demandée par Moussa [D]. **Livrée le 30 décembre.**
+**Ensuite, la forêt vivante**, demandée par Moussa [D]. **Livrée le 30 décembre.**
+
+**Puis les combos et le coup chargé** (`docs/BRIEF.md`), demandés par Moussa [D]. **Livrés le 30 décembre.**
 
 **Chantier B, le premier quart d'heure**, en deux livraisons :
 1. **Avant la chute.** Le joueur appuie sur le bouton du moniteur. Le PC démarre, et son écran de démarrage est le menu du jeu. Installation de MODE 4 : le joueur donne son nom, B&Mo présente son assistante. Pas de film à regarder : à chaque étape, il clique. Puis le bureau, le choc musical, et la fuite.

@@ -8,6 +8,7 @@ class_name Fight extends RefCounted
 
 signal noise(sound: StringName)
 signal cue(name: String, under: String, seconds: float)      # bandeau
+signal learned(what: StringName)         # le geste que ce combat propose d'essayer, réussi
 signal spoken(text: String)
 signal spark(at: Vector2, dir: Vector2, kind: int, count: int)      # kind : 0 pixels, 1 métal, 2 éclat de fenêtre, 3 impact d'épée
 
@@ -37,6 +38,28 @@ const REACH := 88.0                      # épée
 const ARC := 1.15                        # demi-angle, en radians
 const SWING := .15
 const SWING_REST := .27
+enum {CUT, STAB_BACK, COUNTER}           # les coups d'épée
+## L'enchaînement : tout coup qui touche en appelle un autre. Varier remplit la barre de super-combo, répéter la remplit à peine.
+const LINE := 1.3                        # après ce temps sans toucher, l'enchaînement est perdu
+const GAINS := [.6, 1.2, 2.0]            # part de FURY_HIT : le même geste que le précédent, un des quatre derniers, ou un nouveau
+const GIVE_BACK := .16                   # changer de geste rend ce temps à la ruée : elle garde sa recharge, un peu plus courte
+const BACK := .50                        # après avoir traversé un ennemi : un clic le frappe dans le dos
+const RIPOSTE := .50                     # après une parade : un clic part aussitôt, vers celui qu'elle a paré
+const COUNTER_CALM := .32                 # …sauf si elle frappait déjà : la riposte se décide, elle n'arrive pas toute seule à qui martèle
+const COUNTER_HIT := 2                   # ce que font ces deux coups-là
+const COUNTER_NEAR := 330.0              # elle bondit jusqu'à lui, s'il n'est pas plus loin
+const SPAM := 1.0                        # une ruée partie si tôt après la précédente ne compte pas comme une audace : marteler ESPACE ne paie pas
+## Le coup chargé : on garde le clic tenu, on relâche.
+const WIND := .50
+const WIND_QUICK := .34                  # pour finir un enchaînement
+const WIND_SHOWS := .17                  # avant, ce n'est qu'un clic un peu long
+const WIND_SPEED := 150.0                # elle est lente, et sans bouclier
+const HEAVY := .16                       # le coup lui-même
+const HEAVY_REACH := 250.0
+const HEAVY_HALF := 52.0
+const HEAVY_HIT := 5
+const HEAVY_REST := .36
+const HEAVY_POISE := 5.0                 # le mini-boss, coupé dans son élan, ne l'est plus avant ce temps
 const SHIELD := Vector2(10, 46)          # demi-épaisseur, demi-largeur
 const SHIELD_AT := 40.0
 const PANE_T := .7                       # hauteurs, donc longueurs d'ombre, comme dans les puzzles (.3 à .6)
@@ -49,6 +72,7 @@ const SHIELD_BACK := 3.0                 # secondes pour se refaire entièrement
 const SHIELD_BROKEN := 5.0               # secondes sans bouclier s'il est brisé
 const GUARD_ANGLE := 1.0
 const PERFECT := .2                      # bouclier levé depuis moins longtemps que ça : parade parfaite
+const LOWERED := .25                     # mais il faut l'avoir baissé soi-même ce temps-là : tenir le clic droit et marteler l'épée parait tout
 const BODY := 17.0
 const FOE := 29.0                        # rayon des chocs
 const FOE_BOX := Vector2(34, 31)         # demi-taille de sa fenêtre, celle qui fait de l'ombre
@@ -137,10 +161,10 @@ const HUNTS := [[[2, 2, 1, 1, .42, .75, 0]], [[3, 2, 2, 1, .46, .80, 0]], [[4, 3
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
 const RING_DRAIN := 5.0                  # son projecteur est lent, et brûle moins : il empêche de camper, il ne gagne pas le combat à lui seul
 const BOSS := 2.9                        # taille
-const BOSS_HP := 300
+const BOSS_HP := 340
 const BOSS_LOCKS := 3
 const BOSS_GAIN := 40.0                  # vie rendue quand un cadenas saute
-const BOSS_POISE := 6.0                  # assommé une fois, il ne l'est plus avant ce temps
+const BOSS_POISE := 10.0                 # assommé une fois, il ne l'est plus avant ce temps
 const BOSS_GIRTH := 48.0                 # devant un bloc ou les gradins : plus fin que sa fenêtre
 const BOSS_SPEED := 150.0
 const BOSS_CALL := 1                     # Sentinelles appelées à chaque cadenas brisé
@@ -257,6 +281,7 @@ class Foe:
 	var swing_seen := -1
 	var rush_seen := -1
 	var smash_seen := -1
+	var heavy_seen := -1
 	var poise := 0.0
 	var near_for := 0.0                  # depuis combien de temps MODE 4 est tout contre elle
 	var snap := false                    # charge courte
@@ -277,6 +302,7 @@ var sealed := false                      # le colisée : pas de fuite possible
 var blocks: Array[Block] = []            # …et ses deux gros blocs : la seule ombre
 var trap_long := TRAP
 var risks := 0                           # combien de fois il s'est figé
+var roar := 0                            # …et ce qu'ils en pensent : 1, ils exultent ; -1, ils grondent. sound.gd le lit, puis l'efface
 var cheer := 0.0                         # les gradins viennent de voir quelque chose
 var drain := LIGHT_DRAIN
 var light_reach := INF                         # portée de la lumière
@@ -335,6 +361,7 @@ var dead := 0.0
 var safe_for := 0.0                      # invulnérable après un coup
 var rushing := 0.0                       # ruée en cours : temps restant
 var rush_rest := 0.0
+var _rush_at := -9.0
 var rush_dir := Vector2.RIGHT
 var rush_from := Vector2.ZERO
 var rush_id := 0
@@ -348,10 +375,29 @@ var swing_id := 0
 var swing_side := 1.0
 var combo := 0
 var _combo_t := 0.0
+var kind := CUT                          # le coup d'épée en cours : simple, dans le dos, riposte
+var cut_dir := Vector2.RIGHT             # où il part ; les deux derniers visent tout seuls
+var hold := false                        # clic gauche tenu
+var wind := 0.0                          # depuis combien de temps elle charge
+var need := WIND
+var heavy := 0.0                         # coup chargé en cours
+var heavy_id := 0
+var heavy_dir := Vector2.RIGHT
+var heavy_from := Vector2.ZERO
+var line: Array[StringName] = []         # les gestes de l'enchaînement, dans l'ordre
+var line_t := 0.0
+var _gain := 1.0
+var _prey: Foe                           # celui qu'elle vient de traverser, ou de parer
+var _prey_t := 0.0
+var _prey_how := CUT
+var _spammed := false
+var _cut_at := -9.0
 var _slash_wish := 0.0
 var _rush_wish := 0.0
 var guarding := false
 var guard_for := 0.0
+var _lowered := 9.0
+var lesson := &""                        # le geste à essayer dans ce combat (Texts.LESSONS)
 var shield := SHIELD_HP
 var broken := 0.0                        # temps restant sans bouclier
 var fury := 0.0                          # barre de combo
@@ -494,7 +540,7 @@ func _begin_wave() -> void:
 	for i in layout.size(): _open(layout[i][0], layout[i][2], layout[i][1], layout[i][3], i)
 	for p in panes: p.shown = 1; if hunting: p.slot = layout[p.place][4]
 	opened = 0; gone = 0
-	at = home; v = Vector2.ZERO; ink = full; dead = 0; safe_for = 1; rushing = 0; smash = 0; rush_rest = 0; swing = 0; guard_for = 0
+	at = home; v = Vector2.ZERO; ink = full; dead = 0; safe_for = 1; rushing = 0; smash = 0; rush_rest = 0; swing = 0; guard_for = 0; wind = 0; heavy = 0; line.clear(); line_t = 0; _prey = null; _prey_t = 0
 	shield = SHIELD_HP; broken = 0; rampage = 0; marked.clear()
 	trail.clear()
 	for i in 7: trail.append(at)
@@ -516,7 +562,8 @@ func _open(corner: Vector2, kind: int, size: Vector2 = PANE_SIZE[kind], fixed :=
 
 # ---------- commandes instantanées, gardées un court instant pour ne jamais « avaler » un clic ----------
 
-func slash() -> void: _slash_wish = .16
+func slash() -> void: _slash_wish = .16; hold = true; wind = 0; need = WIND_QUICK if line.size() > 1 and line_t > 0 else WIND
+func release() -> void: hold = false
 func rush() -> void: _rush_wish = .14
 func unleash() -> void: _super_wish = .3
 
@@ -616,6 +663,7 @@ func _step(dt: float) -> void:
 	_mend_shield(dt)
 	_smash(dt)
 	_swing(dt)
+	_wind_up(dt)
 	_rampage(dt)
 	for f in foes.duplicate(): _move_foe(f, dt)
 	_expose(dt)
@@ -627,7 +675,7 @@ func _step(dt: float) -> void:
 func _trapped(dt: float) -> void:
 	var early := trap_long - trap < 1.0
 	trap -= dt
-	if early and trap_long - trap >= 1.0 and trap_long == TRAP: noise.emit(&"crowd"); cheer = 1
+	if early and trap_long - trap >= 1.0 and trap_long == TRAP: cheer = 1; roar = 1
 	lamp_off = maxf(0, trap - TRAP_LIGHT)
 	var it := boss(); var was := waking(it)
 	it.clock = maxf(.01, trap); _wake(it, was)
@@ -719,7 +767,7 @@ func _wake(f: Foe, was: float) -> void:
 	if pins_out(k) > pins_out(was): noise.emit(StringName("pin_%d" % pins_out(k))); burst = maxf(burst, .16 + .02 * pins_out(k)); spark.emit(f.at + Vector2(100, 0).rotated(pins_out(k) * 2.4), Vector2.ZERO, 1, 5)
 	if k >= STRAIN and was < STRAIN: noise.emit(&"strain")
 	if k >= LANDED and was < LANDED:     # la foule attendait ça pour hurler
-		noise.emit(&"land"); noise.emit(&"crowd"); burst = 1; cheer = 1
+		noise.emit(&"land"); burst = 1; cheer = 1; roar = 1
 		for i in 16: spark.emit(f.at + Vector2.from_angle(i * TAU / 16) * Vector2(150, 110), Vector2.from_angle(i * TAU / 16), 1 + i % 2, 3)
 	if k < TORN or was >= TORN: return
 	noise.emit(&"tear"); burst = 1
@@ -817,9 +865,10 @@ func _stab(f: Foe, dt: float) -> void:
 		v = f.dir * (200 if perfect else 420); spark.emit(shield_center(), aim, 1, 24 if perfect else 8)
 		noise.emit(&"parry_perfect" if perfect else &"parry"); burst = maxf(burst, .5 if perfect else .2)
 		if perfect: _parried(f)
-		else: _wear(STAB_SHIELD * (2 if last else 1))
+		else: _wear(STAB_SHIELD * (2 if last else 1)); if last: _mark(f, COUNTER)
 		return
-	f.open = false; cheer = 1; ink -= STAB_HIT * (2 if last else 1); safe_for = .02; v = f.dir * (700 if last else 330) + f.dir.orthogonal() * signf(q.y) * 120
+	f.open = false; cheer = 1; if f.beat <= 2 or last: roar = 1
+	wind = 0; ink -= STAB_HIT * (2 if last else 1); safe_for = .02; v = f.dir * (700 if last else 330) + f.dir.orthogonal() * signf(q.y) * 120
 	if f.beat % 3 == 1 or last: noise.emit(&"hurt")
 	burst = maxf(burst, .4); spark.emit(at, f.dir, 0, 14)
 	if ink <= 0: _die()
@@ -836,18 +885,18 @@ static func in_lane(f: Foe, p: Vector2) -> bool:
 
 ## Elle a filé au travers, au dernier moment. inside : sa ruée partait de là où il frappe.
 func _dare(f: Foe, inside: bool) -> void:
-	if f.open or not inside or _since_rush > DARE or rush_id == f.dared: return
+	if f.open or not inside or _since_rush > DARE or rush_id == f.dared or _spammed: return
 	safe_for = maxf(safe_for, maxf(f.left, 0) + .18)      # ce coup-là ne peut plus la toucher, d'où qu'elle ait filé
 	f.open = true; f.dared = rush_id; shy = 0; cheer = maxf(cheer, .5); noise.emit(&"dare"); spark.emit(at, Vector2.ZERO, 1, 16)
 
 ## Une parade parfaite : il recule, planté.
 func _parried(f: Foe) -> void:
-	parries += 1; _charge_fury(FURY_PARRY); cheer = maxf(cheer, .8)
+	parries += 1; _charge_fury(FURY_PARRY); cheer = maxf(cheer, .8); _mark(f, COUNTER)
 	_freeze(f, STUNNED, BOSS_PARRIED)
 
 ## Il se fige, et l'œil, vexé, se ferme aussi longtemps : c'est le moment de frapper.
 func _freeze(f: Foe, how: int, seconds: float) -> void:
-	risks += 1; f.open = true; f.state = how; f.clock = seconds; f.left = -1; f.chain = 0; f.snap = false; shy = 0
+	risks += 1; roar = -1; f.open = true; f.state = how; f.clock = seconds; f.left = -1; f.chain = 0; f.snap = false; shy = 0
 	lamp_off = maxf(lamp_off, seconds)
 
 ## La fin d'une attaque : figé si elle a osé, sinon il enchaîne.
@@ -861,7 +910,7 @@ func _snag(f: Foe, b: Block) -> void:
 	b.hp -= 1
 	if b.hp <= 0: blocks.erase(b); (_world as Socket).fallen.append(b); p = b.at      # blocks est aussi celui du colisée
 	_freeze(f, REST, BOSS_STUCK); f.v = -f.dir * 90; cheer = 1
-	burst = 1; noise.emit(&"crash"); noise.emit(&"shield_break"); noise.emit(&"crowd")
+	burst = 1; noise.emit(&"crash"); noise.emit(&"shield_break")
 	spark.emit(p, f.dir, 2, 30); spark.emit(p, Vector2.ZERO, 1, 24)
 
 func _blow(f: Foe, size: float) -> void:
@@ -884,9 +933,9 @@ func _crush(f: Foe) -> void:
 		v = out * (260 if perfect else 760); burst = maxf(burst, .5)
 		noise.emit(&"parry_perfect" if perfect else &"parry"); spark.emit(shield_center(), aim, 1, 24)
 		if perfect: _parried(f)
-		else: safe_for = .3; _wear(MAX_SHIELD)
+		else: safe_for = .3; _wear(MAX_SHIELD); _mark(f, COUNTER)
 		return
-	f.open = false; cheer = 1; ink -= MAX_HIT; safe_for = .9; v = out * 900
+	f.open = false; cheer = 1; roar = 1; wind = 0; ink -= MAX_HIT; safe_for = .9; v = out * 900
 	burst = maxf(burst, .7); noise.emit(&"hurt"); spark.emit(at, out, 0, 24)
 	if ink <= 0: _die()
 
@@ -895,7 +944,7 @@ func _break_lock(f: Foe) -> void:
 	f.stage += 1
 	_freeze(f, REST, 1.5); f.last = STALK; cheer = 1
 	to_come += BOSS_CALL; pause = .8; ink = minf(full, ink + BOSS_GAIN)
-	burst = 1; noise.emit(&"shield_break"); noise.emit(&"crowd"); spark.emit(f.at + Vector2(0, FOE_BOX.y * f.k), Vector2.DOWN, 1, 40)
+	burst = 1; noise.emit(&"shield_break"); spark.emit(f.at + Vector2(0, FOE_BOX.y * f.k), Vector2.DOWN, 1, 40)
 	cue.emit(Texts.BOSS_CUES[f.stage][0], Texts.BOSS_CUES[f.stage][1], 2.4)
 
 # ---------- la lampe appartient à l'ennemi ----------
@@ -954,6 +1003,7 @@ func _expose(dt: float) -> void:
 	if ink <= 0: _die()
 
 func _die() -> void:
+	roar = 1
 	ink = 0; dead = 1.3; guarding = false; burst = 1
 	noise.emit(&"melt"); spoken.emit(Texts.MELTED[1]); spark.emit(at, Vector2.ZERO, 0, 40)
 
@@ -1017,11 +1067,16 @@ static func _clear_of_lamp(r: Rect2) -> bool:
 
 func _move_her(dt: float) -> void:
 	safe_for -= dt; rush_rest -= dt; _since_rush += dt; _rush_wish -= dt; _slash_wish -= dt; _super_wish -= dt
+	line_t -= dt; _prey_t -= dt
 	if at.distance_to(aim_at) > 4: aim = at.direction_to(aim_at)
-	guarding = guard and swing <= 0 and rushing <= 0 and smash <= 0 and broken <= 0 and rampage <= 0
-	guard_for = guard_for + dt if guarding else 0.0
+	guarding = guard and swing <= 0 and rushing <= 0 and smash <= 0 and broken <= 0 and rampage <= 0 and heavy <= 0
+	_lowered = 0.0 if guard else _lowered + dt
+	if guarding: guard_for += dt
+	elif not guard: guard_for = 0.0 if _lowered > LOWERED else PERFECT
+	elif guard_for > 0: guard_for = PERFECT      # un coup d'épée l'a baissé, sans lâcher le bouton : il remonte, sans surprise pour personne
 	if rampage > 0: v = Vector2.ZERO; return
 	if _rush_wish > 0 and rush_rest <= 0:
+		_spammed = time - _rush_at < SPAM; _rush_at = time; wind = 0; heavy = 0
 		_rush_wish = 0; rushing = RUSH_TIME; rush_rest = RUSH_TIME + RUSH_REST; rush_id += 1; spent = false
 		rush_dir = aim; rush_from = at
 		if swing > SWING - TOGETHER: _slash_wish = maxf(_slash_wish, dt * 2)      # le clic est arrivé juste avant
@@ -1032,8 +1087,10 @@ func _move_her(dt: float) -> void:
 		v = rush_dir * (RUSH_SPEED if rushing > 0 else SPEED)
 		_ram()
 	else:
-		var goal := steer.limit_length(1) * (GUARD_SPEED if guarding else SPEED)
+		var goal := steer.limit_length(1) * (GUARD_SPEED if guarding else WIND_SPEED if wind > WIND_SHOWS else SPEED)
 		v = v.lerp(goal, 1 - exp(-dt * (16 if v.length() < SPEED * 1.15 else 7)))
+		if swing > 0 and kind != CUT and _prey in foes:      # le bond, jusqu'au contact
+			cut_dir = at.direction_to(_prey.at); v = cut_dir * clampf((at.distance_to(_prey.at) - FOE * _prey.k - BODY - 6) / .035, 0, 2100)
 	at += v * dt
 	at = _keep(_clear(at, BODY), BODY)
 
@@ -1043,14 +1100,14 @@ func _ram() -> void:
 		if f.rush_seen == rush_id or not f.there() or f.at.distance_to(at) > FOE * f.k + BODY + 14: continue
 		f.rush_seen = rush_id
 		var aside := rush_dir.orthogonal() * (1.0 if rush_dir.cross(f.at - at) < 0 else -1.0)
-		_charge_fury(FURY_HIT); spark.emit(f.at, rush_dir, 3, 1); burst = maxf(burst, .18)
+		_land(&"rush", rush_id); _mark(f, STAB_BACK); _charge_fury(FURY_HIT * _gain); spark.emit(f.at, rush_dir, 3, 1); burst = maxf(burst, .18)
 		if (f.state == AIM and f.clock > LOCK or f.state == SHOVE) and not f.big: _stagger(f, STAGGER)
 		_hurt(f, RUSH_HIT, (rush_dir + aside).normalized(), 460)
 
 func _smash(dt: float) -> void:
 	if not spent and _slash_wish > 0 and rampage <= 0 and _since_rush < TOGETHER:
 		spent = true; _slash_wish = 0; smash = SMASH_TIME; smash_id += 1
-		rush_rest = SMASH_REST; swing_rest = SMASH_TIME + .12; burst = maxf(burst, .4)
+		rush_rest = SMASH_REST; swing_rest = SMASH_TIME + .12; _prey_t = 0; burst = maxf(burst, .4)
 		noise.emit(&"smash")
 	if smash <= 0: return
 	smash -= dt; safe_for = maxf(safe_for, .15)
@@ -1058,7 +1115,7 @@ func _smash(dt: float) -> void:
 		var d := f.at - at
 		if f.smash_seen == smash_id or not f.there() or d.length() > SMASH_REACH + FOE * f.k: continue
 		f.smash_seen = smash_id
-		_charge_fury(FURY_HIT); spark.emit(f.at - d.normalized() * FOE * f.k * .5, d.normalized(), 3, 2)
+		_land(&"whirl", smash_id); _charge_fury(FURY_HIT * _gain); spark.emit(f.at - d.normalized() * FOE * f.k * .5, d.normalized(), 3, 2)
 		_hurt(f, SMASH_HIT, d.normalized(), 760); _stun(f, STUN)
 	for w in panes:
 		var near := at.clamp(w.box.position, w.box.end)
@@ -1087,12 +1144,62 @@ func _charge_fury(gain: float) -> void:
 	fury = minf(FURY, fury + gain); _fury_wait = FURY_WAIT
 	if fury >= FURY: noise.emit(&"ready")
 
+var _landed := {}
+## Un geste vient de toucher, une fois par geste, même s'il en touche plusieurs : l'enchaînement s'allonge.
+func _land(what: StringName, id: int) -> void:
+	if _landed.get(what, -1) == id: return
+	_landed[what] = id
+	if lesson == what or lesson == &"cut": _learn()
+	if line_t <= 0: line.clear()
+	var again := line.size() > 0 and line[-1] == what
+	_gain = 1.0 if line.is_empty() else float(GAINS[0 if again else 1 if what in line.slice(-4) else 2])
+	if line and not again and not spent: rush_rest = maxf(rush_rest - GIVE_BACK, minf(rush_rest, .10))
+	line.append(what); line_t = LINE
+
+func _learn() -> void: var done := lesson; lesson = &""; learned.emit(done)
+
+## Elle vient de le traverser, ou de le parer : le prochain clic est pour lui.
+func _mark(f: Foe, how: int) -> void:
+	if how == COUNTER and time - _cut_at < COUNTER_CALM: return
+	_prey = f; _prey_how = how; _prey_t = BACK + rushing if how == STAB_BACK else RIPOSTE
+
+## Le coup chargé. Elle ralentit, sans bouclier ; relâcher trop tôt ne donne rien de plus que le clic du début.
+func _wind_up(dt: float) -> void:
+	heavy -= dt
+	if rushing > 0 or smash > 0 or rampage > 0 or guard or heavy > 0: wind = 0
+	elif hold:
+		var was := wind; wind += dt
+		if was < WIND_SHOWS and wind >= WIND_SHOWS: noise.emit(&"wind")
+		if was < need and wind >= need: noise.emit(&"wound"); spark.emit(at + aim * 60, Vector2.ZERO, 1, 8)
+	elif wind > 0:
+		if wind >= need:
+			heavy = HEAVY; heavy_id += 1; heavy_dir = aim; heavy_from = at; swing = 0; swing_rest = HEAVY_REST; combo = 2; v = aim * 520
+			burst = maxf(burst, .35); noise.emit(&"heavy")
+		wind = 0
+	if heavy <= 0: return
+	for f: Foe in foes.duplicate():
+		if f.heavy_seen == heavy_id or not f.there() or not _in_heavy(f.at, FOE * f.k): continue
+		f.heavy_seen = heavy_id; _land(&"heavy", heavy_id); _charge_fury(FURY_HIT * _gain); spark.emit(f.at, heavy_dir, 3, 2)
+		var cut := f.state in [SWELL, POINT, AIM] and f.clock > (LOCK if f.state == AIM else STAB_LOCK) or f.state == SHOVE      # tant que l'annonce est turquoise
+		_hurt(f, HEAVY_HIT + (1 if f.state == STUNNED else 0), heavy_dir, 1150)
+		if f.hp <= 0: continue
+		if not f.boss: _stun(f, STUN)
+		elif cut and f.poise <= 0: f.state = REST; f.clock = BOSS_AGAIN * 2; f.chain = 0; f.poise = HEAVY_POISE; f.open = false; noise.emit(&"parry")
+	for w in panes:
+		if w.struck.has(-2000 - heavy_id) or not (_in_heavy(at.clamp(w.box.position, w.box.end), 0) or _in_heavy(w.box.get_center(), 0)): continue
+		_shove(w, heavy_dir, 1250, true); w.struck = [-2000 - heavy_id]; noise.emit(&"locked" if w.fixed else &"window")
+
+func _in_heavy(p: Vector2, r: float) -> bool:
+	var q := (p - heavy_from).rotated(-heavy_dir.angle())
+	return q.x > -20 - r and q.x < HEAVY_REACH + r and absf(q.y) < HEAVY_HALF + r
+
 ## « Select all, delete » : tout ce qui est dans la sélection est figé, puis frappé six fois. MODE 4 ne craint rien pendant ce temps.
 func _rampage(dt: float) -> void:
 	_fury_wait -= dt
 	if _fury_wait <= 0 and fury < FURY: fury = maxf(0, fury - FURY_FALL * dt)
 	if rampage <= 0:
 		if _super_wish <= 0 or fury < FURY: return
+		if lesson == &"fury": _learn()
 		_super_wish = 0; fury = 0; beats = 0; super_at = at; swing = 0; rushing = 0; smash = 0
 		rampage = SUPER_DRAW + SUPER_BEAT * SUPER_HITS + .12
 		safe_for = rampage + .5; lamp_off = maxf(lamp_off, rampage + .6)
@@ -1114,34 +1221,37 @@ func _rampage(dt: float) -> void:
 
 func _swing(dt: float) -> void:
 	swing_rest -= dt; _combo_t -= dt
-	if _slash_wish > 0 and swing_rest <= 0 and rushing <= 0 and rampage <= 0:
-		_slash_wish = 0
+	var ready := _prey_t > 0 and _prey in foes and _prey.there() and _prey.at.distance_to(at) < COUNTER_NEAR + FOE * _prey.k
+	if _slash_wish > 0 and (swing_rest <= 0 or ready and _prey_how == COUNTER) and rushing <= 0 and rampage <= 0:
+		_slash_wish = 0; kind = _prey_how if ready else CUT; _prey_t = 0; _cut_at = time
 		combo = (combo + 1) % 3 if _combo_t > 0 else 0
 		_combo_t = .55
 		swing = SWING; swing_rest = SWING_REST if combo < 2 else SWING_REST + .16
 		swing_id += 1; swing_side = -swing_side
-		v += aim * (240 if combo < 2 else 420)
-		noise.emit(&"slash" if combo < 2 else &"slash_heavy")
+		if kind != CUT: combo = 0; cut_dir = at.direction_to(_prey.at)
+		else: v += aim * (240 if combo < 2 else 420)
+		noise.emit(&"counter" if kind != CUT else &"slash" if combo < 2 else &"slash_heavy")
 		_startle()
 	if swing <= 0: return
 	swing -= dt
-	var heavy := combo == 2
-	var reach := REACH * (1.2 if heavy else 1.0)
+	if kind == CUT: cut_dir = aim
+	var third := combo == 2
+	var reach := REACH * (1.2 if third else 1.0)
 	for f: Foe in foes.duplicate():
 		if f.swing_seen == swing_id or not f.there(): continue
 		var d := f.at - at
-		if d.length() < reach + FOE * f.k and (d.length() < FOE * f.k + BODY or absf(aim.angle_to(d)) < ARC):
+		if d.length() < reach + FOE * f.k and (d.length() < FOE * f.k + BODY or absf(cut_dir.angle_to(d)) < ARC):
 			f.swing_seen = swing_id
-			_charge_fury(FURY_HIT)
+			_land([&"cut", &"backstab", &"riposte"][kind], swing_id); _charge_fury(FURY_HIT * _gain)
 			if hit_id != swing_id:       # un seul recul par coup, même s'il en touche plusieurs
-				hit_id = swing_id; v -= aim * RECOIL * (1.3 if heavy else 1.0)
-			spark.emit(f.at - d.normalized() * FOE * f.k * .5, aim, 3, 2 if heavy else 1)
-			_hurt(f, (2 if heavy else 1) + (1 if f.state == STUNNED else 0), aim, 620 if heavy else 300)
+				hit_id = swing_id; v -= cut_dir * RECOIL * (1.3 if third else 1.0)
+			spark.emit(f.at - d.normalized() * FOE * f.k * .5, cut_dir, 3, 2 if third or kind != CUT else 1)
+			_hurt(f, (COUNTER_HIT if kind != CUT else 2 if third else 1) + (1 if f.state == STUNNED else 0), cut_dir, 620 if third or kind != CUT else 300)
 	for w in panes:                      # l'épée lance aussi les fenêtres, même celle qui l'abrite
 		if w.struck.has(-swing_id): continue
 		var near := at.clamp(w.box.position, w.box.end)
 		if w.box.has_point(at) or at.distance_to(near) < reach and absf(aim.angle_to(near - at)) < ARC * .8:
-			_shove(w, aim, 1050 if heavy else 720, true)
+			_shove(w, aim, 1050 if third else 720, true)
 			w.struck = [-swing_id]
 			noise.emit(&"locked" if w.fixed else &"window")
 			if not w.fixed: spark.emit(near, aim, 1, 5)
@@ -1436,12 +1546,13 @@ func _charge_contacts(f: Foe) -> void:
 		f.v = d.normalized() * (560 if perfect else 380)
 		v -= d.normalized() * (160 if perfect else 420)
 		f.hold = HOLD_HEAVY if perfect else HOLD; burst = maxf(burst, .4 if perfect else .15)
+		_mark(f, COUNTER)
 		noise.emit(&"parry_perfect" if perfect else &"parry"); spark.emit(shield_center(), aim, 1, 22 if perfect else 10)
 		if perfect: parries += 1; lamp_off = 1.8; _charge_fury(FURY_PARRY)      # la lampe vacille : un moment d'ombre pour attaquer
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and covered() == null:
-		f.landed = true; f.open = false; cheer = 1; ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
+		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
 		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)
 		if ink <= 0: _die()

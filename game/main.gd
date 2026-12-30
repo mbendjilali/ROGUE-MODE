@@ -31,6 +31,7 @@ var _veil := 0.0                         # passage d'un lieu à l'autre : 0 à 1
 var _next := Callable()                  # …et ce qui se passe dans le noir
 var _flat: ShaderMaterial
 var _wide: ShaderMaterial
+var away := false                        # la fenêtre du jeu n'est plus au premier plan
 var _kept := {}                          # la sauvegarde telle qu'on l'a lue : ce qu'on n'y connaît plus y reste
 var _tips: Array = []                    # bandeaux en attente
 
@@ -42,6 +43,7 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_flat, _wide]: _send(m, {atlas = atlas.get_texture(), desk = desk.get_texture()})
 	hud.board = $Board.get_texture(); hud.bar = desk.get_texture()
 	get_window().title = Texts.TITLE
+	Strikes.warm()
 	facade.build(view.get_texture())
 	facade.pointer.connect(_on_pointer)
 	facade.world.connect(show_map)
@@ -51,6 +53,7 @@ func _ready() -> void:
 	hud.chosen.connect(_on_chosen)
 	resized.connect(_layout)
 	facade.volume.value = _kept.get("volume", 70)
+	set_depth(_kept.get("depth", true))
 	if _kept.get("full", false): set_full(true)
 	_layout()
 	if _kept.get("desk", {}).get("done", false): start_world()
@@ -64,10 +67,15 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"threads": _through(start_world)
 		&"debug": start_fight()
 		&"full": set_full(not facade.full)
+		&"depth": set_depth(not hud.depth)
 		&"volume": facade.volume.value = value * 100
 		&"reset": _reset()
 		&"new": _through(new_game)
 		&"quit": _save_records(); get_tree().quit()
+
+## Le relief de la forêt, avec et sans : arbres hauts et ville dessous, ou tout à plat.
+func set_depth(on: bool) -> void:
+	hud.depth = on; $View/World.depth = on; hud.queue_redraw(); _save_records()
 
 func show_map() -> void:
 	if world is Desktop: hud.announce(Texts.NO_MAP[0], Texts.NO_MAP[1], 2.6); return
@@ -117,7 +125,7 @@ func start_socket() -> void:
 
 ## Tout recommence : le bureau, puis une forêt neuve.
 func new_game() -> void:
-	_kept.erase("threads"); _kept.erase("desk")
+	_kept.erase("threads"); _kept.erase("desk"); _kept.erase("moves")
 	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: v.world = null
 	start_desk()
 	_save_records()
@@ -154,7 +162,8 @@ func _prepare(w: World, v: Node2D) -> void:
 	w.jumped.connect(func() -> void: v.follow(0, Vector2.ZERO, true))
 	w.recall(_kept.get("threads", {}))
 	for b: SubViewport in [$Board, $BoardIs]: b.get_node("Draw").lay(w)
-	$Life/Draw.lay(v); _send(_wide, {life = $Life.get_texture()})
+	$Life/Draw.lay(v); _send(_wide, {life = $Life.get_texture(), under = $Under.get_texture()})
+	$Under/Draw.lay(); $Under/Is.lay(); $Under.render_target_update_mode = SubViewport.UPDATE_ONCE; v.hands = $Under/Draw.hands()
 	_paint_board()
 
 func _paint_board() -> void:
@@ -197,7 +206,7 @@ func _keys() -> String:
 # ---------- les combats ----------
 
 func _new_fight(on: Node2D) -> void:
-	fight = Fight.new()
+	fight = Fight.new(); on.hint = ""
 	fight.noise.connect(sound.play)
 	fight.spoken.connect(facade.say)
 	fight.spark.connect(on.on_spark)
@@ -226,8 +235,20 @@ func start_fight() -> void:
 func _hunt(plan: Array) -> void:
 	_begin_fight()
 	fight.hunt(world, plan)
-	hud.announce(Texts.SEEN[0], Texts.SEEN[1] % _keys() if world.fights < 3 else "", 4.5)
+	hud.announce(Texts.SEEN[0], Texts.SEEN[1] if world.fights < 3 else "", 2.2)
+	_teach()
 	facade.say(Texts.SEEN[0])
+
+## Un geste par combat, écrit en bas de l'écran jusqu'à ce qu'elle le réussisse. Pas réussi en deux combats : on en propose un autre, puis on y revient.
+func _teach() -> void:
+	var told: Dictionary = _kept.get_or_add("moves", {}); var best := -1
+	for i in Texts.LESSONS.size():
+		var n: int = told.get(Texts.LESSONS[i][0], 0)
+		if n >= 0 and (best < 0 or n / 2 < int(told.get(Texts.LESSONS[best][0], 0)) / 2): best = i
+	if best < 0: return
+	var id: String = Texts.LESSONS[best][0]; var how: String = Texts.LESSONS[best][1]
+	told[id] = int(told.get(id, 0)) + 1; fight.lesson = id; realm.hint = how % _keys() if "%s" in how else how
+	fight.learned.connect(func(what: StringName) -> void: told[String(what)] = -1; _save_records())
 
 func _begin_fight() -> void:
 	hud.close(); _tips.clear()
@@ -269,14 +290,14 @@ func _process(delta: float) -> void:
 		if _next and _veil >= 1: var to := _next; to.call(); _next = Callable(); _veil = 1.0001
 		if _veil >= 2: _veil = 0
 	if world: play_world(dt)
-	elif not hud.open: play_fight(dt)    # les menus mettent tout en pause
+	elif not hud.open and not away: play_fight(dt)      # les menus mettent tout en pause
 	var over: bool = world.modal if world else arena.ended()
 	_send(post, {res = Vector2(view.size), power = power, seed = 1.0 if calm else float(int(time * 12) % 97), veil = Vector3(1, 0, _veil if _veil <= 1 else 2 - _veil),
 		pane = arena._vec(hud.DLG) if over and hud.open == &"" else hud.over_lamp()})      # rien ne passe par-dessus un dialogue
 
 func play_world(dt: float) -> void:
 	var mouse := facade.mouse_in_game()
-	var still: bool = hud.open != &"" or _next.is_valid()
+	var still: bool = hud.open != &"" or _next.is_valid() or away and fight != null
 	hud.night = 0.0 if world is Desktop else .7
 	if hud.idle() and _tips: var t: Array = _tips.pop_front(); hud.announce(t[0], t[1], t[2])
 	if fight and not still:
@@ -348,7 +369,9 @@ func _repaint() -> void:
 
 func _on_pointer(kind: String, p: Vector2) -> void:
 	_point = p if kind != "out" else Vector2(-1, -1)
-	if kind == "up": _down = false
+	if kind == "up":
+		_down = false
+		if fight: fight.release()        # même au-dessus d'un menu : sinon elle chargerait toute seule
 	if (world == null or world.held < 0) and hud.takes(kind, p):
 		facade.screen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if hud.over_something() else CURSOR_ARROW
 		return
@@ -357,7 +380,7 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 	facade.screen.mouse_default_cursor_shape = CURSOR_CROSS
 	if kind != "down": return
 	if not fight.won: fight.slash()
-	elif arena.ended() and hud.BUTTON.has_point(p): fight.start()
+	elif not world and arena.ended() and hud.BUTTON.has_point(p): fight.start()
 
 func _on_world_pointer(kind: String, p: Vector2, on_screen: Vector2) -> void:
 	match kind:
@@ -389,11 +412,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_R when not fight: _reset()   # à côté de E : en plein combat, une faute de frappe recommençait tout. La touche RESET du moniteur marche toujours
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
 		KEY_F11: set_full(not facade.full)
+		KEY_P: set_depth(not hud.depth)
 		KEY_ESCAPE when facade.full: set_full(false)
 		KEY_SPACE when fight: fight.rush()
 		KEY_E when fight: fight.unleash()
 		KEY_ENTER, KEY_KP_ENTER when world: if world.modal: _again()      # pas ESPACE : on le martèle pendant le combat, et tout serait effacé
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()
+
+## Le joueur est parti dans une autre fenêtre : le combat l'attend.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN: away = false
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: away = true; if fight: fight.release()
 
 func _input(e: InputEvent) -> void:       # avant l'interface de Godot, pour qui Tab change de bouton
 	if e is InputEventKey and e.keycode == KEY_TAB and e.pressed and not e.echo: show_map(); get_viewport().set_input_as_handled()
@@ -411,7 +440,7 @@ func _load_records() -> Dictionary:
 
 ## Ce que le jeu ne connaît plus (records des anciens niveaux) est réécrit tel quel.
 func _save_records() -> void:
-	_kept.full = facade.full; _kept.volume = facade.volume.value
+	_kept.full = facade.full; _kept.depth = hud.depth; _kept.volume = facade.volume.value
 	if $View/World.world: _kept.threads = $View/World.world.memo()
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)

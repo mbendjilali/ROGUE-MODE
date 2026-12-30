@@ -1,29 +1,111 @@
 class_name Strikes
-## La rafale du Gatekeeper, peinte image par image au démarrage, en points de 3 unités, puis posée à chaque coup dans le sens de la
-## frappe. Une ligne par dessin : la patte-lame qui part et se défait (LANCE), le choc (HIT), la marque qui refroidit au sol (SCAR).
+## Les attaques, peintes image par image au démarrage, en points de 3 unités, puis posées à chaque coup dans le sens de la frappe. Une
+## ligne par dessin. Le Gatekeeper : la patte-lame de sa rafale (LANCE), le choc (HIT), la marque qui refroidit au sol (SCAR), son cadre
+## qui éclate (BOOM, et LAND quand il retombe), l'air qu'il écrase en chargeant (BOW). Elle : le coup dans le dos et la riposte
+## (THRUST), le coup chargé (WAVE).
 
 const PT := 3
 const LANCE := Vector2i(96, 26)
 const HIT := Vector2i(46, 46)
 const SCAR := Vector2i(24, 24)
+const THRUST := Vector2i(74, 24)
+const WAVE := Vector2i(98, 46)
+const BOOM := Vector2i(196, 184)
+const LAND := Vector2i(130, 124)
+const BOW := Vector2i(44, 78)
+const ROWS := [0, 26, 72, 96, 120, 166, 350, 474]      # où commence chaque ligne, dans l'ordre ci-dessus
 const OFF := [-.62, .48, -.15, .74, -.44, .20, .60, -.76, .34, -.30, .70, 0.0]      # où tombe chaque coup, en travers du couloir
 const FAR := [.90, 1.0, .74, .86, .98, .66, .92, .80, 1.0, .70, .94, 1.02]           # …et à quelle distance
 const INK := Color("#1a0f16")
 const HOT := [Color("#fffdf2"), Color("#ffe27a"), Color("#ffab3d"), Color("#e2562f"), Color("#7d2440")]
+const COLD := [Color("#ffffff"), Color("#c9f4ff"), Color("#5cc8ff"), Color("#2b6bff"), Color("#2a2f9c")]      # les siennes
 static var _sheet: ImageTexture
+static var _image: Image
+static var _task := -1
+
+## Dans un fil à part, au lancement : un tiers de seconde.
+static func warm() -> void: if _image == null and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _image = _paint())
 
 static func sheet() -> ImageTexture:
 	if _sheet == null:
-		var o := _paint(); o.resize(o.get_width() * PT, o.get_height() * PT, Image.INTERPOLATE_NEAREST); _sheet = ImageTexture.create_from_image(o)
+		if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+		if _image == null: _image = _paint()
+		_sheet = ImageTexture.create_from_image(_image); _image = null
 	return _sheet
 
 static func _paint() -> Image:
 	var r := RandomNumberGenerator.new(); r.seed = 4
-	var o := Image.create_empty(LANCE.x * 4, LANCE.y + HIT.y + SCAR.y, false, Image.FORMAT_RGBA8)
+	var o := Image.create_empty(BOOM.x * 6, ROWS[7] + BOW.y, false, Image.FORMAT_RGBA8)
 	for f in 4: _lance(o, Vector2i(f * LANCE.x, 0), f, r)
 	for f in 6: _hit(o, Vector2i(f * HIT.x, LANCE.y), f, r)
 	for f in 4: _scar(o, Vector2i(f * SCAR.x, LANCE.y + HIT.y), f)
+	for f in 5: _thrust(o, Vector2i(f * THRUST.x, ROWS[3]), f, r)
+	for f in 7: _wave(o, Vector2i(f * WAVE.x, ROWS[4]), f, r)
+	for f in 6: _boom(o, Vector2i(f * BOOM.x, ROWS[5]), BOOM, Vector2(78, 71), f, r); _boom(o, Vector2i(f * LAND.x, ROWS[6]), LAND, Vector2(47.5, 43.5), f, r)
+	for f in 3: _bow(o, Vector2i(f * BOW.x, ROWS[7]), f, r)
+	o.resize(o.get_width() * PT, o.get_height() * PT, Image.INTERPOLATE_NEAREST)
 	return o
+
+static func _put(o: Image, at: Vector2i, box: Vector2i, p: Vector2, c: Color) -> void: if p.x >= 0 and p.y >= 0 and p.x < box.x and p.y < box.y: o.set_pixelv(at + Vector2i(p), c)
+
+## Un estoc : une aiguille blanche au cœur, bleue au bord, qui s'étire puis se casse en éclats.
+static func _thrust(o: Image, at: Vector2i, f: int, r: RandomNumberGenerator) -> void:
+	var mid := THRUST.y / 2.0; var from: int = [30, 6, 0, 14, 34][f]; var to: int = [70, 74, 74, 74, 74][f]
+	for x in range(from, to):
+		var k := (x - from) / float(to - from); var w: float = [3.5, 6.5, 5.0, 3.2, 1.6][f] * pow(sin(PI * pow(k, 1.7)), .8) + .4
+		for y in range(-int(w) - 1, int(w) + 2):
+			var d := absf(y) / w
+			if d > 1.15 or f > 2 and ((x / 3 + y) % 3 == 0 or r.randf() < .16 * (f - 2)): continue
+			_put(o, at, THRUST, Vector2(x, mid + y), COLD[clampi(int(d * 3.2) + maxi(0, f - 1), 0, 4)])
+	for i in [3, 9, 12, 10, 7][f]:       # l'air fendu, de part et d'autre
+		var y := mid + r.randf_range(-10, 10); var x := r.randi_range(4, 52); var long := r.randi_range(5, 15)
+		for j in long: _put(o, at, THRUST, Vector2(x + j, y), COLD[mini(4, 1 + f / 2 + (1 if j < long / 2 else 0))])
+
+## Le coup chargé : un croissant qui file devant elle et s'ouvre, avec tout ce qu'il arrache.
+static func _wave(o: Image, at: Vector2i, f: int, r: RandomNumberGenerator) -> void:
+	var mid := WAVE.y / 2.0 - .5; var front: float = [34, 62, 84, 93, 96, 97, 97][f]; var tall: float = [9, 16, 20, 21.5, 22, 22, 21][f]; var fat: float = [12, 19, 18, 13, 8, 5, 3][f]
+	for y in range(-int(tall), int(tall) + 1):
+		var u := y / tall; var nose := front - 19 * u * u - 5 * absf(u); var thick := fat * pow(1 - u * u, .55)
+		for i in int(thick) + 2:
+			var k := i / maxf(1, thick)
+			if f > 3 and (i + y + 40) % 2 == 0 or f > 4 and r.randf() < .4: continue
+			_put(o, at, WAVE, Vector2(nose - i, mid + y), COLD[clampi(int(k * 3.4) + (1 if f > 3 else 0), 0, 4)] if i > 0 else COLD[1 if f < 4 else 3])
+		if absi(y) % 5 == 2 and f < 5:   # des stries derrière lui
+			var long := r.randi_range(10, 34) - f * 3
+			for i in maxi(0, long): if i % 7 < 5: _put(o, at, WAVE, Vector2(nose - thick - 3 - i, mid + y), COLD[mini(4, 2 + i * 3 / maxi(1, long))])
+	for i in [2, 8, 14, 16, 14, 9, 5][f]:       # des blocs, comme au bord des failles
+		var p := Vector2(r.randf_range(maxf(2, front - 58), front - 6), mid + r.randf_range(-tall, tall)); var w := r.randi_range(2, 6)
+		for x in w: for y in 2: _put(o, at, WAVE, p + Vector2(x, y), [COLD[0], COLD[2], COLD[3], Color("#8c33d9")][i % 4])
+
+## Son cadre atteint sa taille : le bord claque, blanc, puis se brise vers l'extérieur. Le milieu reste vide : on le voit, lui.
+static func _boom(o: Image, at: Vector2i, box: Vector2i, h: Vector2, f: int, r: RandomNumberGenerator) -> void:
+	var mid := Vector2(box) / 2 - Vector2(.5, .5); var out: float = [0, 2, 5, 9, 13, 16][f]; var fat: float = [3, 7, 6, 4, 3, 2][f]
+	for side in 4:
+		var flat := side % 2 == 0; var long := h.x if flat else h.y; var way := -1.0 if side < 2 else 1.0
+		for s in range(-int(long + out), int(long + out) + 1):
+			var jag: float = absf(sin(s * .37 + side * 2) + .6 * sin(s * .91 + side)) * [0, 5, 7, 6, 4, 3][f]
+			if f > 2 and posmod(s + side * 5, 13) < [0, 0, 0, 4, 7, 9][f]: continue
+			for d in int(fat + jag):
+				if f > 3 and (d + s) % 2: continue
+				var q := (h.y if flat else h.x) + out - fat * .5 + d
+				_put(o, at, box, mid + (Vector2(s, way * q) if flat else Vector2(way * q, s)), HOT[clampi(int(d / maxf(1, fat + jag) * 2.6) + [0, 0, 1, 2, 3, 3][f], 0, 4)])
+			if f < 3 and s % 2 == 0:       # la lumière du choc rentre un peu dans le cadre, en trame
+				for d in range(1, [6, 11, 7][f]): if (s / 2 + d) % 2 == 0: _put(o, at, box, mid + (Vector2(s, way * (h.y - d)) if flat else Vector2(way * (h.x - d), s)), HOT[mini(4, 2 + d / 4)])
+	for i in [0, 18, 34, 40, 34, 22][f]:       # des dalles arrachées
+		var a := r.randf() * TAU; var e := Vector2.from_angle(a); var k := minf((h.x + out) / maxf(absf(e.x), .01), (h.y + out) / maxf(absf(e.y), .01)); var p := mid + e * (k + r.randf_range(-3, 4 + f * 1.4)); var w := r.randi_range(1, 4 if f < 4 else 2)
+		for x in w: for y in w: _put(o, at, box, p + Vector2(x, y), HOT[1] if y == 0 and f < 4 else Color("#2b2f8f") if i % 2 else HOT[3])
+
+## Quand il charge : l'air qu'il pousse devant lui, en deux lames.
+static func _bow(o: Image, at: Vector2i, f: int, r: RandomNumberGenerator) -> void:
+	var mid := BOW.y / 2.0 - .5
+	for blade in 2: for y in range(-36, 37):
+		var u := y / 36.0; var nose := 42 - blade * 12 - 24 * u * u - f % 2 * 2
+		for i in int((7 - blade * 2) * (1 - .6 * absf(u))):
+			if (i + y + f) % (4 - blade) == 0 and i > 1 or posmod(y + f * 5 + blade * 3, 11) < 2: continue
+			_put(o, at, BOW, Vector2(nose - i, mid + y), HOT[clampi(i / 2 + blade, 0, 4)])
+	for i in 8:
+		var y := mid + r.randf_range(-36, 36); var x := r.randi_range(0, 16)
+		for j in r.randi_range(5, 14): _put(o, at, BOW, Vector2(x + j, y), HOT[3])
 
 ## Demi-largeur de la patte à x : un fût doré, une rotule, puis une lame barbelée qui s'effile.
 static func _wide(x: int) -> float:
@@ -93,6 +175,17 @@ static func lance(on: CanvasItem, p: Vector2, a: float, t: float, near: float, k
 	on.draw_set_transform(p - Vector2.from_angle(a) * maxf(0, 1 - t / .024) * 70, a, Vector2(k, k * (-1 if absf(a) > PI / 2 else 1)))
 	on.draw_texture_rect_region(sheet(), Rect2(Vector2((skip - LANCE.x) * PT, -LANCE.y * PT / 2.0), Vector2(LANCE.x - skip, LANCE.y) * PT), Rect2(Vector2(f * LANCE.x + skip, 0) * PT, Vector2(LANCE.x - skip, LANCE.y) * PT))
 	on.draw_set_transform(Vector2.ZERO)
+
+## Une image d'une ligne, posée à p, tournée de a. pin : le point de l'image qui tombe sur p, de 0 à 1.
+static func _lay(on: CanvasItem, row: int, box: Vector2i, f: int, p: Vector2, a: float, pin: Vector2, k := 1.0, alpha := 1.0) -> void:
+	on.draw_set_transform(p, a, Vector2(k, k))
+	on.draw_texture_rect_region(sheet(), Rect2(-Vector2(box) * PT * pin, box * PT), Rect2(Vector2(f * box.x, ROWS[row]) * PT, box * PT), Color(1, 1, 1, alpha))
+	on.draw_set_transform(Vector2.ZERO)
+
+static func thrust(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t < .20: _lay(on, 3, THRUST, int(t / .04), p, a, Vector2(.18, .5))
+static func wave(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t < .245: _lay(on, 4, WAVE, int(t / .035), p, a, Vector2(.08, .5))
+static func boom(on: CanvasItem, p: Vector2, t: float, landing: bool) -> void: if t > .045 and t < .315: _lay(on, 6 if landing else 5, LAND if landing else BOOM, int((t - .045) / .045), p, 0, Vector2(.5, .5))
+static func bow(on: CanvasItem, p: Vector2, a: float, t: float) -> void: _lay(on, 7, BOW, int(t / .05) % 3, p, a, Vector2(.75, .5))
 
 static func hit(on: CanvasItem, p: Vector2, a: float, t: float, k := 1.0) -> void:
 	var f := int((t - .016) / .030)

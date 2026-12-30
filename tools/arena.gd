@@ -2,8 +2,9 @@ extends SceneTree
 ## Joue le colisée tout seul, sans toucher à la sauvegarde.
 ## Avec photos : de la porte de la forêt à la fin, une défaite puis des essais jusqu'à la victoire, et ce qui s'affiche dans recit.txt.
 ##   godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/arena.gd" -- <dossier absolu>
-## Pour régler la difficulté, sans image : combien de victoires sur 24, avec un robot qui recule, qui court en rond, moyen ou habile.
-##   godot --headless --path game -s "$PWD/tools/arena.gd" -- robot <recule|tourne|moyen|habile> [graine]
+## Pour régler la difficulté, sans image : combien de victoires sur 24, avec un robot qui recule, qui court en rond, qui martèle
+## ESPACE et le clic sans rien regarder, moyen ou habile.
+##   godot --headless --path game -s "$PWD/tools/arena.gd" -- robot <recule|tourne|martele|moyen|habile> [graine]
 
 const DT := 1 / 60.0
 
@@ -12,16 +13,19 @@ class Robot:
 	var f: Fight
 	var dares := .8                      # part des attaques qu'il traverse ; 0 : il recule et n'attaque que figé
 	var round_ := false                  # il court en rond sans jamais frapper
+	var mash := false                    # il fonce et appuie sur tout, sans rien regarder
 	var slack := .05                     # erreur sur le moment, en secondes (écart-type)
 	const LAG := .22
 	var _was := -1
 	var _dare := false
 	var _when := 0.0
+	var _n := 0
 
 	func act() -> void:
 		var b := f.boss()
-		f.steer = Vector2.ZERO; f.guard = false
+		f.steer = Vector2.ZERO; f.guard = false; f.release()
 		if round_: _circle(); return
+		if mash: _mash(b); return
 		for o in f.foes:                 # une Sentinelle charge : le bouclier
 			if not o.boss and o.state in [Fight.AIM, Fight.CHARGE] and o.clock < Fight.WARN - LAG and o.at.distance_to(f.at) < 420 and (b == null or not _busy(b)):
 				f.aim_at = o.at; f.guard = f.broken <= 0 and o.clock < .3; return
@@ -45,6 +49,15 @@ class Robot:
 	func _circle() -> void:
 		var a := ((f.at - Socket.CENTER) / Vector2(540, 235)).angle() + .35
 		f.steer = f.at.direction_to(Socket.CENTER + Vector2.from_angle(a) * Vector2(540, 235))
+
+	func _mash(b: Fight.Foe) -> void:
+		_n += 1
+		if b == null: return
+		f.aim_at = b.at
+		if b.at.distance_to(f.at) > 90: f.steer = f.at.direction_to(b.at)
+		if _n % 10 == 0: f.slash()
+		if _n % 20 == 5 + _n / 600 % 2 * 5: f.rush()      # tantôt entre deux clics, tantôt en même temps
+		if f.fury >= Fight.FURY: f.unleash()
 
 	func _flee() -> void:                # vers l'ombre la plus proche
 		for r: float in [60, 140, 240]:
@@ -86,8 +99,8 @@ func _go() -> void:
 
 func _robot(f: Fight, what: String) -> Robot:
 	var r := Robot.new(); r.f = f
-	r.round_ = what == "tourne"
-	r.dares = {recule = 0.0, tourne = 0.0, moyen = .5, habile = .8}[what]; r.slack = .08 if what == "moyen" else .05
+	r.round_ = what == "tourne"; r.mash = what == "martele"
+	r.dares = {recule = 0.0, tourne = 0.0, martele = 0.0, moyen = .5, habile = .8}[what]; r.slack = .08 if what == "moyen" else .05
 	return r
 
 func _count(what: String, from: int) -> void:
@@ -112,7 +125,7 @@ var story: PackedStringArray = []
 func note(t: String) -> void: story.append(t); print(t)
 
 func tick(dt := DT) -> void:
-	main._process(dt)
+	main.away = false; main._process(dt)      # le joueur a le droit de travailler dans une autre fenêtre
 	var now: String = main.hud._banner if main.hud._banner_t > 0 else ""
 	if now != banner:
 		banner = now

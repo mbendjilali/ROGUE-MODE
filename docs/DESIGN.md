@@ -247,6 +247,14 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - L'épée est un curseur de souris volé. [D] Au repos, sa pointe montre toujours la souris.
 - [D] **Espace : ruée.** Elle suit la souris, traverse les Sentinelles et les blesse ; rien ne touche MODE 4 pendant ce temps. Elle coupe une annonce tant que la direction n'est pas fixée (jaune). Très puissante : garder son temps de recharge.
 - [D] **Espace et clic : super-attaque.** Une frappe tournoyante blesse et assomme tout autour, les fenêtres volent. La ruée suivante se fait attendre 2,4 s (barre violette).
+- [D] **Coup chargé : tenir le clic gauche, relâcher.** [P], en place : une demi-seconde, puis une lame droite de 250 pixels traverse tout, assomme les Sentinelles et fait voler les fenêtres. Pendant ce temps, elle est deux fois plus lente et n'a pas de bouclier.
+- [D] **Tout s'enchaîne.** [P], en place :
+  - après avoir traversé un ennemi d'une ruée, un clic le frappe **dans le dos** ; après avoir arrêté un coup au bouclier, un clic est une **riposte**. Les deux font double dégât ;
+  - changer de geste rend un peu de ruée, et finir un enchaînement par un coup chargé va plus vite ;
+  - varier remplit la barre de super-combo trois fois plus vite que répéter ;
+  - l'enchaînement s'écrit en bas de l'écran, comme une ligne de commande.
+- [P] **Marteler ne paie pas :** une ruée lancée moins d'une seconde après la précédente traverse, mais ne fige pas le Gatekeeper. Une parade parfaite demande un bouclier baissé puis levé exprès ; la riposte, une épée au repos.
+- [P] **Un geste s'apprend à la fois :** une phrase en bas de l'écran, jusqu'à ce qu'il soit réussi. La chute du début les apprendra mieux.
 - [D] **Super-combo** quand la barre de combo est pleine. [P] « Select all, delete », touche E : un rectangle de sélection fige tout autour, puis les curseurs frappent six fois.
 - [D] Le bouclier se brise s'il est trop brûlé ou frappé : 5 s pour se refaire, 3 s s'il n'est pas brisé. [P] Une parade parfaite ne l'use pas, et éteint la lampe 1,8 s.
 - [D] Certaines fenêtres sont verrouillées. [P] « Task manager » et « Terminal », avec le cadenas des puzzles.
@@ -275,7 +283,7 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 
 [D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (`docs/dessins/arene.png`, 30 décembre 2026) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
 - **L'entrée**, 5 s la première fois, 2 s ensuite : la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge comme un empereur. [D] **Le Gatekeeper se décroche du processeur : il en est une pièce.** Il y dort à plat, ses broches sautent une à une, puis il s'arrache. Le trou reste.
-- [D] **La foule est en délire**, et ce sont des voix, pas un souffle. Elle scande au tempo de la musique, et se tait quand il s'arrache : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
+- [D] **La foule est en délire**, et ce sont des voix de robots, ni un souffle, ni une boucle. Elle crie quand il se passe quelque chose, et se tait entre deux, comme quand il s'arrache : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
 - **La lumière** : un projecteur la suit, plus lent qu'elle. Il empêche de camper, il ne gagne pas le combat à lui seul. Il s'énerve si elle ne fait que courir. Les deux blocs donnent la seule ombre : un choc du Gatekeeper les fend, le suivant les brise.
 - **Tombée**, elle est jetée devant la porte, dans la forêt : recommencer tout de suite, ou aller chercher des process.
 - **Gagné** : personne n'applaudit, les gradins se vident, la porte s'ouvre, et le joueur sort quand il veut.
@@ -291,8 +299,9 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 - **Burst** [D] : quatre pattes acérées se lèvent, un couloir se dessine vers elle, puis il frappe en avançant. [D] **Une salve ultra-rapide :** douze coups, vingt par seconde, et le dernier, des quatre pattes, compte double. La direction se fixe 0,24 s avant le premier coup. On esquive de côté, ou on pare le premier coup ; un bouclier levé trop tôt tient, mais s'use beaucoup.
 - Il choisit au hasard parmi ce qui a un sens à cette distance, jamais deux fois de suite la même attaque.
 - **Not Responding** : ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, l'épée fait triple dégât, et l'œil se ferme aussi longtemps. [D] **Il faut l'avoir mérité** : une ruée au travers de l'attaque au dernier moment (1,6 s), une parade parfaite (1,8 s), ou l'attirer contre un bloc (2,6 s, mais le bloc s'abîme). S'éloigner en marchant ne donne rien : il enchaîne.
+- **Le coup chargé** coupe son attaque tant que le cadre est turquoise, une fois toutes les cinq secondes au plus.
 - Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 40 de vie à MODE 4 et appelle une Sentinelle.
-- Mesure, avec les robots de `tools/arena.gd` : reculer ou courir en rond, 0 victoire sur 24 ; joueur moyen, deux fois sur cinq ; joueur habile, plus de quatre fois sur cinq. Un combat dure une minute.
+- Mesure, avec les robots de `tools/arena.gd` : reculer ou courir en rond, 0 victoire sur 24 ; marteler, une sur dix au mieux ; joueur moyen, une sur deux ; joueur habile, plus de quatre sur cinq. Un combat dure une minute.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
@@ -332,6 +341,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
+- [?] **Le relief** : une fausse 3D, « un peu comme une ville à la Blade Runner ». Démonstration dans Thread Forest, touche P : arbres et composants dressés, et des crevasses qui montrent la ville de l'étage du dessous. Un décor seulement : le jeu reste en 2D, et l'image s'aplatit pendant les puzzles, pour que l'ombre reste vraie. À juger par Moussa.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.
 - [P] Les menus de la barre du haut servent vraiment.

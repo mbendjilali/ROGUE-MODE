@@ -176,6 +176,7 @@ var dragging := false
 var hover := -1
 var grip: Program = null                 # programme sur lequel on tient le bouton
 var grip_t := 0.0
+var _fresh := 0.0                        # elle sort d'un combat : tenir le bouton était un coup chargé, il n'arrête pas un programme
 var hover_program: Program = null
 var _refused := false
 var _press := Vector2.ZERO
@@ -763,6 +764,7 @@ func stop(q: Program, quiet := false) -> void:
 
 func _fade(dt: float) -> void:
 	for q in programs: if q.dead: q.since += dt
+	_fresh -= dt
 	if grip:
 		grip_t += dt
 		if grip_t >= HOLD: var q := grip; grip = null; stop(q)
@@ -832,7 +834,7 @@ func press(p: Vector2) -> void:
 	if over: return
 	var i := pick(p)
 	if i < 0:
-		grip = program_at(p); grip_t = 0; _press = p
+		grip = program_at(p) if _fresh <= 0 else null; grip_t = 0; _press = p
 		if grip == null: call_to(p)
 		return
 	held = i; dragging = false; _refused = false
@@ -931,7 +933,7 @@ func resume(f: Fight, how: StringName) -> void:
 			q.away = AWAY
 			if q.carry: _lay(q.carry, _free(f.dropped)); q.carry = ""
 		elif q.at.distance_to(f.at) < 700: q.asleep = DAZED
-	caller = null; busy = false
+	caller = null; busy = false; _fresh = 1.2
 	for p in f.panes:                    # les fenêtres restent où le combat les a laissées, si la place est bonne
 		var b := wins[p.slot]
 		b.x = p.box.position.x; b.y = p.box.position.y

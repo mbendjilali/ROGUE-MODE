@@ -6,7 +6,7 @@ signal chosen(what: StringName, value: float)
 
 const BAR := 36.0
 const MENU_X := [44.0, 150.0, 222.0]
-const ITEMS := [[&"debug"], [&"world", &"desk", &"threads"], [&"full", &"volume", &"reset", &"new", &"quit"]]
+const ITEMS := [[&"debug"], [&"world", &"desk", &"threads"], [&"full", &"depth", &"volume", &"reset", &"new", &"quit"]]
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const REGION := Rect2(50, 66, 1500, 738) # la carte ; une colonne dit ce qu'il reste à faire
@@ -24,6 +24,7 @@ var _read_for := 0.0
 var _pulse := 0.0
 var menu := 0
 var full := false
+var depth := true
 var volume := .7
 var board: Texture2D                     # le sol de la grande carte
 var bar: Texture2D                       # le bureau, dont on redessine la barre par-dessus la carte qui défile
@@ -226,7 +227,7 @@ func _draw_menu() -> void:
 		var what: StringName = ITEMS[menu][i]
 		var y: float = r.position.y + 6 + i * ROW
 		if i == hot: _rect(r.position.x + 5, y, r.size.x - 10, ROW, ORANGE)
-		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.SURE if what == &"new" and _sure else Texts.ITEMS[what][0]
+		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.FLAT if what == &"depth" and depth else Texts.SURE if what == &"new" and _sure else Texts.ITEMS[what][0]
 		_text(name, r.position.x + 16, y + 17, 23, INK, TITLE)
 		_text(Texts.ITEMS[what][1], r.end.x - 16, y + 17, 20, Color("#5c4852"), MONO, 0, 2)
 		if what == &"volume":

@@ -139,6 +139,7 @@ float rift(vec2 P, vec4 r, float k, out float fr) {
 #ifdef WORLD
 #include "res://shaders/gatekeeper.gdshaderinc"
 #include "res://shaders/meadow.gdshaderinc"
+#include "res://shaders/depth.gdshaderinc"
 uniform int keep_at = -1;               // sa place parmi les Sentinelles : lui n'est pas une fenêtre
 #endif
 
@@ -147,10 +148,17 @@ void fragment() {
 	vec2 n;
 	vec3 alb;
 #ifdef WORLD
-	vec2 G0 = P + cam;                   // le sol : de gros points, un arbre à fils qui ondule un peu
+	vec2 G0 = P + cam, Q = P;            // le sol : de gros points, un arbre à fils qui ondule un peu
+	if (rise + sunk > 0.) { Q = (floor(G0 / 3.) + .5) * 3. - cam; }
 	n = vec2(0.);
-	float solid = 0.;
+	float solid = 0., tone = 1.;
 	for (int i = 0; i < np; i++) {
+		if (rise > 0.) {
+			vec2 to;
+			float k = stand(Q, prop[i], prop_is[i] < -.5, to);
+			if (k >= 0.) { G0 = to; tone = k; solid = 1.; }
+			continue;
+		}
 		vec2 d = P - prop[i].xy;
 		float l = length(d) / prop[i].z;
 		if (l > 1.06) { continue; }
@@ -160,8 +168,17 @@ void fragment() {
 	}
 	vec3 now = texture(board_is, G0 / world_size).rgb;
 	if (now.g > .9) { solid = 1.; now = vec3(0.); }      // le dessus d'un bloc du colisée : sa propre ombre ne le cache pas
-	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
+	alb = texture(board, G0 / world_size).rgb * step(0., G0.y) * tone;
+	float pit = 0.;
+	if (now.g > .55 && now.g < .65) { now = vec3(0.); if (sunk > 0. && solid < .5) { pit = 1.; } }
 	vec4 busy = texture(life, (P - life_at) / vec2(1608., 906.)) * living * (1. - solid);
+	if (sunk > 0. && pit < .5 && solid < .5) {      // le bord d'une crevasse : un liseré, et la lueur de la ville sur le sol
+		float near = 0.;
+		for (int i = 0; i < 8; i++) { float a = float(i) * PI / 4.; vec2 v = vec2(cos(a), sin(a)); near += float(open_at(G0 + v * 9.)) * .5 + float(open_at(G0 + v * 26.)) * .28 + float(open_at(G0 + v * 52.)) * .16; }
+		vec2 hole = vec2(float(open_at(G0 + vec2(3., 0.))) - float(open_at(G0 - vec2(3., 0.))), float(open_at(G0 + vec2(0., 3.))) - float(open_at(G0 - vec2(0., 3.))));
+		if (hole != vec2(0.)) { bool far = dot(hole, vec2(800., 700.) - P) > 0.; alb = far ? vec3(.85, .62, .34) : vec3(.20, .19, .22); now.b = far ? .8 : 0.; }      // clair au-dessus d'une paroi, éteint au bord d'où l'on se penche
+		alb += vec3(.52, .20, .26) * .10 * near * sunk;
+	}
 	alb = alb * (1. - busy.a) + busy.rgb; now *= 1. - step(.9, busy.a);
 	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
 #else
@@ -223,6 +240,7 @@ void fragment() {
 		c += busy.rgb * step(.9, busy.a) * .42 * (1. - .75 * min(L.r, 1.));      // eux aussi luisent un peu : on les voit de loin dans le noir
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
+	if (pit > .5 && bar < .5) { c = below(Q) * (1. - .25 * evil) * mix(1., .72, min(L.r, 1.)) + L * .13; }      // un regard y éclaire la vapeur : on voit où il s'arrête
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
 	if (indoor > .5) {                   // le bureau : le soleil, et des ombres bleues. Quand il brûle, tout vire à l'ambre ; à l'alerte, au rouge
 		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall);

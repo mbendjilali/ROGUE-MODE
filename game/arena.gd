@@ -23,6 +23,18 @@ var _turn := 9.0                         # depuis la dernière frappe tournoyant
 var _turn_id := 0
 var _jabs: Array[Dictionary] = []        # les coups de la rafale, puis leurs marques au sol
 var _jab := 0
+var _booms: Array[Dictionary] = []       # ses cadres qui éclatent
+var _was := -1
+var _skid := Vector2.INF
+var _thrust := 9.0                       # depuis le dernier coup dans le dos, ou la dernière riposte
+var _wave := 9.0                         # …et le dernier coup chargé
+var _wave_id := 0
+var _gasp := 0.0                         # 1 : elle vient de finir de charger
+var _ring := 0                           # crans allumés autour d'elle pendant qu'elle charge
+var _lost := 9.0                         # depuis que la charge a été coupée, et combien de crans elle avait
+var _lost_ring := 0
+var hint := ""                           # le geste à essayer (Texts.LESSONS), tant que fight.lesson dure
+var _hint_ok := 9.0
 var _streak := 0.0                       # traînée de la ruée, qui s'efface
 var shift := Vector2.ZERO                # coin de l'écran, quand le combat se déplace sur la grande carte
 var keeper := Keeper.new()               # le mini-boss à l'écran
@@ -46,11 +58,20 @@ func advance(dt: float) -> void:
 	_stars = _stars.filter(func(b: Dictionary) -> bool: return b.t < .16)
 	for b in _jabs: b.t += dt
 	_jabs = _jabs.filter(func(b: Dictionary) -> bool: return b.t < 1.8)
-	_salvo(fight.boss())
+	_salvo(fight.boss()); _ravage(fight.boss(), dt)
 	_cut += dt
 	if fight.swing_id != _cut_id:
 		_cut_id = fight.swing_id
-		if fight.swing > 0: _cut = 0; _cut_angle = fight.aim.angle(); _cut_side = fight.swing_side; _cut_heavy = fight.combo == 2
+		if fight.swing > 0 and fight.kind != Fight.CUT: _thrust = 0; _cut = 9; _cut_angle = fight.cut_dir.angle()
+		elif fight.swing > 0: _cut = 0; _cut_angle = fight.aim.angle(); _cut_side = fight.swing_side; _cut_heavy = fight.combo == 2
+	_thrust += dt; _wave += dt; _gasp = maxf(0, _gasp - dt * 5)
+	if fight.heavy_id != _wave_id: _wave_id = fight.heavy_id; _wave = 0
+	if fight.wind >= fight.need and fight.wind - dt < fight.need: _gasp = 1
+	var ring := int(12 * clampf((fight.wind - Fight.WIND_SHOWS) / (fight.need - Fight.WIND_SHOWS), 0, 1))
+	_lost += dt
+	if ring < _ring and fight.heavy <= 0: _lost = 0; _lost_ring = _ring
+	_ring = ring
+	_hint_ok = 0.0 if fight.lesson else _hint_ok + dt
 	_turn += dt
 	if fight.smash_id != _turn_id: _turn_id = fight.smash_id; _turn = 0
 	_streak = 1.0 if fight.rushing > 0 else maxf(0, _streak - dt * 6)
@@ -134,8 +155,10 @@ func _draw() -> void:
 	for f in fight.foes: if f.state == Fight.SHOVE: _pushing(f)
 	var o := fight.boss(); var body := Rect2(o.at - Fight.FOE_BOX * o.grown, Fight.FOE_BOX * o.grown * 2).grow(14) if o else Rect2()
 	for b in _jabs: if b.t > .03 and not body.has_point(b.p): Strikes.scar(self, b.p, b.t, 1.8 if b.last else 1.0)      # pas par-dessus lui
-	for b in _jabs: Strikes.lance(self, b.p, b.a, b.t, b.near, 1.12 if b.last else 1.0)
-	for b in _jabs: Strikes.hit(self, b.p, b.a, b.t, 1.6 if b.last else 1.0)
+	for b in _booms: Strikes.boom(self, b.p, b.t, b.landing)
+	if o and o.state == Fight.CHARGE: Strikes.bow(self, o.at + o.dir * (Fight.FOE * o.k + 34), o.dir.angle(), _t)
+	for b in _jabs: if b.near > 0: Strikes.lance(self, b.p, b.a, b.t, b.near, 1.12 if b.last else 1.0)
+	for b in _jabs: if b.near > 0: Strikes.hit(self, b.p, b.a, b.t, 1.6 if b.last else 1.0)
 	_draw_bits()
 	for b in _stars: _star(b)
 	for f in fight.foes: if f.boss and f.state != Fight.AWAY and Fight.waking(f) >= Fight.TORN: _locks(f)
@@ -144,7 +167,11 @@ func _draw() -> void:
 	if fight.rampage > 0: _selection()
 	else:
 		if _streak > 0: _rush()
+		if _wave < .3: Strikes.wave(self, fight.heavy_from + fight.heavy_dir * 14, fight.heavy_dir.angle(), _wave)
+		if _thrust < .2: Strikes.thrust(self, fight.at, _cut_angle, _thrust)
 		_sword()
+		if _lost < .4: _scatter()
+	_command_line()
 	var y := 36.0
 	if fight.ink < fight.full - 1: _battery(); y += 14
 	if fight.shield < Fight.SHIELD_HP: y = _bar(y, fight.shield / Fight.SHIELD_HP, Color("#8d877c") if fight.broken > 0 else Color("#f6f1ea"))
@@ -211,6 +238,48 @@ func _salvo(f: Fight.Foe) -> void:
 			_jabs.append({p = p, a = from.angle_to_point(p), t = 0.0, near = maxf(60, from.distance_to(p) - 72), last = last and i == 1})
 	_jab = now
 
+## Ses autres attaques : le cadre qui éclate, et les sillons de sa charge.
+func _ravage(f: Fight.Foe, dt: float) -> void:
+	for b in _booms: b.t += dt
+	_booms = _booms.filter(func(b: Dictionary) -> bool: return b.t < .4)
+	var now := f.state if f else -1
+	if now == Fight.BLOW and _was != now: _booms.append({p = f.at, t = 0.0, landing = f.wide < Fight.MAX_SIZE - .1})
+	if now == Fight.CHARGE:
+		if _was != now or _skid.distance_to(f.at) > 58:
+			_skid = f.at
+			for s: float in [-1, 1]: _jabs.append({p = f.at - f.dir * 60 + f.dir.orthogonal() * s * 58, a = 0.0, t = .2, near = 0.0, last = false})
+	_was = now
+
+## Le geste à essayer, sur la même ligne de commande. Réussi, il s'allume et s'en va.
+func _try_it() -> void:
+	var a := clampf((1.2 - _hint_ok) * 4, 0, 1); var done := _hint_ok > 0; var wide := TITLE.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x + 26
+	var p := shift + Vector2(800 - wide / 2, 868)
+	draw_rect(Rect2(p + Vector2(-14, -27), Vector2(wide + 28, 38)), Color(.05, .03, .08, .82 * a))
+	draw_string(TITLE, p, ">", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("#5cc8ff", a))
+	draw_string(TITLE, p + Vector2(26, 0), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("#8dffb0" if done else "#ffd257", a))
+
+## L'enchaînement, comme une ligne de commande : chaque geste qui touche s'y ajoute. Un nouveau s'allume, un geste répété se compte.
+func _command_line() -> void:
+	if hint and _hint_ok < 1.2: _try_it()
+	var k := clampf((fight.line_t + .5) * 3, 0, 1)
+	if k <= 0 or fight.line.size() < 2: return
+	var words: Array = []                 # [mot, combien, nouveau]
+	for i in fight.line.size():
+		var what := fight.line[i]
+		if words and words[-1][0] == what: words[-1][1] += 1
+		else: words.append([what, 1, what not in fight.line.slice(maxi(0, i - 4), i)])
+	words = words.slice(-6)
+	var wide := 26.0
+	for w: Array in words: w.append("%s%s" % [Texts.MOVES[w[0]], " x%d" % w[1] if w[1] > 1 else ""]); w.append(TITLE.get_string_size(w[3], HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x); wide += w[4] + 30
+	var p := shift + Vector2(800 - wide / 2, 812 if fight.sealed else 822 if hint and _hint_ok < 1.2 else 868); var fresh := fight.line_t > Fight.LINE - .12
+	draw_rect(Rect2(p + Vector2(-14, -27), Vector2(wide + 10, 38)), Color(.05, .03, .08, .82 * k)); draw_rect(Rect2(p + Vector2(-14, 11), Vector2((wide + 10) * clampf(fight.line_t / Fight.LINE, 0, 1), 3)), Color("#5cc8ff", k))
+	draw_string(TITLE, p, ">", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("#5cc8ff", k)); p.x += 26
+	for i in words.size():
+		var w: Array = words[i]; var last := i == words.size() - 1
+		draw_string(TITLE, p + Vector2(0, -4 if last and fresh else 0), w[3], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color(Color.WHITE if last and fresh else Color("#ffd257") if w[2] else Color("#d9d3e2") if w[1] < 3 else Color("#8a8098"), k)); p.x += w[4]
+		if not last: draw_string(TITLE, p + Vector2(9, 0), "|", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, Color("#5cc8ff", .8 * k))
+		p.x += 30
+
 ## Une Sentinelle va pousser la fenêtre : deux chevrons disent de quel côté.
 func _pushing(f: Fight.Foe) -> void:
 	var c := Color("#ffcc42") if f.clock < f.warn * .32 else Color("#6bf2d1")
@@ -274,11 +343,11 @@ func _battery() -> void:
 
 func _pointer(a: float, tip: float, alpha: float) -> void: _arrow(fight.at + Vector2.from_angle(a) * tip, a, alpha)
 
-func _arrow(at: Vector2, a: float, alpha: float) -> void:
+func _arrow(at: Vector2, a: float, alpha: float, size := 2.1) -> void:
 	var turn := a - Vector2(-.4, -.917).angle()
 	var shape: PackedVector2Array = []
-	for p: Vector2 in POINTER: shape.append(at + (p * 2.1).rotated(turn))
-	draw_colored_polygon(shape, Color(Color("#fff8ee"), alpha))
+	for p: Vector2 in POINTER: shape.append(at + (p * size).rotated(turn))
+	draw_colored_polygon(shape, Color(Color("#fff8ee") if size < 2.2 else Color("#fff8ee").lerp(Color("#9fe6ff"), .5 + .5 * sin(_t * 30)) if fight.wind >= fight.need else Color("#d6f3ff"), alpha))
 	if alpha < 1: return
 	shape.append(shape[0])
 	draw_polyline(shape, Color(Color("#1a0f16"), alpha), 2.5, true)
@@ -300,6 +369,22 @@ func _sword() -> void:
 	if fight.guarding:                   # sur le côté du bouclier
 		_arrow(fight.at + fight.aim * 50 + fight.aim.orthogonal() * 66, aim, 1)
 		return
+	if _thrust < .13 or _wave < .13:     # elle est au bout de son coup
+		_arrow(fight.at + Vector2.from_angle(_cut_angle if _thrust < _wave else fight.heavy_dir.angle()) * 104, _cut_angle if _thrust < _wave else fight.heavy_dir.angle(), 1, 2.1 if _thrust < _wave else 3.6)
+		return
+	if fight.wind > Fight.WIND_SHOWS:    # elle charge : la lame grandit, tirée en arrière, et la lumière s'y rassemble
+		var k := clampf((fight.wind - Fight.WIND_SHOWS) / (fight.need - Fight.WIND_SHOWS), 0, 1); var tip := fight.at + fight.aim * lerpf(66, 92, k) + (Vector2(randf() - .5, randf() - .5) * 5 if k >= 1 else Vector2.ZERO)
+		for i in 9:
+			var u := fposmod(_t * 2.6 + i / 9.0, 1); var from := Vector2.from_angle(i * 2.4 + floorf(_t * 2.6 + i / 9.0)) * 84 * (1 - u)
+			var q := ((tip - fight.aim * 26 + from) / 3).round() * 3
+			draw_rect(Rect2(q, Vector2(6, 6) if u < .6 else Vector2(3, 3)), Color(Strikes.COLD[1 if i % 2 else 2], k * u))
+		if k >= 1:                       # jusqu'où ira le coup
+			for s: float in [-1, 1]:
+				for i in 6: draw_line(fight.at + fight.aim * (96 + i * 28) + fight.aim.orthogonal() * s * Fight.HEAVY_HALF, fight.at + fight.aim * (108 + i * 28) + fight.aim.orthogonal() * s * Fight.HEAVY_HALF, Color(Strikes.COLD[2], .55 - i * .07), 3)
+		_ticks(k)
+		if _gasp > 0: draw_arc(tip, 20 + 50 * (1 - _gasp), 0, TAU, 28, Color(Strikes.COLD[1], _gasp), 5)
+		_arrow(tip, aim, 1, lerpf(2.1, 3.6, ease(k, .6)))
+		return
 	var size := Fight.REACH * (1.42 if _cut_heavy else 1.2)
 	if _cut >= CUT:                      # elle revient du coup vers la souris
 		var k := ease(clampf((_cut - CUT) / .10, 0, 1), .4)
@@ -309,6 +394,19 @@ func _sword() -> void:
 	_crescent(size, .40 if _cut_heavy else .34, _cut, 1)
 	var lead := lerpf(-1.25, 1.25, ease(clampf(_cut / .07, 0, 1), .5)) * _cut_side
 	_pointer(_cut_angle + lead, size * .80, 1)
+
+## La charge : douze crans s'allument autour d'elle. Pleine, tout clignote ; coupée, ils s'éparpillent.
+func _ticks(k: float) -> void:
+	for i in 12:
+		if i >= _ring and k < 1: continue
+		var p := ((fight.at + Vector2.from_angle(i * TAU / 12 - PI / 2) * (46 + 5 * _gasp)) / 3).round() * 3
+		draw_rect(Rect2(p - Vector2(6, 6), Vector2(12, 12)), Color(.05, .03, .08, .75))
+		draw_rect(Rect2(p - Vector2(4.5, 4.5), Vector2(9, 9)), Strikes.COLD[2] if k < 1 else Color.WHITE if int(_t * 14 + i) % 2 else Strikes.COLD[1])
+
+func _scatter() -> void:
+	for i in _lost_ring:
+		var p := ((fight.at + Vector2.from_angle(i * TAU / 12 - PI / 2) * (46 + 210 * _lost)) / 3).round() * 3 + Vector2(0, 260 * _lost * _lost)
+		draw_rect(Rect2(p - Vector2(4.5, 4.5), Vector2(9, 9)), Color("#8a8098", 1 - _lost / .4))
 
 ## La ruée laisse une traînée claire, et deux traits de vitesse.
 func _rush() -> void:

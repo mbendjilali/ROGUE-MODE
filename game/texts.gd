@@ -14,9 +14,10 @@ const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
 ## Lignes des menus : nom, raccourci.
-const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
+const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], depth = ["Depth: off", "P"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
 const SURE := "Erase it all? click again"
 const WINDOWED := "Leave full screen"
+const FLAT := "Depth: on"
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -54,7 +55,9 @@ static func fight_detail(restarts: int, parries: int) -> String:
 	return "%d restart%s, %d perfect block%s" % [restarts, "" if restarts == 1 else "s", parries, "" if parries == 1 else "s"]
 ## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
 static func fight_help(keys: String) -> Array[String]:
-	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
+	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      click: sword. hold: cleave", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
+## Les gestes, tels qu'ils s'affichent dans l'enchaînement.
+const MOVES := {cut = "cut", rush = "dash", backstab = "backstab", riposte = "riposte", whirl = "whirl", heavy = "cleave"}
 
 # ---------- le bureau du début ----------
 const T_INBOX := "Inbox"
@@ -123,9 +126,12 @@ const ARRIVED: Array[String] = ["Thread Forest", "both halves of the address are
 const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address. TAB: map"]
-const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]
+const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]
+## Un geste à la fois, en bas de l'écran, jusqu'à ce qu'elle le réussisse.
+const LESSONS := [["cut", "%s: move   SPACE: rush   click: sword   right click: shield"], ["backstab", "try: SPACE through one, then click"], ["heavy", "try: hold the click, then let go"],
+	["riposte", "try: hold right click, take the blow, then click"], ["fury", "try: mix your moves. when the bar under her glows, E"]]
 const GUARDED: Array[String] = ["The door is shut.", "they all came to watch"]
-const WAKES: Array[String] = ["Something wakes up.", "%s: move. click: sword. right click: shield. SPACE: rush"]
+const WAKES: Array[String] = ["Something wakes up.", "%s: move. click: sword, hold it: big cut. right click: shield. SPACE: rush"]
 const GUARDED_AGAIN: Array[String] = ["The door is shut.", "they did not leave"]
 ## Le mini-boss de la sortie : son nom, puis ce qui s'affiche au début et à chaque cadenas brisé.
 const BOSS := "GATEKEEPER"

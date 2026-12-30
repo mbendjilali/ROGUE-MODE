@@ -9,8 +9,8 @@ godot --path game
 ```
 Pour ouvrir le projet dans l'éditeur : `godot --path game -e`.
 
-Souris : appeler MODE 4, déplacer les fenêtres. ZQSD : la diriger. Tab : la carte. R : recommencer. M : couper le son. F11 : plein écran.
-En combat, clic gauche : épée ; clic droit maintenu : bouclier ; Espace : ruée ; E : super-combo.
+Souris : appeler MODE 4, déplacer les fenêtres. ZQSD : la diriger. Tab : la carte. R : recommencer. M : couper le son. P : le relief. F11 : plein écran.
+En combat, clic gauche : épée, maintenu puis relâché : coup chargé ; clic droit maintenu : bouclier ; Espace : ruée ; E : super-combo.
 Menu System, « New game » : tout reprendre du début.
 
 ## Tester

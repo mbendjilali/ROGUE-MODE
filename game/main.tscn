@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://socket_view.gd" id="16"]
 [ext_resource type="Script" path="res://socket_board.gd" id="17"]
 [ext_resource type="Script" path="res://swarm_view.gd" id="18"]
+[ext_resource type="Script" path="res://under.gd" id="19"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -138,6 +139,19 @@ render_target_update_mode = 0
 
 [node name="Draw" type="Node2D" parent="Life"]
 script = ExtResource("18")
+
+[node name="Under" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(1280, 640)
+render_target_update_mode = 0
+
+[node name="Draw" type="Node2D" parent="Under"]
+script = ExtResource("19")
+
+[node name="Is" type="Node2D" parent="Under"]
+position = Vector2(640, 0)
+script = ExtResource("19")
+is_map = true
 
 [node name="View" type="SubViewport" parent="."]
 disable_3d = true

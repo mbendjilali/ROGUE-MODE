@@ -42,6 +42,7 @@ func _draw() -> void:
 	for i in 1500: _speck()
 	_signs()
 	_units()
+	if world.swarm and is_map: for q: PackedVector2Array in Under.edges(): draw_colored_polygon(q, Color(0, .6, 0))      # les crevasses : le shader creuse
 	if world.swarm: for l in world.swarm.lanes: _track(l)
 	for p in world.saves: _pad(p)
 	for w: Dictionary in world.harness: _harness(w.p, w.r)
@@ -103,7 +104,7 @@ static func _beside(line: PackedVector2Array, off: float) -> PackedVector2Array:
 
 ## La piste des porteurs : un sillon clair bordé d'or, des chevrons dans le sens de la marche, et une place pour chaque pile.
 func _track(l: Swarm.Lane) -> void:
-	if is_map: draw_polyline(l.way, Color.BLACK, 24); return
+	if is_map: draw_polyline(l.way, Color.BLACK, 36); return      # un pont, au-dessus d'une crevasse
 	draw_polyline(l.way, GOLD * .9, 24); draw_polyline(l.way, Color("#4d8d7c"), 18)
 	for i in range(12, l.way.size() - 6, 22):
 		var p := _snap(l.way[i]); var d := l.way[i].direction_to(l.way[i + 2])

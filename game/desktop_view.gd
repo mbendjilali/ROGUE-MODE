@@ -49,7 +49,7 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	light.resize(10); about.resize(10)
 	var port := w.lamps[1]
 	light[1] = Vector4(port.at.x, port.at.y, port.r, w.heat * float(w.phase < Desktop.LETTER)); about[1] = Vector4(0, 10, 0, 0)
-	for k: Array in [["cam", cam], ["world_size", world.size], ["np", 0], ["nl", 2 if light[1].w > 0 else 1], ["light", light], ["light_is", about], ["evil", alert], ["lamp", eye_at()],
+	for k: Array in [["cam", cam], ["world_size", world.size], ["rise", 0.0], ["sunk", 0.0], ["np", 0], ["nl", 2 if light[1].w > 0 else 1], ["light", light], ["light_is", about], ["evil", alert], ["lamp", eye_at()],
 		["indoor", 1.0], ["scorch", w.heat], ["fall", w.sunk()], ["tall", lerpf(.32, World.FAR, ease(w.heat, 4))], ["wild", w.wild], ["gate", _vec(Desktop.RIFT)], ["gate_k", _torn()]]: m.set_shader_parameter(k[0], k[1])
 	if falling: m.set_shader_parameter("nb", 0)
 

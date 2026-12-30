@@ -21,6 +21,9 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 - **Une attaque se soigne autant qu'un décor.** Quelques formes tracées à chaque image paraissent simplistes à côté des fonds. La peindre d'avance, image par image (`strikes.gd`).
 - **Un son dit le poids et la vitesse.** Lourd : un grave saturé, du métal qui résonne longtemps, et un silence juste avant. Rapide : des coups très courts, de plus en plus aigus, et un dernier énorme.
 - **Une foule, ce sont des voix**, jamais du souffle filtré : Moussa entend du bruit blanc. Mesurer la platitude du spectre : sous 0,03 on entend des notes, au-dessus de 0,15 un souffle.
+- **Un trou se lit à sa paroi :** claire en haut, noire en bas, et le bord d'où l'on se penche reste éteint. Un liseré clair tout autour fait une plaque en relief.
+- **Aucun bruit en boucle, hors la musique et les machines.** Une foule qui tourne lasse tout de suite. Des cris courts, plusieurs versions, tirés au sort, et du silence entre eux.
+- **Une voix de robot**, c'est une voix qu'on reconnaît (deux ou trois résonances nettes, des voyelles qui glissent) sur une note qui ne bouge pas.
 - Musiques et bruitages actuels approuvés : ne pas y toucher sans demande. Un seul thème, tout le reste en est une variation. Un son par geste.
 
 ## Méthode
