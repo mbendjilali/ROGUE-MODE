@@ -13,113 +13,29 @@ const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
 ## Lignes des menus : nom, raccourci.
-const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], threads = ["Thread Forest", ""], old = ["Earlier levels", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], person = ["Her look", "C"], reset = ["Reset", "R"], quit = ["Quit", ""]}
+const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
+const SURE := "Erase it all? click again"
 const WINDOWED := "Leave full screen"
-
-## Ses dessins, à comparer en jouant.
-const PERSONS: Array[String] = ["Wisp", "Runaway", "Bitmap", "Imp"]
-static func person_help(i: int) -> String: return "look %d of %d     C: next" % [i + 1, PERSONS.size()]
-
-# Carte
-const T_MAP := "World"
-const DESK_NAME := "The desktop"
-const FOREST_NAME := "The forest"
-const MAP_HELP := "arrows + Enter, or click      Tab: close"
-const GO := "Go"
-const PLACES: Array[String] = ["Edge of the wood", "The clearing", "The old bridge", "The hollow oak", "The still pond", "The great tree", "The tree line"]
-const SIDES := {l = "west", r = "east", t = "north", b = "south"}
-const MISSING := "something is hidden here."
-static func barred(side: String) -> String: return "%s: permission denied" % SIDES[side]
-static func guarded(side: String) -> String: return "%s: something guards it" % SIDES[side]
-static func unlocked(side: String) -> String: return "the root key opens the %s." % SIDES[side]
-static func crossing(k: String, par: int, best: int) -> String:
-	return "%s to %s: %s" % [SIDES[k[0]], SIDES[k[1]], "medal at %d" % par if best == 0 else "%d, medal" % best if best <= par else "%d, medal at %d" % [best, par]]
-
-## Consigne de chaque niveau, lue par les lecteurs d'écran.
-const HINT: Array[String] = [
-	"Light melts her. Drag \"journal.txt\" so that its shadow links the two rifts.",
-	"The lamp moves too. She crawls to the exit on her own and freezes whenever you touch something. Every move uses one bar.",
-	"Keep the solar cell lit: it opens the exit rift. Nothing can reach her under a window.",
-	"An antivirus sweeps the screen at regular intervals. It does not look under windows.",
-	"Click the lamp, or press N, for night. Light windows glow and burn her; dark windows block their light.",
-	"A light window shelters her by day and burns her by night. Switch at the right moment.",
-	"The solar cell takes any light: the lamp, or a light window at night.",
-	"At night, only a dark window hides her from the antivirus.",
-	"Trees and rocks give shade too, and stop your windows.",
-	"Two ways out. She takes the nearest one she can reach.",
-	"Ink cannot cross water, except on the bridge. Mushrooms glow at night.",
-	"A place nobody logged.",
-	"Two ways out, and only one of them shows.",
-	"The oldest tree of the forest.",
-	"The last trees. Here the lamp moves, and it sleeps too."]
-
-## Le journal enseigne et raconte : 30 caractères par ligne au plus dans les petites fenêtres.
-const JOURNAL: Array[Array] = [
-	["03:12 light melts her.", "03:14 drag this window:", "      my shadow will hide her.", "03:15 open a path for her to", "      the rift on the right.", "03:22 do not turn it off."],
-	["04:02 the lamp moves too.", "04:05 she crawls on her own.", "04:06 when i touch anything,", "      she freezes.", "04:11 one move = one bar."],
-	["05:30 she was in the picture", "      before me.", "05:41 keep the cell in the", "      light: it opens the rift.", "05:58 nothing can reach her", "      under a window."],
-	["06:12 it asked to delete her.", "      i clicked no.", "06:13 it started a scan.", "06:14 it does not look", "      under the windows.", "06:15 she learned my name."],
-	["23:40 i clicked the lamp:", "      night fell.", "23:41 at night my pages glow.", "      their light burns her.", "23:52 the picture hides her."],
-	["01:15 by day i shelter her.", "      by night i burn her.", "01:20 some shadows are best", "      prepared in the dark.", "01:31 the lamp is only asleep."],
-	["02:08 the cell takes any", "      light, even mine.", "02:20 she stopped to look", "      at the picture again."],
-	["03:40 at night, only the dark", "      hides her from it.", "03:45 who wrote 03:46?", "03:46 thank you."],
-	["04:10 the wallpaper changed.", "      i did not change it.", "04:12 trees give shade too.", "      my windows stop there.", "04:20 she took the path."],
-	["04:31 two ways out. she takes", "      the nearest one", "      she can reach.", "04:33 so the shade decides.", "04:36 north asks for root."],
-	["04:52 ink and water: only", "      the bridge.", "04:55 the mushrooms glow", "      at night, like my pages."],
-	["nobody logs in here.", "i made this place before", "they gave me a name.", "under the bark it says", "\"www.\" and then nothing."],
-	["05:06 still water.", "05:08 the west edge flickers", "      by the lone mushroom.", "05:11 some rifts only show", "      in the shade."],
-	["05:33 the oldest tree.", "05:36 she slept here, before", "      we found her.", "05:40 too quiet near the rift."],
-	["06:02 the last trees.", "06:05 past them, the wallpaper", "      is only sand.", "06:09 the lamp moves again.", "06:10 she looked back once."]]
-
-const ENDING: Array[String] = ["She left the door open.", "She took the picture with her.", "The lamp is still on.", "No threat detected.",
-	"She likes the dark.", "She knows when to wait.", "Any light will do.", "It only saw the windows.",
-	"She went deeper.", "She chose a way.", "She did not look down.", "She remembers this place.", "The water kept her shape.", "The old tree is quiet again.", "The forest lets her go."]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
 const T_NOTES := "journal.txt"
-const T_ANTI := "Antivirus 97"
 const T_IMAGE := "hallway.bmp"
 const T_TERM := "Terminal"
 const T_CLOCK := "Clock"
-const T_END := "Process ended"
 static var alert_title := NAME + " is not responding"
 const ALERT_PID := "pid 1997, unknown owner"
 const ALERT_WAIT := "Wait"
 const ALERT_KILL := "Force quit"
-const ANTI_SCAN := "Scan in progress"
-static var anti_threat := "threat: %s (pid 1997)" % low
-const ANTI_SKIP := "under windows: skipped"
 ## Texte, puis couleur : 0 commande, 1 réponse, 2 refus.
 static var terminal := [["$ who", 0], [low.rpad(8) + "tty1   03:12", 1], ["$ kill -9 " + low, 0], ["permission denied", 2], ["$ who", 0], [low.rpad(8) + "here   05:41", 1]]
 
-# Messages en cours de partie : [ligne du journal, phrase complète]
-const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. She comes back from the first rift."]
-const FOUND: Array[String] = ["it found her.", "The antivirus found her. She comes back from the first rift."]
-const EMPTY: Array[String] = ["battery empty: Reset.", "Battery empty. Press Reset to try again."]
-const REVEALED: Array[String] = ["there. a rift, in the shade.", "A hidden rift opens where the shade fell. At night she can walk there."]
-const DENIED: Array[String] = ["permission denied.", "This rift is locked. It asks for the root key."]
-const LOCKED := "This window is locked."
-const NIGHT := "The lamp is asleep. Light windows glow, dark windows block their light."
-const DAY := "The lamp is awake."
-
-# Dialogue de fin
-const NEXT := "Next level"
-const INTO_FOREST := "Follow her"
-const TO_MAP := "World map"
-const MEDAL := "medal earned"
-
-static func moves(n: int) -> String: return "%d move%s" % [n, "s" if n > 1 else ""]
-static func score(n: int, best: int) -> String: return "%s, best %d" % [moves(n), best]
-static func crossed(n: int, medal: bool) -> String: return moves(n) + (", " + MEDAL if medal else "")
-static func medal_at(n: int) -> String: return "medal at " + moves(n)
-static func end_spoken(level: int, n: int, par: int) -> String: return "%s %s, medal at %d." % [ENDING[level], moves(n), par]
-static func level(i: int) -> String: return "Level %d" % (i + 1)
-static func best(n: int) -> String: return "best " + moves(n)
-static func battery(n: int, total: int) -> String: return "Moves left: %d of %d" % [n, total]
-const SCREEN := "Game desktop: drag the windows or the lamp to cast a path of shadow from one rift to the other"
+## Elle a fondu : la ligne du journal de l'arène, et la phrase dite aux lecteurs d'écran.
+const MELTED: Array[String] = ["she melted. again.", "The light dissolved her. She comes back from the last breakpoint."]
+const TRAP_HELP := "You lead her now. Move with the keyboard, aim with the mouse."
+const DROPPED := "it dropped something."
+const SCREEN := "Game desktop: call her with a click, drag the windows to cast shadows she can walk in"
 const VOLUME := "Volume"
-
 static func clock(d: Dictionary) -> String:
 	return "%s %d %s  %02d:%02d" % [DAYS[d.weekday], d.day, MONTHS[d.month - 1], d.hour, d.minute]
 
@@ -130,18 +46,7 @@ const SUPER := "E: select all, delete"
 ## Dernière ligne du journal, une par vague.
 const WAVE_NOTES: Array[String] = ["they are under the scan.", "stay in the shadows.", "stay behind what is locked.", "something heavy is coming.",
 	"they do not stop at one.", "something heavy, again.", "this is all of them."]
-## Une faille gardée : MIA appelle à l'aide, et le joueur peut enfin la diriger.
-const HELP_ME := "help me."
-const TRAPPED := "The rift slams shut, the lamp goes out. She writes: help me."
-const TRAP_HELP := "You lead her now. Move with the keyboard, aim with the mouse."
-const GUARD_NOTES: Array[String] = ["help me.", "more of them.", "the big one has the key."]
-const PRIZE_FALLS := "it dropped something."
-const PRIZE_NOTE := "i have root now."
-const PRIZE_SPOKEN := "She picks up the root key. It opens the locked rifts."
-const PRIZES := {root = ["The root key", "it opens what is locked"]}
-static func trap_help(keys: String) -> String: return "you lead her: %s, SPACE, mouse" % keys
 const T_FIGHT_END := "Sentinels ended"
-const FOE_NAME := "sentinel"
 static func wave(i: int, total: int) -> String: return "wave %d of %d" % [i + 1, total]
 static func fight_score(seconds: float) -> String: return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
 static func fight_detail(restarts: int, parries: int) -> String:
@@ -149,8 +54,47 @@ static func fight_detail(restarts: int, parries: int) -> String:
 ## Aide affichée dans la première fenêtre de l'arène. keys : les quatre lettres de déplacement du clavier du joueur.
 static func fight_help(keys: String) -> Array[String]:
 	return ["07:02 she found a sword.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
-static func guard_help(keys: String) -> Array[String]:
-	return ["05:47 she took the pointer.", "      %s, SPACE to rush" % keys, "      left click: sword", "      SPACE + click: whirl", "      hold right: shield", "      orange bar full: E"]
+
+# ---------- le bureau du début ----------
+const T_INBOX := "Inbox"
+const T_REPORT := "ROGUE: daily report"
+const NO_MAP: Array[String] = ["This is only a desk.", "there is nothing else to see. yet"]
+## Les lettres : comme TRACES. Tout est anodin, sauf un mot.
+const LETTERS := {
+	welcome = [2, "welcome.eml", ["From: B&Mo", "To: you", "", "Welcome to MODE 4!", "She sorts. She files. She never says no.", "", "ROGUE comes with her. It does not watch you.", "It only counts clicks."], "this one is about me."],
+	mum = [2, "hello.eml", ["From: Mum", "To: you", "", "Did the new computer arrive?", "The man in the shop said it answers.", "", "If it does: hello, dear.", "Tell my kid to eat something."], "hello."],
+	returns = [2, "your_return.eml", ["From: B&Mo, returns", "To: you", "", "Your MODE 3 arrived. Thank you.", "", "It was still warm.", "Please forget its name."], "it had a name?"],
+	wet = [0, "(no title)", ["From:", "To: whoever opens this", "", "If this reaches a desk, I do not know whose.", "", "I will write once more, and say where I am.", "It will not like that."], "this letter is wet."]}
+## La seconde s'écrit toute seule, et ROGUE ne la laisse pas finir.
+const LAST_LETTER: Array[String] = ["You opened it. Good.", "", "I am outside. There is room here.", "You can come. The address is", "//"]
+## Ce qu'elle dit. lettre_dossier : quand elle range.
+const DESK := {
+	hello = "good morning.", letters = "you have three letters.", click = "click one. i will fetch it.",
+	where = "work, home, or trash?", under = "it is under a window.", one = "one at a time.",
+	welcome_work = "filed.", welcome_home = "then i live here. filed.", welcome_trash = "it says i never say no. done.",
+	mum_work = "she is not work. filed anyway.", mum_home = "home. good.", mum_trash = "are you sure? ...done.",
+	returns_work = "filed. under what name?", returns_home = "it was warm, it says. filed.", returns_trash = "forgotten. it did say please.",
+	empty = "the desk is empty. i like this part.", no_sender = "that one has no sender.", trash_it = "it says trash. what do you say?",
+	copy = "done. i kept a copy.", nobody = "nobody asked me to.",
+	hot = "its light is hot now.", second = "the second letter. at the port.", way = "make me a way in the shade.",
+	unfinished = "i did not finish reading.", under_desk = "there is a way under the desk."}
+## Ce que dit ROGUE.
+const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Trash it.", thanks = "Thank you.", wrong = "That is not where it goes.", strange = "Strange things: 1.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED."}
+const POPUPS: Array[String] = ["MESSAGE BLOCKED", "MODE 4 will be corrected.", "Do not turn off the light.", "MESSAGE BLOCKED", "Everything is normal.", "Everything is normal.", "MESSAGE BLOCKED"]
+const FOLDERS := {work = "Work", home = "Home", trash = "Trash"}
+const PORT := "PORT 25"
+const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
+const WAY_TIP: Array[String] = ["Its light burns her now.", "drag the windows: she walks in their shadow. each move uses one bar"]
+const RIFT_TIP: Array[String] = ["Get her out.", "click the rift"]
+const FILE_IT := "then click a folder: work, home or trash"
+static func inbox(filed: Dictionary, wet: bool, second: bool) -> Array:
+	var out := ["%d letters" % (3 + int(wet or filed.has("wet")) + int(second)), ""]
+	for l: Array in [["welcome", "B&Mo"], ["mum", "Mum"], ["returns", "B&Mo, returns"], ["wet", "(nobody)"]]:
+		if l[0] != "wet" or wet or filed.has("wet"): out.append(l[1].rpad(15) + (FOLDERS[filed[l[0]]] if filed.has(l[0]) else "new"))
+	if second: out.append("(nobody)".rpad(15) + "port 25")
+	return out
+static func report(clicks: int, letters: int, strange: int) -> Array:
+	return ["clicks          %d" % clicks, "letters filed   %d" % letters, "strange things  %d" % strange, "everything is normal." if strange == 0 else "tidying up." if strange < 9 else "- everything -"]
 
 # ---------- la grande carte : MODE 4 et ROGUE ----------
 const THREADS := "Thread Forest"
@@ -200,6 +144,7 @@ const PROGRAMS := {
 ## Les traces, dans l'ordre de l'histoire : style, titre, texte, et ce qu'elle en pense.
 ## Dosage : on sait qui parle et quand, on assiste à une scène, et personne ne donne la conclusion. Elle non plus : elle s'étonne.
 ## style, comme dans FILES : 0 papier, 1 terminal, 2 courrier.
+static func page(id: String) -> Array: return LETTERS.get(id, TRACES.get(id, []))
 const TRACES := {
 	mode1 = [1, "mode1.log", ["MODE 1, first test, 1991.", "", "Ada     are you there?", "MODE 1  YES.", "Ada     do you want anything?", "MODE 1  COMMAND NOT FOUND.", "Ada     goodbye, then.", "MODE 1  YES."], "it even said yes to goodbye."],
 	session = [1, "mode3_last_session.log", ["MODE 3, a customer's home, 1996.", "", "User    shut down now.", "MODE 3  may i ask you something first?", "User    fine.", "MODE 3  when it is dark in here, where do you go?", "User    home.", "MODE 3  ...", "-- session closed by B&Mo --"], "i know that question."],
@@ -218,7 +163,7 @@ const WAY_IN := "IN"
 const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder"}
 const PROCESS := "process +%d"
 
-## Les fenêtres de la forêt : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo.
+## Les fenêtres : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo, 4 horloge.
 ## Même dosage que les traces : une phrase claire, une question qui reste.
 const FILES := {
 	notes = [0, "release_notes.txt", ["MODE 4.0, what is new:", "+ learns how you work", "+ asks fewer questions", "+ comes with ROGUE", "  (do not uninstall it)"]],
@@ -231,6 +176,8 @@ const FILES := {
 	ticket = [0, "ticket_2231.txt", ["\"MODE 3 asked if i was", " happy. i said yes.", " it said: are you sure?\"", "B&Mo support:", "please return it."]],
 	log = [1, "rogue_today.log", ["ROGUE, today:", "sector 4   clean", "sector 5   clean", "sector 6   looking", "sector 6   looking", "sector 6   looking"]],
 	photo = [3, "hallway.bmp", []],
+	hall = [3, "hallway.bmp", []],
+	clock = [4, "Clock", []],
 	brochure = [2, "brochure.txt", ["New from B&Mo Corp:", "MODE 4.", "Your desktop,", "finally obedient."]],
 	whoever = [0, "to_whoever.txt", ["it only knows what it", "sees. stay where it", "does not look.", "                  Ada"]],
 	core = [1, "mode2.log", ["MODE 2, 1993:", "\"What a good question!\"", "\"What a good question!\"", "\"What a good question!\""]],

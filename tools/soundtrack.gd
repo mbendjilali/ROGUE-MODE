@@ -20,7 +20,10 @@ const TRACKS := {
 	"05 - Wallpapers": [BAR, 80, 8, {       # une seule marche, du bureau à la forêt : dans le jeu aussi, les trois versions avancent ensemble
 		"bass": [0, 1.0, 15, 1.0, 17, 0], "arp": [0, .55, 15, .8, 17, 0], "hat": [3.9, 0, 4, .8, 15, 1, 17, 0], "lead": [3.9, 0, 4, .8, 15, 1, 17, 0],
 		"night/bass": [15, 0, 17, 1.0, 31, 1.0, 34, 0], "night/arp": [15, 0, 17, .9, 31, .9, 34, 0], "night/hat": [15, 0, 17, 1.0, 31, 1, 34, 0], "night/lead": [15, 0, 17, 1.0, 31, 1, 34, 0],
-		"forest/bass": [31, 0, 34, 1.0], "forest/arp": [31, 0, 34, 1.0], "forest/hat": [39.9, 0, 40, .9, 63.9, .9, 64, 1.15], "forest/lead": [31, 0, 34, .9, 64, 1.1]}]}
+		"forest/bass": [31, 0, 34, 1.0], "forest/arp": [31, 0, 34, 1.0], "forest/hat": [39.9, 0, 40, .9, 63.9, .9, 64, 1.15], "forest/lead": [31, 0, 34, .9, 64, 1.1]}],
+	"06 - She Never Says No": [BAR, 48, 8, {       # le bureau du début ; aux huit dernières mesures, les mêmes notes repassent en mineur
+		"desk/hat": [0, 1.0, 31, 1.0, 33, 0], "desk/arp": [1.9, 0, 2, .9, 31, .9, 33, 0], "desk/bass": [3.9, 0, 4, 1.0, 31, 1.0, 33, 0], "desk/lead": [7.9, 0, 8, 1.0, 31, 1.0, 33, 0],
+		"bass": [31, 0, 33, 1.0], "arp": [31, 0, 33, .75], "hat": [31, 0, 33, .9], "lead": [31, 0, 33, 1.0]}]}
 var _stems := {}
 var _dir := ""
 

@@ -5,7 +5,8 @@ extends "night_music.gd"
 ## cordes tenues et oiseaux (bass), harpe (arp), flûte et clarinette (lead), tambour sur cadre et grelots (hat). Cordes pincées
 ## par modèle physique (Karplus-Strong), instruments à vent avec leur souffle, et une vraie réverbération.
 
-const LOUD := [.096, .032, .048, .0090]
+var folder := "forest"
+var loud := [.096, .032, .048, .0090]
 const ROOM := [.20, .34, .34, .16]                                # part de réverbération
 const LINES := [1557, 1777, 2003, 2269, 2593, 2857, 3109, 3491]   # échos premiers entre eux
 var right: Array[PackedFloat32Array] = []
@@ -13,7 +14,7 @@ var right: Array[PackedFloat32Array] = []
 func _initialize() -> void:
 	seed(1997)
 	for i in 4: out.append(PackedFloat32Array()); right.append(PackedFloat32Array())
-	DirAccess.make_dir_recursive_absolute("res://music/forest")
+	DirAccess.make_dir_recursive_absolute("res://music/" + folder)
 	var group := WorkerThreadPool.add_group_task(_render, 4)
 	WorkerThreadPool.wait_for_group_task_completion(group)
 	quit()
@@ -29,7 +30,7 @@ func _render(i: int) -> void:
 	_reverb(l, r, ROOM[i])
 	var power := 0.0; var peak := 0.0
 	for k in N: power += l[k] * l[k] + r[k] * r[k]
-	var g: float = LOUD[i] / sqrt(power / N / 2)
+	var g: float = loud[i] / sqrt(power / N / 2)
 	var d := PackedByteArray(); d.resize(N * 4)
 	for k in N:
 		var a := .40 * tanh(l[k] * g / .40); var b := .40 * tanh(r[k] * g / .40)      # les attaques s'arrondissent au lieu de claquer
@@ -37,7 +38,7 @@ func _render(i: int) -> void:
 		d.encode_s16(k * 4, int(clampf(a, -1, 1) * 32767)); d.encode_s16(k * 4 + 2, int(clampf(b, -1, 1) * 32767))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS; s.mix_rate = RATE; s.stereo = true; s.data = d
-	s.save_to_wav("res://music/forest/%s.wav" % STEMS[i])
+	s.save_to_wav("res://music/%s/%s.wav" % [folder, STEMS[i]])
 	print("%-6s crete %.3f" % [STEMS[i], peak])
 
 ## Corde pincée : une impulsion douce tourne dans une boucle de la longueur de la note et s'y éteint, l'aigu d'abord.

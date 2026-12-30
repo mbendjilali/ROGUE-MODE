@@ -11,6 +11,7 @@ const FONT := preload("res://fonts/Michroma.woff2")
 const SIZE := Vector2(1420, 898)
 const HOLLOW := Rect2(18, 16, 1384, 814.118)
 const MARGIN := 130.0
+const DAY := Vector3(1, .604, .333)       # lueur de l'écran sur le plastique, le jour
 
 var world_key: Key
 var debug_key: Key
@@ -22,7 +23,6 @@ var reset_key: Key
 var _case: ColorRect
 var _spoken: Label
 var _night := 0.0
-var _day := Vector3(1, .604, .333)        # lueur de l'écran sur le plastique, le jour
 
 ## Fond dessiné par part.gdshader derrière un élément du bandeau.
 static func part(on: Control, kind: int, radius := 4.0) -> ColorRect:
@@ -136,24 +136,20 @@ func place(origin: Vector2, k: float, room: Vector2) -> void:
 
 func say(t: String) -> void: _spoken.text = t
 
-## En combat, les touches ne prennent plus le clavier : espace et les flèches servent à MIA.
+## En combat, les touches ne prennent plus le clavier : espace et les flèches servent à MODE 4.
 func set_fighting(on: bool) -> void:
 	fighting = on; _night = 0.0
 	debug_key.latched = on
-	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else _day)
+	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else DAY)
 	get_viewport().gui_release_focus()
 	for c: Control in [world_key, debug_key, reset_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
 	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW
-
-func set_land(forest: bool) -> void:
-	_day = Vector3(.82, .80, .42) if forest else Vector3(1, .604, .333)
-	_night = -1
 
 ## k : 0 le jour, 1 la nuit. La lueur de l'écran sur le plastique suit.
 func set_night(k: float) -> void:
 	if k == _night: return
 	_night = k
-	_case.material.set_shader_parameter("spill", _day.lerp(Vector3(.30, .46, .95), k))
+	_case.material.set_shader_parameter("spill", DAY.lerp(Vector3(.30, .46, .95), k))
 
 ## Le verre est bombé : on redresse le pointeur.
 func _to_game(p: Vector2) -> Vector2:

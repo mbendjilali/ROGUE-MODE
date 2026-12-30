@@ -9,10 +9,10 @@
 [ext_resource type="Shader" path="res://shaders/post.gdshader" id="7"]
 [ext_resource type="Script" path="res://arena.gd" id="9"]
 [ext_resource type="Script" path="res://hud.gd" id="10"]
-[ext_resource type="Shader" path="res://shaders/forest.gdshader" id="11"]
 [ext_resource type="Shader" path="res://shaders/board.gdshader" id="12"]
 [ext_resource type="Script" path="res://board.gd" id="13"]
 [ext_resource type="Script" path="res://world_view.gd" id="14"]
+[ext_resource type="Script" path="res://desktop_view.gd" id="15"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -22,9 +22,6 @@ shader = ExtResource("6")
 
 [sub_resource type="ShaderMaterial" id="post"]
 shader = ExtResource("7")
-
-[sub_resource type="ShaderMaterial" id="forest"]
-shader = ExtResource("11")
 
 [sub_resource type="ShaderMaterial" id="board"]
 shader = ExtResource("12")
@@ -71,17 +68,6 @@ render_target_update_mode = 0
 [node name="Draw" type="Node2D" parent="Desk"]
 script = ExtResource("4")
 is_desk = true
-
-[node name="Ground" type="SubViewport" parent="."]
-disable_3d = true
-size = Vector2i(1600, 1800)
-render_target_update_mode = 0
-
-[node name="Forest" type="ColorRect" parent="Ground"]
-material = SubResource("forest")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
 
 [node name="Board" type="SubViewport" parent="."]
 disable_3d = true
@@ -132,6 +118,10 @@ script = ExtResource("9")
 [node name="World" type="Node2D" parent="View"]
 visible = false
 script = ExtResource("14")
+
+[node name="Desktop" type="Node2D" parent="View"]
+visible = false
+script = ExtResource("15")
 
 [node name="Hud" type="Node2D" parent="View"]
 script = ExtResource("10")

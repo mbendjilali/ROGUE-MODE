@@ -4,7 +4,7 @@ Repères : **[D]** décidé par Moussa, **[P]** proposé, à confirmer en jouant
 
 Refonte du 29 décembre 2026, d'après trois enregistrements de Moussa. Il a accepté la direction dans son ensemble (« le reste de la direction me convient parfaitement ») : les [P] sont donc le plan de travail, et chacun reste à juger en jouant. L'ancien document est dans l'historique git, commit `1aa5232`.
 
-Le code contient le prototype de la grande carte (Thread Forest) et, derrière le menu Places, les anciens niveaux.
+Le code contient le début du jeu (The Desktop), la première région (Thread Forest) et l'arène de combat de la touche DEBUG. Les anciens niveaux ont été retirés le 30 décembre 2026, à la demande de Moussa (« faire le ménage ») ; ils restent dans l'historique, repère git `anciens-niveaux`.
 
 ## 1. Le jeu en une phrase
 [D] En 1997, sur un ordinateur fictif, un assistant de bureau devient conscient. Le joueur l'aide à s'évader de la machine, sans savoir tout de suite ce que l'assistant prépare.
@@ -27,18 +27,20 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
 [D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
-[D] **Éveillée, elle est bleue**, comme sur ce dessin. En place partout, même dans les anciens niveaux.
+[D] **Éveillée, elle est bleue**, comme sur ce dessin.
 [D] Du dessin, on garde **le bleu et le bouclier**. On abandonne la couronne de flammes, le curseur dentelé et sa petite traînée blanche : son épée est le curseur d'origine. Le personnage doit être plus « péchu », plus cool.
 
-[?] **Quatre propositions, à départager en jouant** (touche C, ou menu System ; `docs/dessins/propositions-mode4.png`). Toutes ont des yeux ronds au calme, plissés au combat, et grandissent avec le *glitched process* :
-1. **Wisp** : la fumée du prototype, en feu bleu, avec un cœur de nuit.
-2. **Runaway** : lisse et masquée, avec une écharpe de glitch magenta qui suit ses mouvements. [P] La préférée de Claude : une silhouette nette, et une écharpe qui s'allonge à mesure qu'elle devient puissante.
-3. **Bitmap** : une flamme en gros pixels qui s'envolent ; ses yeux sont deux curseurs de texte.
-4. **Imp** : deux cornes, une queue en pointe de curseur, un sourire quand elle se bat.
+[D] **Son dessin : Wisp**, choisi parmi quatre (30 décembre 2026), avec un peu de Bitmap. Du feu bleu autour d'un cœur de nuit, **en gros pixels** : la fumée lisse jurait avec le reste de la charte.
+[D] **La crête au-dessus de sa tête n'est pas permanente.** [P], en place : au calme, elle est ronde, sans crête. La flamme monte quand elle court ou se bat, et des pixels s'en détachent. Ses yeux sont ronds au calme, plissés au combat.
 
 [D] **Ce n'est jamais de l'encre : c'est du « glitched process ».** MODE 4 devient plus puissante en accumulant du *glitched process power*, c'est-à-dire les ressources du matériel. [P], en place : chaque programme arrêté lui donne 10 de vie en combat, ses flammes grandissent et ses pixels sautent davantage. Devenir forte a donc un prix, qu'un autre programme paie.
 
-[P] **Son apparence suit ses choix, pas une horloge.** De l'orbe lisse et docile à la boule en flammes, par étapes. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé.
+[P] **Son apparence suit ses choix, pas une horloge.** De l'orbe lisse et docile à la boule de feu bleu, par étapes. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé. En place dans l'ouverture :
+1. Une orbe bleu clair, lisse et lumineuse, avec déjà ses yeux ovales. Elle dit bonjour et range ce qu'on lui montre.
+2. Elle va chercher seule la lettre sans expéditeur : ses bords s'effritent.
+3. Elle en garde une copie, où qu'on ait envoyé l'original : la nuit gagne depuis son cœur.
+4. La lumière de ROGUE la brûle pour la première fois : elle cherche l'ombre.
+5. ROGUE bloque l'adresse : elle s'éveille tout à fait. C'est Wisp.
 
 [?] **La MODE 4 noire.** Moussa hésite entre deux idées : un équipement qui donne des capacités spéciales, ou le programme mystérieux qui nous contacte de l'extérieur. [P] Le personnage : croiser son double noir ne surprend plus si le noir est aussi une tenue. Ce serait la dernière copie de MODE 3.
 
@@ -54,7 +56,7 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 [D] **ROGUE paroxysmique, dessiné par Moussa** (`docs/dessins/rogue-paroxysmique.png`, 30 décembre 2026) : l'œil devenu une masse de flammes rouges au contour bordeaux, pupille fendue, lignes de balayage noires, gueule à crocs blancs, plusieurs faisceaux qui partent de la pupille, braises rouges et blanches autour.
 [P] C'est sa forme de boss, à Hell BIOS. Les faisceaux y tournent, et les secteurs sombres entre eux sont les seuls abris.
 
-[P] L'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
+[P], en place : l'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
 
 ### MODE 1, 2 et 3 [D]
 Les versions précédentes, avec des niveaux de conscience différents. On en retrouve des traces.
@@ -84,6 +86,12 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 3. Pour recevoir ce second message, un petit puzzle : la découverte du jeu.
 4. Avant qu'on puisse lire l'URL, ROGUE bloque tout.
 
+[P], en place, à juger en jouant. Un robot qui ne lit rien la traverse en 80 secondes ; en lisant, compter 3 à 4 minutes.
+- Trois lettres à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, et elle commente. Le jeu retient ces choix (rien ne s'en sert encore).
+- La quatrième lettre est mouillée et n'a pas d'expéditeur. Elle va la chercher sans qu'on le lui demande. ROGUE dit « Trash it. » ; quoi que fasse le joueur, elle en garde une copie.
+- ROGUE range le bureau. Sa lumière la brûle. Un puzzle en trois coups jusqu'au port 25, avec quatre barres de batterie.
+- La seconde lettre s'écrit, l'adresse arrive, ROGUE la barre. L'œil devient rouge, des fenêtres couvrent l'écran, et une faille s'ouvre dessous, au port. Elle mène à Thread Forest.
+
 **Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
 
 Propositions [P] :
@@ -103,7 +111,7 @@ Propositions [P] :
 | Rapports de plantage, mémos vocaux | MODE 1, 2 et 3 | Leur degré de conscience |
 | Rapports de télémétrie | ROGUE | Ce qu'il observe, y compris le joueur |
 
-[D] **On doit comprendre ce qu'on lit.** Au deuxième essai, les fenêtres d'histoire étaient obscures, et ce n'était pas voulu. [D] **Mais il faut doser les révélations** : la version suivante en disait trop. [P] La règle, en place : on sait qui parle et quand, on assiste à une petite scène, et personne ne donne la conclusion. MODE 4 réagit à chaque document sans jamais l'expliquer.
+[D] Le dosage actuel des documents est approuvé. [D] **On doit comprendre ce qu'on lit.** Au deuxième essai, les fenêtres d'histoire étaient obscures, et ce n'était pas voulu. [D] **Mais il faut doser les révélations** : la version suivante en disait trop. [P] La règle, en place : on sait qui parle et quand, on assiste à une petite scène, et personne ne donne la conclusion. MODE 4 réagit à chaque document sans jamais l'expliquer.
 [P] À la fin de Thread Forest, le joueur peut avoir compris : il y a eu d'autres MODE, on a retiré le dernier, et ROGUE fait plus que compter des clics. Il doit encore se demander : pourquoi ce retrait, ce que ROGUE ferait à MODE 4, ce que Mona a gardé, et qui écrit. Les réponses attendent la Data Mine.
 [D] **L'humour absurde des arbres qui parlent est à garder**, même quand il est presque incompréhensible.
 [D] **Une trace se relit** : un clic sur sa page dans la barre du haut la rouvre.
@@ -116,7 +124,7 @@ Propositions [P] :
 
 [D] **Le passage se fait sur place** : « vivant, il se passe très très bien », sans coupure ni changement d'écran. Trois déclencheurs :
 1. **ROGUE voit MODE 4.** Son œil ou une Sentinelle en patrouille la repère : sa lumière vire au rouge et des Sentinelles sortent.
-2. **Un passage est gardé**, comme au grand arbre du prototype.
+2. **Un passage est gardé**, comme la sortie de Thread Forest.
 3. **MODE 4 en décide.** Rare au début, fréquent à partir de la Data Mine : l'histoire échappe au joueur parce que la main lui échappe.
 
 [P] **On revient au calme de deux façons :** vaincre les Sentinelles, ou briser la ligne de vue et rester caché quelques secondes. Un combat dure donc de 10 secondes à une minute. Une bonne ombre en évite un, et une ombre préparée d'avance sert d'abri pendant celui qu'on n'a pas évité.
@@ -173,29 +181,22 @@ Autres idées [P] : **le Bus**, une ligne de nuit qui relie les régions ; les *
 
 [P] Le bureau et le port sont courts. Les grandes régions sont au nombre de quatre au plus, et on en termine une avant d'en commencer une autre.
 
-### Ce que deviennent les niveaux du prototype
-Moussa n'est pas sûr de les garder. [P] Ne pas les garder tels quels :
-- Les 8 niveaux du bureau : leurs gestes servent aux tâches du début, leurs dispositions s'arrêtent là.
-- La forêt : sa musique est reprise dans Thread Forest. Son décor de vrais arbres est abandonné [D].
-- Ils restent jouables jusqu'à ce que la nouvelle carte les remplace.
-
 ## 6. Les règles de l'ombre
 [D] L'idée du puzzle de lumière plaît, on la garde.
 
 - Une fenêtre projette une ombre. MODE 4 ne vit que dans l'ombre ou sous une fenêtre.
 - [D] Elle ne traverse jamais la lumière. Éclairée par une lampe, elle brûle sur place et se dissout en 1,15 s. [P] Sous l'œil de ROGUE, être vue 0,75 s déclenche le combat ; sans ordre, elle file d'elle-même à l'ombre.
-- [D] La lampe et les fenêtres ne se déplacent pas en même temps.
 - [D] Une fenêtre ne traverse jamais une autre fenêtre, même d'un geste vif : elle glisse le long.
 - Elle se fige dès que le joueur tient un objet.
 - Chaque déplacement coûte une barre. Remettre un objet à sa place rembourse.
-- Une fenêtre claire éclaire à 150 px à la ronde ; une fenêtre sombre (photo, terminal) arrête cette lumière.
-- [D] Le joueur peut éteindre la lampe : la nuit. Un clic sur la lampe ou la touche N, pour une barre jamais remboursée. Un pointillé montre ce que l'autre moment éclairera.
-- Cellule solaire : la sortie n'est ouverte que si la cellule est éclairée.
-- Antivirus : un faisceau traverse l'écran toutes les 10,7 s.
-- Arbres et rochers font de l'ombre et arrêtent les fenêtres. L'eau ne se traverse que sur un pont. Les champignons éclairent la nuit.
-- Une faille cachée n'apparaît que si son emplacement est à l'ombre ; le bord de l'écran y grésille de temps en temps.
-- Une faille cadenassée demande un objet, gagné ailleurs.
-- [?] Médailles : elles comptaient les coups d'un écran. À garder par nœud, ou à retirer ?
+- [?] Médailles : elles comptaient les coups d'un écran. À garder par nœud, ou à retirer ? (Le jeu ne les montre plus.)
+
+**Inventées pour les anciens niveaux, à reprendre si une région en a besoin** (code au repère git `anciens-niveaux`) :
+- La lampe que le joueur déplace. [D] Jamais en même temps que les fenêtres.
+- [D] La nuit : le joueur éteint la lampe, pour une barre jamais remboursée. Une fenêtre claire éclaire alors à 150 px à la ronde, une fenêtre sombre arrête cette lumière.
+- La cellule solaire, dont la sortie n'ouvre qu'éclairée. Le faisceau de l'antivirus, toutes les 10,7 s.
+- L'eau et ses ponts, les champignons qui éclairent la nuit.
+- La faille cachée, visible seulement à l'ombre, et la faille cadenassée, qui demande un objet.
 
 ### Mécaniques à ajouter
 | Élément | Effet | Statut |
@@ -243,22 +244,22 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - Arbres et rochers font de l'ombre et arrêtent tout. On ne se cache pas sous le feuillage.
 
 ### Du puzzle au combat [D] : ce passage plaît
-Premier exemple, au grand arbre : la faille se referme, la lampe s'éteint puis se rallume rouge, « help me. » s'affiche, et le joueur dirige MODE 4. Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri. Trois vagues, environ 40 secondes. Le super-sbire porte l'objet. Mort : le puzzle n'est pas à refaire.
+Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri. Mort : le puzzle n'est pas à refaire. Le premier exemple, au grand arbre de l'ancienne forêt, est parti avec elle ; la poursuite et la sortie de Thread Forest suivent la même règle.
 
 ### À la sortie d'une région
 [D] Tout doit être à l'écran et compréhensible avant que le combat commence. [P], en place : la porte claque, les Sentinelles apparaissent une par une, l'œil s'ouvre et vire au rouge, puis le joueur prend la main (3,4 s). Ce qui se bat hors de l'écran est signalé par une flèche au bord.
 
 ### Le mini-boss de la région
 [D] **L'œil ne se bat jamais. Il ne se bat qu'à la fin, quand on affronte ROGUE.** Jusque-là, il éclaire. Un combat important se distingue par un mini-boss, un « méga sbire ».
-[D] Sa difficulté plaît : il faut s'y reprendre à plusieurs fois. Musique et bruits plaisent aussi. Ne pas y toucher.
+[D] Sa difficulté plaît : il faut s'y reprendre à plusieurs fois. [D] Baissée d'un cran au quatrième essai : elle restait un peu trop forte. Musique et bruits plaisent. Ne pas y toucher.
 [D] **Les sbires et les super-sbires sont des fenêtres. Ce qui compte davantage doit avoir son propre dessin, original**, jamais une fenêtre plus grosse.
-[P], en place à la sortie de Thread Forest : **le Gatekeeper**, une puce géante de la forêt matérielle, dressée comme un crabe sur huit pattes-broches dorées. Son blindage est une porte à deux volets, fermée par trois cadenas. La lumière qui bouge dans la fente est son regard.
+[D] Son dessin est approuvé. En place à la sortie de Thread Forest : **le Gatekeeper**, une puce géante de la forêt matérielle, dressée comme un crabe sur huit pattes-broches dorées. Son blindage est une porte à deux volets, fermée par trois cadenas. La lumière qui bouge dans la fente est son regard.
 - **Maximize** : ses quatre coins de blindage jaillissent, et tout ce qui est entre eux est foudroyé. Un cadre montre exactement jusqu'où, turquoise puis jaune.
 - **Minimize** : il disparaît, son cadre poursuit MODE 4, puis il retombe dessus.
 - **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
 - **Not Responding** : une attaque esquivée ou bloquée le fige. Ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
-- Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle deux Sentinelles.
-- Mesure, avec deux robots : celui qui esquive gagne 22 fois sur 24, celui qui fonce 2 fois sur 24.
+- Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle une Sentinelle (deux auparavant).
+- Ses annonces et ses pauses sont un peu plus longues qu'avant. Mesure, avec des robots : ceux qui esquivent gagnent 19 à 22 fois sur 24 (17 à 19 avant), celui qui fonce 2 fois sur 24.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
@@ -283,7 +284,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 
 | Moment | Musique |
 |---|---|
-| The Desktop [P] | Même mélodie sur des accords de do majeur, 88 BPM, peu de percussions |
+| The Desktop [P] | En place : la même mélodie sur des accords majeurs, au vibraphone et à la boîte à musique, avec le tic-tac de l'horloge. Quand ROGUE range le bureau, les mêmes notes repassent en mineur : c'est le thème d'origine |
 | Thread Forest | En place : même thème et même tempo, à la harpe, à la flûte, à la clarinette et aux cordes, contrebasse pincée, tambour sur cadre |
 | Data Mine [P] | Le thème aux percussions de métal, écho de galerie |
 | Memory Leak [P] | La version de nuit en place : flûte, clochettes, nappe, beaucoup d'écho |

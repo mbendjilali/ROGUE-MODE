@@ -1,13 +1,13 @@
 extends Node2D
-## Le combat à l'écran. Le bureau, les fenêtres, MIA, les Sentinelles et le bouclier sont dessinés par scene.gdshader,
-## le même que les puzzles : send() lui envoie l'état. Ici, seulement l'épée, les éclats et la batterie de MIA.
+## Le combat à l'écran. Le décor, les fenêtres, MODE 4, les Sentinelles et le bouclier sont dessinés par le shader
+## (scene.gdshader ici, world.gdshader sur la grande carte) : send() lui envoie l'état. Ici, seulement l'épée, les éclats
+## et la batterie de MODE 4.
 
 const Windows := preload("res://windows.gd")
 const TITLE := preload("res://fonts/Jersey10.woff2")
 const POINTER := [Vector2(0, 0), Vector2(0, 17), Vector2(4, 13), Vector2(7, 20), Vector2(10, 19), Vector2(7, 12), Vector2(12, 12)]
 const GLITCH := [Color("#d91a4d"), Color("#1a8cbf"), Color("#8c33d9")]      # les couleurs des failles
 const SPARKS := [Color("#6a3aa8"), Color("#ffe2b0"), Color("#6bf2d1")]
-const GONE := Vector4(-9000, -9000, 1, 1)
 
 var fight: Fight
 var _bits: Array[Dictionary] = []        # éclats
@@ -24,7 +24,6 @@ var _turn_id := 0
 var _streak := 0.0                       # traînée de la ruée, qui s'efface
 var shift := Vector2.ZERO                # coin de l'écran, quand le combat se déplace sur la grande carte
 var keeper := Keeper.new()               # le mini-boss à l'écran
-var drift := Vector2(-16, 4)             # ce qui traîne derrière elle
 var beat := 0.0                          # position dans le battement, donnée par la musique
 
 func on_spark(at: Vector2, dir: Vector2, kind: int, count: int) -> void:
@@ -51,15 +50,8 @@ func advance(dt: float) -> void:
 	if fight.smash_id != _turn_id: _turn_id = fight.smash_id; _turn = 0
 	_streak = 1.0 if fight.rushing > 0 else maxf(0, _streak - dt * 6)
 	_danger = lerpf(_danger, 1.0 if fight.dead > 0 else fight.light, 1 - exp(-dt * 12))
-	drift = blown(drift, fight.trail, dt)
 	keeper.advance(fight.boss(), fight.at, dt)
 	queue_redraw()
-
-## Son écharpe suit ce qui traîne derrière elle ; à l'arrêt, elle retombe du même côté.
-static func blown(was: Vector2, body: Array, dt: float) -> Vector2:
-	var goal: Vector2 = body[6] - body[0]
-	if goal.length() < 14: goal = Vector2(-16 if was.x <= 0 else 16, 4)
-	return was.lerp(goal.limit_length(90), 1 - exp(-dt * 9))
 
 func _age(dt: float) -> void:
 	for b in _bits: b.p += b.v * dt; b.v *= exp(-5 * dt); b.life -= dt
@@ -78,14 +70,9 @@ func gaze() -> Vector2: return Vector2.from_angle(fight.beam) if fight.lamp_off 
 
 func ended() -> bool: return fight.gone >= 1
 
-## Ce qui ne sert qu'au combat, à l'arrêt : le shader redevient celui des puzzles.
-static func clear(m: ShaderMaterial) -> void:
-	for k: Array in [["beam", Vector3(0, 10, 1)], ["ns", 0], ["nf", 0], ["shield", Vector4.ZERO], ["evil", 0.0], ["mood", 0.0]]: m.set_shader_parameter(k[0], k[1])
-
 func send(m: ShaderMaterial, still: bool) -> void:
 	var box := PackedVector4Array(); box.resize(8)
 	var info := PackedVector4Array(); info.resize(8)
-	var gives := PackedFloat32Array(); gives.resize(8)
 	var n := 0
 	for w in fight.panes:
 		if n > 6 or fight.hunting and not Rect2(shift, Vector2(1600, 900)).grow(40).intersects(w.box): continue
@@ -93,11 +80,9 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		var p := w.box.get_center() - s / 2 - shift
 		box[n] = Vector4(p.x, p.y, s.x, s.y)
 		info[n] = Vector4(0, w.slot, 1.0 if w.thrown else 0.0, clampf(1 - w.hp / Fight.PANE_HP, 0, 1))
-		gives[n] = 1.0 if not fight.hunting and Fight.KINDS[w.kind] in Logic.LIGHTS else 0.0
 		n += 1
 	if ended() and not fight.hunting:
-		box[n] = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y)
-		info[n] = Vector4(.3, 5, 0, 0)
+		box[n] = _vec(Windows.DLG); info[n] = Vector4(-1, 5, 0, 0)
 		n += 1
 	var edge := PackedVector3Array()
 	var most := 108 if fight.hunting else 72
@@ -126,28 +111,13 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	elif fight.safe_for > 0 and not still and int(_t * 18) % 2 == 0: alive *= .75
 	var t := 0.0 if still else _t
 	keeper.send(m, fight.boss(), shift); m.set_shader_parameter("keep_at", fight.foes.find(fight.boss()))
-	var values := {process = 0.0, drift = drift, mood = 0.0 if fight.trap > 0 or fight.taken > 0 else 1.0, box = box, info = info, gives = gives, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
+	var values := {process = 0.0, wild = 1.0, mood = 0.0 if fight.trap > 0 else 1.0, box = box, info = info, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
 		foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE), foe_big = size, evil = 1 - fight.dusk,
 		beam = Vector3(fight.beam, fight.cone, glow() * heart(still)), shield_worn = 1 - fight.shield / Fight.SHIELD_HP, shield_size = Fight.SHIELD,
 		shield = Vector4(c.x, c.y, fight.aim.angle(), (2 if fight.guard_for < Fight.PERFECT else 1) if fight.guarding else 0),
-		body = body, look = Vector2.ZERO if fight.trap > 0 or fight.taken > 0 else fight.aim, danger = _danger, alive = alive, gone = fight.gone,
-		wink = 1.25 if fight.light > 0 or fight.guarding else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1),
-		nc = 0, ghost = Vector3.ZERO, scan = Vector3(-999, 0, 0)}
+		body = body, look = Vector2.ZERO if fight.trap > 0 else fight.aim, danger = _danger, alive = alive, gone = fight.gone,
+		wink = 1.25 if fight.light > 0 or fight.guarding else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
-
-## Les failles : dans l'arène, la sortie seulement après la victoire ; dans un lieu, toutes, refermées.
-func send_rifts(ms: Array, s: Logic.Situation) -> void:
-	var gate := PackedVector4Array([_vec(fight.exit)])
-	var k := PackedFloat32Array([fight.opened if fight.won else -1.0])
-	if fight.prize:
-		k[0] = maxf(fight.opened, clampf((fight.trap - Fight.TRAP + .3) / .3, 0, 1))
-		for r: Rect2 in s.shut: gate.append(_vec(r)); k.append(0)
-		for e in s.exits: if e.box != fight.exit: gate.append(_vec(e.box)); k.append(0.0 if e.found else -1.0)
-	gate.resize(4)
-	while k.size() < 4: k.append(-1)
-	for m: ShaderMaterial in ms:
-		m.set_shader_parameter("ga", _vec(s.start) if fight.prize else GONE)
-		m.set_shader_parameter("gate", gate); m.set_shader_parameter("gate_k", k)
 
 static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
 
@@ -160,8 +130,6 @@ func _draw() -> void:
 	for b in _stars: _star(b)
 	for f in fight.foes: if f.boss and f.there(): _locks(f)
 	if fight.dead > 0 or fight.won or fight.trap > 0: return
-	if fight.prize_at != Vector2.INF: _prize()
-	if fight.taken > 0: return
 	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _name(f)
 	if fight.rampage > 0: _selection()
 	else:
@@ -222,7 +190,7 @@ func _name(f: Fight.Foe) -> void:
 		draw_rect(r.grow(2), Color("#1a0f16")); draw_rect(r, Color("#e9e2da"))
 		draw_string(TITLE, r.position + Vector2(0, 18), Texts.BOSS_FROZEN, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 20, Color("#7a2a2a"))
 		return
-	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.grown + 38, -Fight.FOE_BOX.y * f.grown + 12.5), Texts.T_ROGUE if fight.hunting else Texts.T_ANTI, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
+	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.grown + 38, -Fight.FOE_BOX.y * f.grown + 12.5), Texts.T_ROGUE, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
 
 ## Le super-combo : le rectangle de sélection du bureau s'étire, puis les curseurs frappent tout ce qu'il contient.
 func _selection() -> void:
@@ -248,17 +216,6 @@ func _selection() -> void:
 		draw_line(f.at - side * 74 * f.k, f.at + side * 74 * f.k, Color(1, .96, .88, on), 7 * on + 1)
 		_arrow(f.at + side * 74 * f.k, side.angle(), 1)
 	_arrow(r.end if k < 1 else fight.at + fight.aim * 60, -1.98, 1)
-
-## L'objet laissé par les Sentinelles : il luit par terre, puis MIA le brandit.
-func _prize() -> void:
-	var up := clampf((Fight.TAKE - fight.taken) * 5, 0, 1) if fight.taken > 0 else 0.0
-	var at := fight.prize_at.lerp(fight.at + Vector2(0, -72), up) + Vector2(0, 5 * sin(_t * 3))
-	var c := Color("#ffc65a")
-	for i in 8 if up > 0 else 0:         # des rayons, quand elle le tient
-		var a := _t * .5 + i * TAU / 8
-		draw_colored_polygon([at, at + Vector2.from_angle(a - .13) * 190 * up, at + Vector2.from_angle(a + .13) * 190 * up], Color(c, .10 * up))
-	for r: float in [74, 52, 34]: draw_circle(at, r * (1 + .06 * sin(_t * 4)), Color(c, .10 + .05 * up))
-	Windows.root_key(self, at, 4, c)
 
 ## Sa vie, avec les couleurs de la batterie du moniteur.
 func _battery() -> void:
@@ -319,7 +276,7 @@ func _rush() -> void:
 		var from := fight.rush_from.lerp(end, .30) + side * 27 * s
 		draw_line(from, from.lerp(end + side * 27 * s, .85), Color(1, .97, .92, .60 * _streak), 3)
 
-## La frappe tournoyante : un anneau blanc et violet fait le tour de MIA, l'épée devant.
+## La frappe tournoyante : un anneau blanc et violet fait le tour d'elle, l'épée devant.
 func _whirl() -> void:
 	var a := fight.rush_dir.angle()
 	var size := Fight.SMASH_REACH * 1.08

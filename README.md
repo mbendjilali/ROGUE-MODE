@@ -1,6 +1,6 @@
-# MIA (nom de travail)
+# MODE 4 (titre provisoire)
 
-Jeu de puzzle et d'action pour PC. Un petit programme oublié depuis 1997 tente de s'échapper d'un vieil ordinateur.
+Jeu de puzzle et d'action pour PC. En 1997, un assistant de bureau devient conscient et tente de s'échapper de son ordinateur.
 
 ## Lancer le jeu
 Installer Godot 4.8 (`winget install GodotEngine.GodotEngine` sous Windows), puis double-cliquer sur `Jouer.bat`, ou :
@@ -9,13 +9,14 @@ godot --path game
 ```
 Pour ouvrir le projet dans l'éditeur : `godot --path game -e`.
 
-Souris : déplacer les fenêtres et la lampe. R : recommencer. M : couper le son. F11 : plein écran.
+Souris : appeler MODE 4, déplacer les fenêtres. ZQSD : la diriger. Tab : la carte. R : recommencer. M : couper le son. F11 : plein écran.
+En combat, clic gauche : épée ; clic droit maintenu : bouclier ; Espace : ruée ; E : super-combo.
+Menu System, « New game » : tout reprendre du début.
 
 ## Tester
 ```
-godot --headless --path game -s tests/test.gd      # règles, niveaux joués à la souris, gestes au hasard
-node tools/solver.js 3                             # nombre minimal de coups du niveau 3
-node tools/generate.js 4 120                       # cherche des niveaux "antivirus" pendant 120 secondes
+godot --headless --path game -s tests/test.gd      # règles, le début et la forêt joués à la souris, combat, gestes au hasard
+node tools/knots.js                                # vérifie les puzzles : solution, nombre minimal de coups, marge
 ```
 
 ## Lire ensuite

@@ -5,7 +5,6 @@ extends "res://arena.gd"
 ## et, pendant une poursuite, l'épée et les éclats d'arena.gd.
 
 const PROPS := 36
-const EDGES := 108
 const BLUE := Color("#8fb4ff")
 const AMBER := Color("#ffc65a")
 const VOID := Color("#07040a")
@@ -45,7 +44,7 @@ func step(dt: float) -> void:
 	var me := world.at
 	var want := world.v if world.v.length() > 20 else (world.eye - me if world.seen > 0 else world.target - me if world.target != Vector2.INF else _look)
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
-	drift = blown(drift, world.tail, dt); keeper = Keeper.new() if keeper.shown() else keeper
+	keeper = Keeper.new() if keeper.shown() else keeper
 	_mark += dt
 	if world.target != _last: _last = world.target; _mark = 0
 	_says_t -= dt
@@ -76,7 +75,7 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for i in near.size():
 		var b: Logic.Win = near[i]
 		prop[i] = Vector4(b.x + b.w / 2 - cam.x, b.y + b.h / 2 - cam.y, b.w / 2, b.t)
-		kind[i] = -1.0 if b.kind == "tree" else 0.0
+		kind[i] = -1.0 if b.kind == "tree" else 0.0      # les arbres ondulent
 	var light := PackedVector4Array()
 	var about := PackedVector4Array()
 	if _eye_shown > .02:
@@ -89,11 +88,15 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for l in world.lamps:
 		if light.size() < 10 and _near(l.at, l.r): light.append(Vector4(l.at.x - cam.x, l.at.y - cam.y, l.r if l.off <= 0 else 1.0, 1 if l.off <= 0 else 0)); about.append(Vector4(0, 10, 0, 0))
 	var hush := PackedVector4Array()
-	for r: Rect2 in [world.zones[1].box, world.zones[2].box, world.zones[3].box, world.rooms[0][0]]: hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
+	for r: Rect2 in world.zones.slice(1).map(func(z: World.Zone) -> Rect2: return z.box) + [world.rooms[0][0]]: hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
 	var n := light.size()
 	light.resize(10); about.resize(10)
-	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_gives", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam]]:
+	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0]]:
 		m.set_shader_parameter(k[0], k[1])
+
+## L'œil, dessiné par post.gdshader. flick : son éclat.
+func send_eye(m: ShaderMaterial, flick: float) -> void:
+	for k: Array in [["lamp", eye_at() - cam], ["evil", alert], ["iris", 1 - alert], ["flick", _eye_shown * flick], ["gaze", Vector2.from_angle(eye_dir()) * _eye_shown]]: m.set_shader_parameter(k[0], k[1])
 
 ## Le « glitched process » qu'elle a pris, de 0 à 1.
 func power() -> float: return world.process() / (World.PROCESS * world.programs.size())
@@ -107,14 +110,13 @@ func _outside(b: Logic.Win) -> float:
 func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	var box := PackedVector4Array(); box.resize(8)
 	var info := PackedVector4Array(); info.resize(8)
-	var gives := PackedFloat32Array(); gives.resize(8)
 	var n := 0
 	for i in world.wins.size():
 		var b := world.wins[i]
 		b.glow = lerpf(b.glow, 1.0 if (world.held if world.held >= 0 else world.hover) == i and world.reachable(i) else 0.0, .25)
 		if n < 7 and Rect2(cam, World.SCREEN).grow(400).intersects(Rect2(b.x, b.y, b.w, b.h)):
 			box[n] = Vector4(b.x - cam.x, b.y - cam.y, b.w, b.h); info[n] = Vector4(b.t, i, b.glow, 0); n += 1
-	if world.modal: box[n] = Vector4(Game.DLG.position.x, Game.DLG.position.y, Game.DLG.size.x, Game.DLG.size.y); info[n] = Vector4(.3, 15, 0, 0); gives[n] = -1; n += 1
+	if world.modal: box[n] = _vec(Windows.DLG); info[n] = Vector4(-1, 15, 0, 0); n += 1
 	var body := PackedVector2Array()
 	for p in world.tail: body.append(p - cam)
 	var t := 0.0 if still else _t
@@ -125,9 +127,9 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 		foe.append(Vector4(q.at.x - cam.x, q.at.y - cam.y + 3 * sin(t * 3 + q.at.x * .02), q.dir, 0)); foe_is.append(Vector4(1, 1, 1 if q.asleep > 0 else 0, 0)); size.append(Vector2(1, 0))
 	var nf := foe.size()
 	foe.resize(8); foe_is.resize(8); size.resize(8)
-	var values := {box = box, info = info, gives = gives, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
-		 keep = Vector4.ZERO, drift = drift, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
-		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone, ghost = Vector3.ZERO, scan = Vector3(-999, 0, 0), nc = 0,
+	var values := {box = box, info = info, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
+		 keep = Vector4.ZERO, keep_at = -1, wild = 1.0, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
+		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
 	m.set_shader_parameter("process", power())
@@ -239,6 +241,7 @@ func _bubble(p: Vector2, lines: Array, k: float) -> void:
 	var w := 0.0
 	for s: String in lines: w = maxf(w, MONO.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)
 	var r := Rect2(p - Vector2(w / 2 + 16, lines.size() * 25 + 20), Vector2(w + 32, lines.size() * 25 + 12))
+	r.position.x = clampf(r.position.x, cam.x + 24, cam.x + 1576 - r.size.x)
 	var low := maxf(0, cam.y + 46 - r.position.y)      # sous la barre du haut
 	r.position.y += low
 	draw_rect(r.grow(3), Color(.04, .03, .06, k)); draw_rect(r, Color(Color("#f3ece2"), k))

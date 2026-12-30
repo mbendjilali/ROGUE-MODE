@@ -1,7 +1,6 @@
-// Première passe : le bureau, les ombres, les fenêtres, les failles et MIA, en coordonnées logiques 1600 x 900.
-// Le même dessin sert aux puzzles et au combat. Le combat ajoute un faisceau, des Sentinelles et un bouclier.
-// Avec WORLD, la grande carte : les positions arrivent déjà ramenées à l'écran, le sol vient de board.gd, et la lumière
-// de plusieurs lampes, dont l'œil de ROGUE. Règles dans world.gd.
+// Première passe : le sol, les ombres, les fenêtres et MODE 4, en coordonnées logiques 1600 x 900.
+// Sans WORLD, l'arène de DEBUG : une lampe ennemie, des ombres données par six demi-plans. Avec WORLD, la grande carte et le
+// bureau du début : les positions arrivent déjà ramenées à l'écran, et la lumière vient de plusieurs lampes. Règles dans world.gd.
 
 uniform vec2 res;                       // taille réelle de l'image, en pixels
 uniform vec2 lamp;
@@ -12,42 +11,24 @@ uniform float gone;                     // aspirée par la sortie
 uniform float alive;
 uniform float burst;
 uniform float process = 0.;             // 0 à 1 : les ressources qu'elle a prises. Ses flammes grandissent, ses pixels dérapent
+uniform float wild = 1.;                // 0 : l'orbe des débuts, 1 : éveillée
 uniform int nb;
 uniform vec4 box[8];                    // fenêtres : x, y, largeur, hauteur
-uniform vec4 info[8];                   // hauteur t (0 : ombre dans edge), emplacement dans l'atlas, survol, 2 = antivirus ou 0 à 1 = abîmée
-uniform int nc;
-uniform vec4 cel[4];                    // cellules : x, y, éclairée
+uniform vec4 info[8];                   // hauteur t (0 : l'ombre pour l'œil est dans edge ; -1 : pas d'ombre), emplacement dans l'atlas, survol, abîmée
 uniform sampler2D atlas : filter_linear, repeat_disable;
 uniform sampler2D desk : filter_linear, repeat_disable;
-uniform sampler2D reach : filter_linear, repeat_disable;
 uniform vec2 body[7];
 uniform vec2 look;
-uniform vec2 drift;                     // ce qui traîne derrière elle : son écharpe, ses cornes
 uniform float mood;                     // 1 : elle se bat, ses yeux se plissent
-uniform int person = 1;                 // lequel de ses dessins, voir mode4.gdshaderinc
-uniform vec4 ga;                        // faille d'entrée
-uniform vec4 gate[4];                   // failles de sortie
-uniform float gate_k[4];                // leur ouverture ; -1 : aucune ; -.5 : cachée, elle grésille de temps en temps
-uniform vec3 ghost;                     // où ira-t-elle ? x, y, présence
-uniform vec3 scan;                      // faisceau : x, présence, avancement
+uniform vec4 gate;                      // une faille, au bord de l'écran
+uniform float gate_k = -1.;             // son ouverture ; -1 : aucune
 
-// nuit
-uniform float night;                    // 0 : jour, 1 : lampe éteinte
-uniform float gives[8];                 // fenêtres, la nuit : 1 éclaire, 0 arrête la lumière, -1 ni l'un ni l'autre
-uniform float peek;                     // pointeur sur la lampe : contour de ce que l'autre moment éclaire
-const float GLOW = 150.;                // mêmes valeurs que dans logic.gd
-const float FAR = 50.;
-
-// paysage
-uniform float land;                     // 0 : le bureau, 1 : la forêt
-uniform sampler2D ground : filter_linear, repeat_disable;      // peint par forest.gdshader : couleurs en haut, relief et nature en bas
-uniform sampler2D ground_is : filter_nearest, repeat_disable;  // la même image, sans lissage
-uniform int np;
 #ifdef WORLD
 const int PROPS = 36;
 const int EDGES = 108;
 const vec2 ATLAS = vec2(2880., 2080.);   // seize emplacements
 const float COLS = 4.;
+const float FAR = 50.;                   // World.FAR
 uniform vec2 cam;                       // coin de l'écran sur la carte
 uniform vec2 world_size;
 uniform sampler2D board : filter_nearest, repeat_disable;      // peint par board.gd, un point pour 3 unités
@@ -56,15 +37,16 @@ uniform int nl;
 uniform vec4 light[10];                 // x, y, portée, éclat
 uniform vec4 light_is[10];              // direction, demi-angle (10 : partout), halo autour, 1 : l'œil ou une patrouille
 uniform vec4 hush[4];                   // nœuds et cache : leur regard s'arrête à la clôture (World.hushed)
+uniform int np;
+uniform vec4 prop[PROPS];               // arbres et composants : x, y, rayon, hauteur
+uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
+uniform float indoor = 0.;              // 1 : le bureau du début, son papier peint et sa lumière chaude
+uniform float tall = 50.;               // hauteur des ombres d'une lampe fixe. Sur le bureau docile, elles sont courtes
 #else
-const int PROPS = 12;
 const int EDGES = 72;
 const vec2 ATLAS = vec2(2048.);
 const float COLS = 2.;
 #endif
-uniform vec4 prop[PROPS];               // arbres, rochers, champignons : x, y, rayon, hauteur
-uniform float prop_gives[PROPS];        // comme gives
-
 // combat
 uniform vec3 beam = vec3(0., 10., 1.);  // lampe ennemie : direction, demi-angle (10 : éclaire partout), éclat
 uniform int ns;
@@ -117,38 +99,6 @@ vec2 disc_of(vec2 P, vec2 from, vec4 b, float t) {
 	float u = clamp(dot(C, D) / max(dot(D, D), 1e-4), 1. / (1. + t), 1.);
 	return vec2((length(D * u - C) - b.z) / u, 1. / u - 1.);
 }
-// La nuit, même règle que glowing dans logic.gd : distance signée à ce que les fenêtres claires éclairent (positive : éclairé),
-// force de la lumière, et la même sans tenir compte des fenêtres sombres.
-vec3 moon(vec2 P) {
-	vec3 m = vec3(-1e5, 0., 0.);
-	for (int i = 0; i < nb; i++) {
-		if (gives[i] < .5) { continue; }
-		float q = sb(P, box[i], 0.), s = GLOW - q, k = clamp(1. - max(q, 0.) / GLOW, 0., 1.);
-		m.z = max(m.z, k);
-		for (int j = 0; j < nb && s > -30.; j++) {
-			if (gives[j] == 0.) { s = min(s, shade_of(P, box[i].xy + box[i].zw * .5, box[j], FAR).x); }
-		}
-		for (int j = 0; j < np && s > -30.; j++) {
-			if (prop_gives[j] == 0.) { s = min(s, disc_of(P, box[i].xy + box[i].zw * .5, prop[j], FAR).x); }
-		}
-		m.x = max(m.x, s);
-		m.y = max(m.y, k * smoothstep(-3., 3., s));
-	}
-	for (int i = 0; i < np; i++) {
-		if (prop_gives[i] < .5) { continue; }
-		float q = length(P - prop[i].xy) - prop[i].z, s = GLOW - q, k = clamp(1. - max(q, 0.) / GLOW, 0., 1.);
-		m.z = max(m.z, k);
-		for (int j = 0; j < nb && s > -30.; j++) {
-			if (gives[j] == 0.) { s = min(s, shade_of(P, prop[i].xy, box[j], FAR).x); }
-		}
-		for (int j = 0; j < np && s > -30.; j++) {
-			if (prop_gives[j] == 0.) { s = min(s, disc_of(P, prop[i].xy, prop[j], FAR).x); }
-		}
-		m.x = max(m.x, s);
-		m.y = max(m.y, k * smoothstep(-3., 3., s));
-	}
-	return m;
-}
 // Papier peint : de grands plis d'étoffe, aubergine et braise. Toujours plus clairs qu'une ombre.
 float fold(vec2 u) {
 	float w = noise(u * 1.15 + vec2(3., 8.)) * 1.5 + noise(u * 2.3) * .45;
@@ -188,7 +138,6 @@ void fragment() {
 	vec2 P = UV * vec2(1600., 900.);
 	vec2 n;
 	vec3 alb;
-	float is = 0.;                       // nature du point : .25 eau, .5 rocher, .75 feuillage, 1 champignon
 #ifdef WORLD
 	vec2 G0 = P + cam;                   // le sol : de gros points, un arbre à fils qui ondule un peu
 	n = vec2(0.);
@@ -197,25 +146,19 @@ void fragment() {
 		vec2 d = P - prop[i].xy;
 		float l = length(d) / prop[i].z;
 		if (l > 1.06) { continue; }
-		if (prop_gives[i] < -.5) { G0 += vec2(sin(time * .9 + prop[i].x * .01 + cam.x * .01 + d.y * .03), cos(time * .7 + d.x * .03)) * 3.4 * l * l; }
+		if (prop_is[i] < -.5) { G0 += vec2(sin(time * .9 + prop[i].x * .01 + cam.x * .01 + d.y * .03), cos(time * .7 + d.x * .03)) * 3.4 * l * l; }
 		n = d / prop[i].z * .8;
 		solid = 1.;
 	}
 	vec3 now = texture(board_is, G0 / world_size).rgb;
 	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
-	is = solid * .75;
+	if (indoor > .5) { alb = wall(P, n); now = vec3(0.); }
 #else
-	if (land > .5) {
-		alb = texture(ground, UV * vec2(1., .5)).rgb;
-		vec3 g = texture(ground_is, UV * vec2(1., .5) + vec2(0., .5)).rgb;
-		n = (g.rg * 2. - 1.) * 1.3;
-		is = g.b;
-	} else { alb = wall(P, n); }
+	alb = wall(P, n);
 #endif
 	vec4 dk = soft4(desk, UV, 1. / vec2(2400., 1350.), 2400. / res.x);
 	alb = mix(alb, dk.rgb / max(dk.a, .001), dk.a);
 	n *= 1. - dk.a;
-	alb = mix(alb, vec3(dot(alb, vec3(.42, .42, .16))) * vec3(.94, .98, 1.12), .62 * night * (1. - dk.a));      // la nuit, les couleurs s'éteignent
 	float bar = step(P.y, 36.);
 
 	// lumière et ombres
@@ -231,15 +174,15 @@ void fragment() {
 		bool eye_on = light_is[i].w > .5;
 		if (eye_on && quiet > .5) { continue; }
 		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
-		float bare = s, tall = eye_on ? mix(FAR, .9, evil) : FAR;
+		float bare = s, high_ = eye_on ? mix(FAR, .9, evil) : tall;
 		for (int j = 0; j < nb && s > -30.; j++) {
-			if (gives[j] != 0. || eye_on && (info[j].x <= 0. || sb(light[i].xy, box[j], 0.) < 20.)) { continue; }
-			s = min(s, shade_of(P, light[i].xy, box[j], tall).x);
+			if (info[j].x < 0. || eye_on && (info[j].x <= 0. || sb(light[i].xy, box[j], 0.) < 20.)) { continue; }
+			s = min(s, shade_of(P, light[i].xy, box[j], high_).x);
 		}
 		for (int j = 0; j < np && s > -30.; j++) {
 			float near = length(prop[j].xy - light[i].xy) - prop[j].z;
 			if (near > far || near < 20.) { continue; }
-			s = min(s, disc_of(P, light[i].xy, prop[j], tall).x);
+			s = min(s, disc_of(P, light[i].xy, prop[j], high_).x);
 		}
 		if (eye_on) {
 			for (int k = 0; k < ns; k++) {
@@ -256,10 +199,10 @@ void fragment() {
 		high += tint * smoothstep(-16., 16., bare);
 		if (s > sd) { sd = s; red = bad; }
 	}
-	float d = length(lamp - P), at = 1. / (1. + pow(d / 640., 2.)), day = beam.z, sh = smoothstep(-3., 3., sd), rc = 0., wide = 0.;
+	float d = length(lamp - P), at = 1. / (1. + pow(d / 640., 2.)), day = beam.z, sh = smoothstep(-3., 3., sd);
 	L = mix(L, max(L, high * .92), solid);
 	L = mix(L, vec3(.42, .46, .62), bar);
-	vec3 warm = mix(vec3(1., .72, .42), vec3(1., .20, .10), red), pale = mix(vec3(1., .88, .74), vec3(1., .46, .36), evil), mo = vec3(-1e5, 0., 0.);
+	vec3 warm = mix(vec3(1., .72, .42), vec3(1., .20, .10), red), pale = mix(vec3(1., .88, .74), vec3(1., .46, .36), evil);
 	vec3 dim = vec3(.30, .37, .58) * clamp(1. + .5 * dot(n, vec2(-.6, -.8)), .6, 1.5) * (1. - .22 * evil);
 	vec3 c = mix(alb * dim * (1. - .6 * min(L.r * 1.6, 1.)) + mix(alb, vec3(dot(alb, vec3(.36, .44, .20))) * 1.45, .66) * L, alb * L, bar);      // en pleine lumière, les couleurs du vernis s'effacent sous l'ambre
 	if (bar < .5) {                      // les pistes portent des signaux, les voyants luisent
@@ -269,7 +212,14 @@ void fragment() {
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
-	for (int i = 0; i < nl; i++) {       // les lampes fixes : une ampoule dans sa douille
+	if (indoor > .5) {                   // le bureau : une seule lumière chaude, et des ombres violettes
+		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd);
+		warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
+		L = mix(warm * (.36 + .84 * at) * light[0].w * clamp(.94 + .42 * dot(n, (lamp - P) / max(d, 1.)), .72, 1.4) * edge_, vec3(.80, .74, .70), bar);
+		c = alb * (vec3(.170, .085, .250) + L) + warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * (1. - bar);
+		high = L;
+	}
+	for (int i = indoor > .5 ? 1 : 0; i < nl; i++) {    // les lampes fixes : une ampoule dans sa douille ; sur le bureau, la première est l'œil
 		if (light_is[i].w > .5) { continue; }
 		float q = length(light[i].xy - P);
 		c += vec3(1., .62, .28) * .34 * light[i].w * exp(-max(q - 15., 0.) / 16.);
@@ -279,15 +229,6 @@ void fragment() {
 	}
 #else
 	float sd = 1e5, wide = 0.;
-	for (int i = 0; i < nb; i++) {
-		if (info[i].x <= 0.) { continue; }
-		vec2 s = shade_of(P, lamp, box[i], info[i].x);
-		if (s.x < sd) { sd = s.x; wide = s.y; }
-	}
-	for (int i = 0; i < np; i++) {
-		vec2 s = disc_of(P, lamp, prop[i], prop[i].w);
-		if (s.x < sd) { sd = s.x; wide = s.y; }
-	}
 	vec2 D = lamp - P;
 	float d = length(D);
 	for (int i = 0; i < ns; i++) {
@@ -295,53 +236,22 @@ void fragment() {
 		for (int j = 0; j < 6; j++) { m = max(m, dot(edge[i * 6 + j], vec3(P, 1.))); }
 		if (m < sd) { sd = m; wide = clamp(-dot(edge[i * 6], vec3(P, 1.)) / max(dot(edge[i * 6], vec3(lamp, 1.)), 1.), 0., 1.); }
 	}
-	float inside = 1.;                   // hors du faisceau, le dessus des arbres reste sombre aussi
 	if (beam.y < 4.) {
 		float m = max((beam.y - abs(mod(atan(-D.y, -D.x) - beam.x + PI, TAU) - PI)) * d, 170. - d);      // 170 : Fight.AURA
 		if (m < sd) { sd = m; wide = min(.5, d / 2000.); }
-		inside = smoothstep(-16., 16., m);
 	}
 	float soft = 2. + 13. * wide, sh = max(smoothstep(-soft, 3., sd), bar);
-	float top = step(.4, is);            // le dessus d'un arbre reste au soleil : son ombre est derrière lui
-	sh = max(sh, top * .92 * inside);
 	float at = 1. / (1. + pow(d / 640., 2.)), wrap = clamp(.94 + .42 * dot(n, D / max(d, 1.)), .72, 1.4);
 	vec3 warm = mix(mix(vec3(1., .74, .50), vec3(1., .90, .74), at), mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at), evil);
-	warm = mix(warm, mix(vec3(.93, .88, .60), vec3(1.02, .98, .80), at), land * (1. - evil));      // en forêt, un soleil vert et or
 	warm *= mix(1., .70 + .60 * noise(P * .0075 + vec2(time * .16, -time * .23)), evil);     // elle fume
 	vec3 pale = mix(vec3(1., .90, .80), vec3(1., .46, .36), evil);
-	float day = beam.z * (1. - night);
-	vec3 mo = night > 0. || peek > 0. ? moon(P) : vec3(-1e5, 0., 0.);
-	vec3 L = warm * (.36 + .84 * at) * wrap * sh * day + vec3(.70, .84, 1.10) * smoothstep(-3., 3., mo.x) * (.50 + .80 * mo.y * mo.y) * night;
-	L = mix(L, mix(vec3(.80, .74, .70), vec3(.42, .46, .62), night), bar);
+	float day = beam.z;
+	vec3 L = mix(warm * (.36 + .84 * at) * wrap * sh * day, vec3(.80, .74, .70), bar);
 	float relief = dot(alb, vec3(.45, .40, .15));            // les plis du fond se creusent, comme de la chair
 	L *= mix(1., clamp(relief * relief * 4.4, .48, 1.25), evil * step(dk.a, .5) * (1. - bar));
-	float rc = texture(reach, UV).r;
-	vec3 dim = mix(vec3(.060, .060, .105), vec3(.170, .085, .250), smoothstep(.2, .8, rc));
-	vec3 blue = mix(vec3(.045, .058, .150), vec3(.120, .150, .400), smoothstep(.2, .8, rc)) * clamp(1. + .55 * dot(n, vec2(-.6, -.8)), .55, 1.6);      // clair de lune sur les plis
-	vec3 c = alb * (mix(dim, blue, night) + L + top * night * (vec3(.10, .13, .26) + vec3(.34, .42, .56) * mo.z * mo.z));
-	if (land > .5) {
-		if (is > .9) { c += alb * vec3(.55, .80, 1.) * (.12 + night * (.75 + .12 * sin(time * 1.7 + P.x * .02))); }      // les champignons luisent
-		if (is > .2 && is < .3) {        // reflets
-			vec2 u = floor(P / 4.);
-			float g = step(.80, noise(vec2(u.x * .10 + time * .25, u.y * .55)) * .6 + noise(vec2(u.x * .16 - time * .4, u.y * .7 + 9.)) * .5);
-			c += g * mix(vec3(.30, .32, .22) * sh, vec3(.05, .08, .16) + vec3(.2, .3, .4) * mo.y, night);
-		}
-		vec2 u = floor(P / 150.), v = (u + .5 + .36 * vec2(sin(time * .31 + h1(u) * 40.), cos(time * .23 + h1(u + 3.) * 40.))) * 150.;      // lucioles
-		float fly = smoothstep(.55, 1., sin(time * (.8 + h1(u + 8.)) + h1(u + 5.) * 40.)) * step(.45, h1(u + 11.)) * step(36., P.y);
-		c += vec3(.80, 1., .45) * night * fly * (step(length(P - v), 3.) + .20 * exp(-length(P - v) / 9.));
-	}
+	vec3 c = alb * (vec3(.170, .085, .250) + L);
 	c += warm * .11 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * step(36., P.y) * day;
-	c += vec3(.55, .78, 1.) * .34 * exp(-pow((mo.x - 1.) / 2., 2.)) * step(36., P.y) * night;
-	if (peek > 0.) {
-		float o = mix(mo.x, sd, step(.5, night));
-		c += mix(vec3(.55, .80, 1.), vec3(1., .74, .40), step(.5, night)) * .60 * peek * exp(-pow(o / 1.5, 2.)) * step(.45, fract((P.x + P.y) / 20. - time * .5)) * step(36., P.y);
-	}
-	c += vec3(.46, .22, .70) * .075 * smoothstep(.4, 1., rc) * smoothstep(.56, .74, noise(vec2(P.x * .04, P.y * .16) + vec2(time * .5, floor(time * 6.)))) * (1. - sh) * (1. - night);
-	if (scan.y > .0) {
-		float bq = P.x - scan.x, g = exp(-pow(bq / 7., 2.)) * 1.1 + exp(-abs(bq) / 34.) * .40 + step(bq, 0.) * exp(bq / 150.) * .22;
-		c += vec3(.42, .95, .82) * g * scan.y * (.8 + .35 * h1(vec2(floor(P.y / 4.), floor(time * 30.)))) * step(36., P.y);
-	}
-
+	c += vec3(.46, .22, .70) * .075 * smoothstep(.56, .74, noise(vec2(P.x * .04, P.y * .16) + vec2(time * .5, floor(time * 6.)))) * (1. - sh);
 #endif
 	// le chemin d'une charge : un scan qui se remplit, puis vire au rouge quand la direction est fixée
 	for (int i = 0; i < nf; i++) {
@@ -354,27 +264,14 @@ void fragment() {
 		if (k < .68) { c += TEAL * g; } else { c = mix(c, HOT, min(g * 1.7, 1.)); }
 	}
 
-	// cellules solaires
-	for (int i = 0; i < nc; i++) {
-		vec2 q = P - cel[i].xy;
-		float b = sb(P, vec4(cel[i].xy - 27., 54., 54.), 6.), k = cel[i].z;
-		vec2 g = abs(fract((q + 24.) / 16.) - .5);
-		float line = smoothstep(.40, .46, max(g.x, g.y));
-		vec3 s = mix(vec3(.07, .11, .24), vec3(.60, .66, .70), line * .55);
-		s = s * (.45 + 1.3 * k) + k * vec3(.95, .55, .22) * (.16 + .20 * smoothstep(.2, .9, fract((q.x + q.y) / 110. - time * .35)));
-		s = mix(vec3(.72, .62, .56), s, step(b, -4.));
-		c = mix(c, s, smoothstep(1., -1., b));
-		c += mix(vec3(.55, .05, .06) * (.5 + .5 * sin(time * 7.)), vec3(1., .58, .24) * .5, k) * exp(-max(b, 0.) / 13.) * step(0., b) * .55;
-	}
-
 	// fenêtres
 	for (int i = 0; i < nb; i++) {
 		vec4 b = box[i];
 		float q = sb(P, b, 8.);
-		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q) * (1. - night * abs(gives[i]));
+		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q);
 		if (q < .8) {
 			vec2 f = P - b.xy, tl = vec2(mod(info[i].y, COLS), floor(info[i].y / COLS)) * vec2(720., 520.);
-			float rot = info[i].w > 1. ? 0. : info[i].w, torn = 0.;
+			float rot = info[i].w, torn = 0.;
 			if (rot > 0.) {              // abîmée : des lignes glissent, des blocs manquent, comme au bord des failles
 				float row = floor(f.y / 9.), T = floor(time * 9.);
 				f.x = clamp(f.x + (h1(vec2(row, T)) - .5) * 70. * step(1. - rot * .3, h1(vec2(row, T + 3.))), 2., b.z - 2.);
@@ -384,21 +281,12 @@ void fragment() {
 			vec4 t = soft4(atlas, (tl + f * 2. + 1.) / ATLAS, 1. / ATLAS, 3200. / res.x);
 			vec2 w = lamp - P;
 			float dd = length(w), aw = day / (1. + pow(dd / 600., 2.));
-			vec3 k = t.rgb * mix(vec3(.44, .40, .44) + pale * (.18 * beam.z + .48 * aw), abs(gives[i]) > .5 ? vec3(.90, .98, 1.10) : vec3(.36, .40, .58) + vec3(.34, .42, .56) * mo.z * mo.z, night);
+			vec3 k = t.rgb * (vec3(.44, .40, .44) + pale * (.18 * beam.z + .48 * aw));
 #ifdef WORLD
-			k = t.rgb * (vec3(.66, .69, .82) * (1. - .15 * evil) + min(high, vec3(.9)) * .42);      // un écran éclaire un peu lui-même
+			if (indoor < .5) k = t.rgb * (vec3(.66, .69, .82) * (1. - .15 * evil) + min(high, vec3(.9)) * .42);      // un écran éclaire un peu lui-même
 #endif
 			vec2 g = vec2(sb(P + vec2(1., 0.), b, 8.) - sb(P - vec2(1., 0.), b, 8.), sb(P + vec2(0., 1.), b, 8.) - sb(P - vec2(0., 1.), b, 8.)) * .5;
 			k += mix(vec3(1., .74, .48), vec3(1., .22, .14), evil) * exp(-pow((q + 1.2) / 1.5, 2.)) * max(dot(g, w / max(dd, 1.)), 0.) * (.30 + .9 * aw);
-			if (info[i].w > 1.5) {       // barre d'avancement de l'antivirus
-				vec4 br = vec4(20., b.w - 46., b.z - 40., 22.);
-				vec2 e = f - br.xy;
-				if (e.x > 0. && e.y > 0. && e.x < br.z && e.y < br.w) {
-					float fl = step(e.x / br.z, scan.z) * step(.18, fract(e.x / 14.));
-					k = mix(vec3(.05, .10, .09), mix(vec3(.20, .62, .52), vec3(.95, .25, .12), step(.8, scan.z) * (.5 + .5 * sin(time * 18.))), fl);
-				}
-			}
-			k += vec3(.42, .95, .82) * .16 * exp(-pow((P.x - scan.x) / 16., 2.)) * scan.y;
 			if (torn > 0.) {
 				float ch = h1(floor(f / vec2(26., 9.)) + floor(time * 9.));
 				k = mix(vec3(.012, .006, .018), ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85)), step(.80, h1(floor(f / vec2(9.)) + floor(time * 9.))) * .8);
@@ -455,34 +343,20 @@ void fragment() {
 		}
 	}
 
-#ifndef WORLD
-	// failles
-	float f1;
-	float r1 = rift(P, ga, .86, f1);
-	float ch = h1(floor(P / vec2(26., 9.)) + floor(time * 9.));
-	vec3 fc = ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85));
-	c = mix(c, fc * .8, (f1 - r1) * .55);
-	for (int i = 0; i < 4; i++) {
-		if (gate_k[i] < 0.) {
-			if (gate_k[i] > -.9) {
-				float f0, r0 = rift(P, gate[i], .06, f0), on = time > 0. ? step(.72, h1(vec2(floor(time * 2.6), 4.))) : .5;
-				c = mix(c, fc * 1.1, max(f0, r0) * on * step(.45, h1(floor(P / vec2(26., 9.)) + floor(time * 12.))) * .8);
-			}
-			continue;
-		}
-		float f2, r2 = rift(P, gate[i], .25 + .72 * gate_k[i], f2);
-		c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, gate_k[i]), (f2 - r2) * (.45 + .45 * gate_k[i]));
-		r1 = max(r1, r2);
+	// une faille
+	if (gate_k >= 0.) {
+		float f2, r2 = rift(P, gate, .25 + .72 * gate_k, f2), ch = h1(floor(P / vec2(26., 9.)) + floor(time * 9.));
+		vec3 fc = ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85));
+		c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, gate_k), (f2 - r2) * (.45 + .45 * gate_k));
+		c = mix(c, vec3(.012, .006, .018) + .05 * step(.93, h1(floor(P / vec2(5., 3.)) + floor(time * 14.))), r2);
 	}
-	vec3 vo = vec3(.012, .006, .018) + .05 * step(.93, h1(floor(P / vec2(5., 3.)) + floor(time * 14.)));
-	c = mix(c, vo, r1);
-
-#endif
 	// MODE 4 : voir mode4.gdshaderinc
 	float over = 0.;
 	for (int i = 0; i < nb; i++) { if (sb(body[0], box[i], 8.) < -4.) { over = 1.; } }
+#ifdef WORLD
 	for (int i = 0; i < np; i++) { if (length(body[0] - prop[i].xy) < prop[i].z - 4.) { over = 1.; } }
-	c = her(c, P, over, person);
+#endif
+	c = her(c, P, over);
 
 	// le bouclier : une petite fenêtre tenue de profil, sa barre de titre vers l'ennemi
 	if (shield.w > 0.) {
@@ -503,14 +377,5 @@ void fragment() {
 		}
 	}
 
-	// où ira-t-elle quand tout s'arrêtera ?
-	if (ghost.z > .01) {
-		vec2 G = P - ghost.xy;
-		float an = atan(G.y, G.x), gq = length(G) + 4. * sin(an * 6. + time * 3.);
-		c += vec3(.62, .36, .95) * ghost.z * (.55 * exp(-pow((gq - 25.) / 2.2, 2.)) * step(.35, fract(an * 1.9 + time * .5)) + .10 * smoothstep(26., 8., gq));
-		for (int s = -1; s <= 1; s += 2) {
-			c += vec3(.9, .75, 1.) * .45 * ghost.z * smoothstep(1.3, .6, length((G - vec2(float(s) * 7.5, -4.)) / vec2(2.2, 4.4)));
-		}
-	}
 	COLOR = vec4(c, 1.);
 }

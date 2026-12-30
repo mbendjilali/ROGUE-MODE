@@ -17,8 +17,7 @@ signal read(id: String)                  # elle a trouvé une trace
 signal guarded                           # elle atteint la sortie : combat, sans fuite possible
 signal ended                             # elle est sortie
 
-const CELL := 10
-const INSET := 9.0                       # une case n'est sombre qu'à cette distance du bord d'une ombre
+const CELL := Logic.CELL
 const FAR := 50.0                        # les ombres vont jusqu'au bout de la lumière
 const BODY := 12.0
 const TRUNK := -8.0                      # on entre un peu sous le bord d'un composant, comme en combat
@@ -180,7 +179,6 @@ var hover_program: Program = null
 var _refused := false
 var _press := Vector2.ZERO
 var _origin := Vector2.ZERO
-var _paid := false
 
 var over := false                        # sortie
 var modal := false
@@ -197,8 +195,8 @@ var _lit := PackedByteArray()            # combien de lampes fixes éclairent ch
 var _star := AStarGrid2D.new()
 var _things := {}                        # threads.json, pour tout remettre en place
 
-func _init() -> void:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://threads.json"))
+func _init(map := "res://threads.json") -> void:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(map))
 	size = _v(d.size)
 	nx = int(size.x) / CELL; ny = int(size.y) / CELL
 	for w: Dictionary in d.walls:
@@ -208,7 +206,7 @@ func _init() -> void:
 		for i in line.size() - 1: walls.append(PackedFloat64Array([line[i].x, line[i].y, line[i + 1].x, line[i + 1].y, w.r]))
 	for p: Dictionary in d.props:
 		var b := Logic.Win.new()
-		b.kind = p.kind; b.round = true; b.fixed = true; b.t = .9
+		b.kind = p.kind; b.round = true; b.t = .9
 		b.x = p.x - p.r; b.y = p.y - p.r; b.w = p.r * 2; b.h = p.r * 2
 		props.append(b)
 		if not p.has("name"): continue
@@ -269,7 +267,8 @@ func begin() -> void:
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
 	for l in lamps: l.off = 0; _shine(l)
-	_from = 0; _to = roads[0][0]; eye = nodes[0]; dazed = 0; posted = false; _orders.clear(); _linger = 0
+	if nodes: _from = 0; _to = roads[0][0]; eye = nodes[0]
+	dazed = 0; posted = false; _orders.clear(); _linger = 0
 	_arrive(saves[0])
 
 ## Programmes relancés, traces et patrouilles à leur place.
@@ -346,7 +345,7 @@ func _retouch(q: Program) -> void:
 			var c := j * nx + i
 			_stone[c] = 1 if not q.dead and p.distance_squared_to(q.at) < r * r or near.any(func(a: PackedFloat64Array) -> bool: return _to_line(p, a) < a[4] + BODY) else 0
 			_star.set_point_solid(Vector2i(i, j), _stone[c] == 1 or _lit[c] > 0)
-	for l in lamps: if l.at.distance_to(q.at) < l.r + q.r + INSET: _shine(l)
+	for l in lamps: if l.at.distance_to(q.at) < l.r + q.r + Logic.INSET: _shine(l)
 
 ## Une pièce encore fermée ?
 func shut(p: Vector2) -> bool:
@@ -359,38 +358,31 @@ func _id(c: int) -> Vector2i: return Vector2i(c % nx, c / nx)
 func cell(p: Vector2) -> int: return clampi(int(p.y / CELL), 0, ny - 1) * nx + clampi(int(p.x / CELL), 0, nx - 1)
 func dark(p: Vector2) -> bool: var c := cell(p); return not _stone[c] and not _lit[c]
 
-## Refait ce qu'une lampe fixe éclaire. Ligne par ligne, l'ombre d'un objet est un seul intervalle : Logic._shadow_row
-## le calcule sur une grille de 160 x 90, dont on place le milieu sur la lampe.
+## Refait ce qu'une lampe fixe éclaire. Ligne par ligne, l'ombre d'un objet est un seul intervalle : voir Logic.shadow_row.
 func _shine(l: Lamp) -> void:
 	for c in l.cells: _lit[c] -= 1; if not _lit[c] and not _stone[c]: _star.set_point_solid(_id(c), false)
 	l.cells.clear()
 	if l.off > 0: return
-	var o := Vector2i((l.at / CELL).floor()) - Vector2i(80, 45)      # coin de cette grille, en cases
-	var off := Vector2(o) * CELL
-	var lx := l.at.x - off.x
-	var ly := l.at.y - off.y
+	var lx := l.at.x
+	var ly := l.at.y
 	var near: Array[Logic.Win] = []
 	for all: Array[Logic.Win] in [wins, props]:
 		for b in all:
-			var d := (l.at.clamp(Vector2(b.x, b.y), Vector2(b.x + b.w, b.y + b.h)) - l.at).length()
-			if d > l.r: continue
-			var m := Logic.Win.new()
-			m.x = b.x - off.x; m.y = b.y - off.y; m.w = b.w; m.h = b.h; m.round = b.round
-			near.append(m)
-	var r := l.r + INSET
-	for j in range(maxi(0, floori((ly - r) / CELL)), mini(90, ceili((ly + r) / CELL))):
+			if l.at.distance_to(l.at.clamp(Vector2(b.x, b.y), Vector2(b.x + b.w, b.y + b.h))) <= l.r: near.append(b)
+	var r := l.r + Logic.INSET
+	for j in range(maxi(0, floori((ly - r) / CELL)), mini(ny, ceili((ly + r) / CELL))):
 		var half := r * r - (j * CELL + 5.0 - ly) ** 2
-		if half <= 0 or j + o.y < 0 or j + o.y >= ny: continue
+		if half <= 0: continue
 		half = sqrt(half)
-		var i0 := maxi(ceili((lx - half - 5) / CELL), -o.x)
-		var i1 := mini(floori((lx + half - 5) / CELL), nx - 1 - o.x)
+		var i0 := maxi(ceili((lx - half - 5) / CELL), 0)
+		var i1 := mini(floori((lx + half - 5) / CELL), nx - 1)
 		var hidden: Array[Vector2i] = []
-		for b in near: hidden.append(Logic._shadow_row(b, lx, ly, j, FAR, i0, i1))
+		for b in near: hidden.append(Logic.shadow_row(b, lx, ly, j, FAR, i0, i1))
 		for i in range(i0, i1 + 1):
 			var safe := false
 			for h in hidden: if i >= h.x and i <= h.y: safe = true; break
 			if safe: continue
-			var c := (j + o.y) * nx + i + o.x
+			var c := j * nx + i
 			l.cells.append(c)
 			if not _lit[c] and not _stone[c]: _star.set_point_solid(_id(c))
 			_lit[c] += 1
@@ -399,11 +391,18 @@ func _shine(l: Lamp) -> void:
 func _relight(a: Rect2, b: Rect2) -> void:
 	for l in lamps:
 		for r: Rect2 in [a, b]:
-			if l.at.distance_to(l.at.clamp(r.position, r.end)) < l.r + INSET: _shine(l); break
+			if l.at.distance_to(l.at.clamp(r.position, r.end)) < l.r + Logic.INSET: _shine(l); break
 
 func zone_at(p: Vector2) -> int:
 	for i in range(1, zones.size()): if zones[i].box.has_point(p): return i
 	return 0
+
+## Ce que montre une fenêtre : une ligne de Texts.FILES.
+func file(i: int) -> Array: return Texts.FILES[wins[i].kind]
+## Ce qui a changé dans les fenêtres : elles sont repeintes quand cette valeur change.
+func news() -> int: return 0
+## Quelque chose à cliquer sous la souris ?
+func pointing(_p: Vector2) -> bool: return hover_program != null
 
 func here() -> Zone: return zones[zone_at(at)]
 
@@ -429,7 +428,7 @@ func burnt(p: Vector2) -> bool:
 func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
 ## Leur regard s'arrête aux clôtures : dans un puzzle ou dans une cache, seules les lampes fixes la menacent.
-func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms[0][0].has_point(p)
+func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms[0][0].has_point(p)      # la première pièce est la cache
 
 func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
 	var d := p.distance_to(from)
@@ -726,6 +725,9 @@ func _send_back(q: Patrol) -> void:
 	q.i = (best + 1) % q.way.size() if q.loop or best < q.way.size() - 1 else best - 1
 	q.on = 1 if q.i > best else -1
 
+## La musique d'ici, dans l'ordre de sound.MOODS : la forêt, et la nuit dans un puzzle.
+func mood() -> int: return 1 if here().knot else 2
+
 ## 0 à 1 : à quel point le danger est proche. La musique s'en sert.
 func threat() -> float:
 	var k := worry()
@@ -880,7 +882,7 @@ func legal(i: int, x: float, y: float) -> bool:
 	var z := zones[zone_of[i]]
 	var r := Rect2(x, y, b.w, b.h)
 	if not (z.box if z.knot else Rect2(Vector2.ZERO, size)).grow_individual(-6, -TOP - 6, -6, -6).encloses(r): return false
-	for k in wins.size(): if k != i and Logic._hit(x, y, b.w, b.h, wins[k].x, wins[k].y, wins[k].w, wins[k].h, 4): return false
+	for k in wins.size(): if k != i and Logic.hit(x, y, b.w, b.h, wins[k].x, wins[k].y, wins[k].w, wins[k].h, 4): return false
 	for l in lamps: if r.grow(34).has_point(l.at): return false
 	for q in zones:
 		if q.knot: for m: Vector2 in [q.entry, q.goal]: if r.grow(40).has_point(m): return false

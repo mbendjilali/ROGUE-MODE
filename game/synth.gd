@@ -74,7 +74,7 @@ static func to_stream(b: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 	if loop: s.loop_mode = AudioStreamWAV.LOOP_FORWARD; s.loop_end = b.size()
 	return s
 
-## Tous les bruitages du jeu. Chaque nom correspond à un signal noise de game.gd.
+## Tous les bruitages du jeu. Chaque nom correspond à un signal `noise` de world.gd ou fight.gd.
 static func all() -> Dictionary:
 	var o := {}
 	# la grande carte : un doute, l'alerte, le calme revenu, l'appel, un point d'arrêt
@@ -96,12 +96,10 @@ static func all() -> Dictionary:
 	var b := buffer(.10); breath(b, 0, .05, 2600, 900, .22); beep(b, 0, 147, .09, SQUARE, .05, 220); o.window = [to_stream(b)]
 	b = buffer(.23); breath(b, 0, .03, 5200, 3000, .16); beep(b, 0, 880, .05, SQUARE, .03, 1318); beep(b, 0, 110, .22, TRIANGLE, .12, 165); o.lamp = [to_stream(b)]
 	b = buffer(.14); breath(b, 0, .07, 900, 180, .30); beep(b, 0, 110, .13, TRIANGLE, .20, 46); o.drop_window = [to_stream(b)]
-	b = buffer(.14); breath(b, 0, .07, 900, 180, .30); beep(b, 0, 165, .13, TRIANGLE, .20, 82); o.drop_lamp = [to_stream(b)]
 	b = buffer(.07); breath(b, 0, .04, 1600, 800, .12); beep(b, 0, 220, .06, SQUARE, .025, 165); o.undo = [to_stream(b)]
 	b = buffer(.20); beep(b, 0, 98, .07, SQUARE, .05); beep(b, .09, 92, .10, SQUARE, .05); o.locked = [to_stream(b)]
 	b = buffer(.18); beep(b, .07, 392, .10, SQUARE, .028, 147); o.freeze = [to_stream(b)]
 	b = buffer(.23); beep(b, 0, 1318, .06, SQUARE, .03); beep(b, .16, 1318, .06, SQUARE, .03); o.alert = [to_stream(b)]
-	b = buffer(2.4); breath(b, 0, 2.4, 300, 3400, .11, 3); o.sweep = [to_stream(b)]
 	b = buffer(.26); beep(b, 0, 130, .25, SQUARE, .05, 70); o.empty = [to_stream(b)]
 	b = buffer(.51); beep(b, 0, 190, .5, SAW, .05, 80); o.burn = [to_stream(b)]
 	b = buffer(.41); beep(b, 0, 120, .4, SAW, .05, 50); o.melt = [to_stream(b)]
@@ -226,10 +224,4 @@ static func rub() -> AudioStreamWAV:
 	for i in long.size(): long[i] *= g; g *= dg
 	var b := long.slice(0, RATE)
 	for i in 4410: b[i] = lerpf(long[RATE + i], long[i], i / 4410.0)
-	return to_stream(b, true)
-
-static func hum() -> AudioStreamWAV:     # la lampe qu'on déplace : un triangle à 110 Hz, onze périodes exactes
-	var b := PackedFloat32Array()
-	b.resize(4410)
-	for i in 4410: b[i] = wave(fposmod(i * 110.0 / RATE, 1.0), 0, TRIANGLE)
 	return to_stream(b, true)

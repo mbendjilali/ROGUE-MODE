@@ -1,26 +1,23 @@
 extends "res://windows.gd"
-## L'interface dans l'écran, sous le verre du moniteur : batterie, menus de la barre du haut, plein écran, carte « World »,
-## nom des lieux. Reçoit la souris avant le jeu (takes). Ne décide rien : elle émet chosen, main.gd agit.
+## L'interface dans l'écran, sous le verre du moniteur : batterie, menus de la barre du haut, plein écran, carte,
+## documents à lire, nom des lieux. Reçoit la souris avant le jeu (takes). Ne décide rien : elle émet chosen, main.gd agit.
 
 signal chosen(what: StringName, value: float)
 
 const BAR := 36.0
 const MENU_X := [44.0, 150.0, 222.0]
-const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume", &"person", &"reset", &"quit"]]
+const ITEMS := [[&"debug"], [&"world", &"desk", &"threads"], [&"full", &"volume", &"reset", &"new", &"quit"]]
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
-const MAP := Rect2(160, 84, 1280, 734)
-const REGION := Rect2(50, 66, 1500, 738) # la carte de la région, plus grande : une colonne dit ce qu'il reste à faire
+const REGION := Rect2(50, 66, 1500, 738) # la carte ; une colonne dit ce qu'il reste à faire
 const DOC := Rect2(470, 190, 660, 474)   # une trace ouverte
 const AMBER := Color("#ffc65a")
 const PAGE := Color("#cfdcff")
 const PAGES := 1010.0                    # les traces, dans la barre du haut : une feuille chacune, qu'on peut rouvrir
 const PAPER := Color("#f2e6dc")
-const DUSK := Color("#2b1b30")            # fond de la carte : une page blanche éblouirait
 const MUTED := Color("#b59fb0")
 const CELL_W := 14.0
 
-var person := 1                          # le dessin de MODE 4
 var open := &""                          # "", "menu", "map", "read"
 var page := ""                           # la trace qu'elle lit
 var _read_for := 0.0
@@ -31,7 +28,7 @@ var volume := .7
 var board: Texture2D                     # le sol de la grande carte
 var bar: Texture2D                       # le bureau, dont on redessine la barre par-dessus la carte qui défile
 var night := 0.0
-var picked := 0                          # lieu choisi sur la carte
+var _sure := false                       # « New game » demande un second clic
 var _at := Vector2(-1, -1)               # pointeur
 var _cells := 0
 var _total := 0
@@ -65,10 +62,9 @@ func announce(name: String, under: String, seconds := 2.6) -> void:
 
 func show_map(on: bool) -> void:
 	open = &"map" if on else &""
-	picked = game.level
 	queue_redraw()
 
-func close() -> void: open = &""; queue_redraw()
+func close() -> void: open = &""; _sure = false; queue_redraw()
 
 func show_trace(id: String) -> void: open = &"read"; page = id; _read_for = 0; queue_redraw()
 
@@ -79,7 +75,7 @@ func idle() -> bool: return _banner_t <= 0 and open == &""
 
 ## Ce que la carte cache, lampe comprise.
 func over_lamp() -> Vector4:
-	var r := _map_box() if open == &"map" else DOC if open == &"read" else Rect2()
+	var r := REGION if open == &"map" else DOC if open == &"read" else Rect2()
 	return Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
 
 # ---------- souris et clavier ----------
@@ -94,12 +90,10 @@ func takes(kind: String, p: Vector2) -> bool:
 func over_something() -> bool:
 	if FULL.has_point(_at) or _title_at(_at) >= 0 or _page_at(_at) >= 0 and world.found.has(_page_id(_page_at(_at))): return true
 	if open == &"menu": return _item_at(_at) >= 0
-	if world: return open == &"map" and _close_box().has_point(_at)
-	return open == &"map" and (_tile_at(_at) >= 0 or _close_box().has_point(_at) or _go_box().has_point(_at))
+	return open == &"map" and _close_box().has_point(_at)
 
 func _hover() -> void:
 	if open == &"menu" and _title_at(_at) >= 0: menu = _title_at(_at)
-	if open == &"map" and not world and _tile_at(_at) >= 0: picked = _tile_at(_at)
 
 func _press(p: Vector2) -> bool:
 	var t := _title_at(p)
@@ -115,58 +109,31 @@ func _press(p: Vector2) -> bool:
 		var i := _item_at(p)
 		var what: StringName = ITEMS[menu][i] if i >= 0 else &""
 		if what == &"volume": chosen.emit(what, clampf(roundf((p.x - _panel().position.x - 96) / 12) / 10, 0, 1)); return true
+		if what == &"new" and not _sure: _sure = true; queue_redraw(); return true
 		close()
 		if what: chosen.emit(what, 0)
 		return true
 	if open == &"read": _done_reading(); return true
-	if open == &"map" and world:
+	if open == &"map":
 		if not REGION.has_point(p) or _close_box().has_point(p): close()
 		return true
-	if open == &"map":
-		if _tile_at(p) >= 0: _go(_tile_at(p))
-		elif _go_box().has_point(p): _go(picked)
-		elif not MAP.has_point(p) or _close_box().has_point(p): close()
-		return true
 	return p.y < BAR
-
-func _go(i: int) -> void: close(); chosen.emit(&"go", i)
 
 ## Vrai si la touche a servi à l'interface.
 func key(k: int) -> bool:
 	if open == &"": return false
-	if open == &"read" and k in [KEY_LEFT, KEY_RIGHT]: _turn_page(1 if k == KEY_RIGHT else -1); return true
-	if open == &"read": _done_reading(); return true
-	if k == KEY_ESCAPE: close(); return true
-	if open != &"map": return false
-	if world: if k == KEY_TAB: close(); return true
-	match k:
-		KEY_TAB: close()
-		KEY_LEFT: _pick(Vector2.LEFT)
-		KEY_RIGHT: _pick(Vector2.RIGHT)
-		KEY_UP: _pick(Vector2.UP)
-		KEY_DOWN: _pick(Vector2.DOWN)
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE: _go(picked)
-		_: return false
-	return true
-
-## Le lieu connu le plus proche dans cette direction.
-func _pick(d: Vector2) -> void:
-	var from := _tile(picked).get_center()
-	var best := picked
-	var bd := INF
-	for i in game.levels.size():
-		var v := _tile(i).get_center() - from
-		if i == picked or not game.known(i) or v.dot(d) <= 1: continue
-		var far := v.dot(d) + 2.5 * absf(v.dot(d.orthogonal()))
-		if far < bd: bd = far; best = i
-	picked = best
-	chosen.emit(&"read", best); queue_redraw()
+	if open == &"read":
+		if k in [KEY_LEFT, KEY_RIGHT]: _turn_page(1 if k == KEY_RIGHT else -1)
+		else: _done_reading()
+		return true
+	if k == KEY_ESCAPE or k == KEY_TAB and open == &"map": close(); return true
+	return false
 
 ## Les feuilles de la barre du haut, dans l'ordre de l'histoire.
 func _page_id(i: int) -> String: return Texts.TRACES.keys()[i]
 
 func _page_at(p: Vector2) -> int:
-	if world == null or fight or p.y >= BAR or p.y < 0: return -1
+	if world == null or world is Desktop or fight or p.y >= BAR or p.y < 0: return -1
 	var i := floori((p.x - PAGES + 2) / 20)
 	return i if i >= 0 and i < Texts.TRACES.size() else -1
 
@@ -187,29 +154,24 @@ func _item_at(p: Vector2) -> int:
 	var r := _panel()
 	return clampi(int((p.y - r.position.y - 6) / ROW), 0, ITEMS[menu].size() - 1) if r.has_point(p) else -1
 
-func _map_box() -> Rect2: return REGION if world else MAP
-func _close_box() -> Rect2: return Rect2(_map_box().position, Vector2(34, 30))
-func _go_box() -> Rect2: return Rect2(MAP.position + Vector2(926, 544), Vector2(156, 32))
+func _close_box() -> Rect2: return Rect2(REGION.position, Vector2(34, 30))
 
 static func _wide(t: String, size: int, font: Font = TITLE) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 # ---------- dessin ----------
 
 func _draw() -> void:
-	if game == null or game.s == null: return
 	_k = 1.0; _o = Vector2.ZERO
-	for r in game.s.locked if not world and (not fight or fight.prize) else []: padlock(self, r.get_center().clamp(Vector2(30, 80), Vector2(1570, 860)), 4, Color("#e8b04a"))
 	if _banner_t > 0 and open == &"": _draw_banner()
 	if fight and world and fight.sealed and open == &"": _draw_boss()
 	_draw_bar()
 	if open == &"menu": _draw_menu()
 	if open == &"read": _draw_trace()
 	if open == &"map" and world: _draw_region()
-	elif open == &"map": _draw_map()
 	if _page_at(_at) >= 0 and open != &"menu": _tip(_page_at(_at))
 
 func _draw_bar() -> void:
-	if world and bar: draw_texture_rect_region(bar, Rect2(0, 0, 1600, BAR), Rect2(0, 0, bar.get_width(), bar.get_height() * BAR / 900), Color(.42, .46, .62))
+	if world and world is not Desktop: draw_texture_rect_region(bar, Rect2(0, 0, 1600, BAR), Rect2(0, 0, bar.get_width(), bar.get_height() * BAR / 900), Color(.42, .46, .62))
 	var hot := _title_at(_at)
 	if open == &"menu": hot = menu
 	if hot >= 0:
@@ -224,9 +186,9 @@ func _draw_bar() -> void:
 		draw_line(p, p + Vector2(d.x * 6, 0), c, 2); draw_line(p + Vector2(0, -d.y), p + Vector2(0, d.y * 5), c, 2)
 	_draw_battery()
 
-## La batterie du jeu, ou l'encre de MIA en combat. La prochaine barre dépensée clignote.
+## La batterie d'un puzzle, ou la vie de MODE 4 en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:
-	if world and not fight:              # les traces, puis les moitiés d'adresse
+	if world and world is not Desktop and not fight:      # les traces, puis les moitiés d'adresse
 		for i in Texts.TRACES.size():
 			var id := _page_id(i)
 			var has := world.found.has(id)
@@ -236,7 +198,6 @@ func _draw_battery() -> void:
 			var on := i < world.pieces.size()
 			_rect(1122 + i * 40, 8, 34, 20, AMBER * _tint if on else Color("#1c1a17"))
 			for n in 3: _rect(1127 + i * 40 + n * 9, 14, 6, 8, Color("#5a3410") if on else Color("#4a4740"))
-	elif not world and game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
 	if _total <= 0: return
 	var w := _total * CELL_W + 8
 	var x := 1356 - w + (roundf(sin(_shake * 60) * 5) if _shake > 0 else 0.0)
@@ -262,7 +223,7 @@ func _draw_menu() -> void:
 		var what: StringName = ITEMS[menu][i]
 		var y: float = r.position.y + 6 + i * ROW
 		if i == hot: _rect(r.position.x + 5, y, r.size.x - 10, ROW, ORANGE)
-		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.ITEMS[what][0]
+		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.SURE if what == &"new" and _sure else Texts.ITEMS[what][0]
 		_text(name, r.position.x + 16, y + 17, 23, INK, TITLE)
 		_text(Texts.ITEMS[what][1], r.end.x - 16, y + 17, 20, Color("#5c4852"), MONO, 0, 2)
 		if what == &"volume":
@@ -288,26 +249,18 @@ func _tip(i: int) -> void:
 	_rect(PAGES + i * 20 - 4, BAR + 6, w, 28, Color(.05, .03, .07, .92)); _rect(PAGES + i * 20 - 4, BAR + 6, w, 2, ORANGE)
 	_text(t, PAGES + i * 20 + 6, BAR + 21, 22, PAPER, MONO)
 
-## MODE 4 en petit, selon son dessin : feu follet, masquée, en pixels ou cornue.
-func _her(p: Vector2, k: float) -> void:
+## MODE 4 en petit : la boule, et ses flammes quand elle est éveillée.
+func _her(p: Vector2, k: float, wild := 1.0) -> void:
+	p = p.round()
 	var dark := Color("#0b0e3c"); var blue := Color("#0f66fa"); var light := Color("#28b9ff")
-	var spike := func(a: Vector2, tip: Vector2, wide: float, c: Color) -> void: draw_colored_polygon([p + (a - Vector2(wide, 0)) * k, p + tip * k, p + (a + Vector2(wide, 0)) * k], c)
-	match person:
-		0: spike.call(Vector2(-2, -9), Vector2(-7, -26), 9, light); spike.call(Vector2(5, -9), Vector2(8, -21), 7, light); draw_circle(p, 16 * k, light); draw_circle(p, 13.4 * k, blue); draw_circle(p, 10.6 * k, dark)
-		1:
-			for q: Array in [[Vector2(-26, 1), Vector2(-24, 7)], [Vector2(-25, 10), Vector2(-20, 14)]]: draw_colored_polygon([p + Vector2(-8, 5) * k, p + q[0] * k, p + q[1] * k, p + Vector2(-6, 12) * k], Color("#e0269a"))
-			spike.call(Vector2(-1, -10), Vector2(7, -26), 9, dark); draw_circle(p, 16 * k, dark); draw_circle(p, 13.2 * k, blue); draw_circle(p + Vector2(0, -3) * k, 10 * k, light); spike.call(Vector2(-1, -10), Vector2(5.5, -21), 5.5, light)
-			_rect(p.x - 13 * k, p.y - 7 * k, 26 * k, 10 * k, dark)
-		2:
-			for r: Array in [[-6, -24, 6, 6], [-9, -18, 15, 6], [-15, -12, 30, 24], [-9, 12, 18, 5]]: _rect(p.x + r[0] * k, p.y + r[1] * k, r[2] * k, r[3] * k, blue)
-			_rect(p.x - 10 * k, p.y - 9 * k, 20 * k, 17 * k, light)
-		_: for s: float in [-1, 1]: spike.call(Vector2(9 * s, -7), Vector2(17 * s, -25), 6.5, dark)
-	if person == 3: draw_circle(p, 16 * k, dark); draw_circle(p, 13.2 * k, light); for s: float in [-1, 1]: spike.call(Vector2(9 * s, -8), Vector2(15.5 * s, -20), 3.6, light)
+	if wild > .5: for r: Array in [[-12, -20, 6, 9], [-6, -26, 6, 14], [3, -22, 6, 10], [6, -16, 6, 6]]: _rect(p.x + r[0] * k, p.y + r[1] * k, r[2] * k, r[3] * k, light)
+	for q: Array in [[16.0, light], [13.0, blue], [10.0, dark if wild > .5 else blue]]: draw_circle(p, q[0] * k, q[1])
 	for s: float in [-4.6, 4.6]: _rect(p.x + (s - 1.6) * k, p.y - 6 * k, 3.2 * k, 8 * k, Color.WHITE)
 
-## Une trace : le document, en grand, et ce qu'elle en pense. Tout s'arrête pendant qu'on lit.
+## Une trace ou une lettre : le document, en grand, et ce qu'elle en pense. Tout s'arrête pendant qu'on lit.
 func _draw_trace() -> void:
-	var f: Array = Texts.TRACES[page]
+	var f := Texts.page(page)
+	var letter := world is Desktop
 	var k := ease(clampf(_read_for / .16, 0, 1), .4)
 	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55 * k))
 	_o = DOC.position + Vector2(0, 26 * (1 - k))
@@ -319,12 +272,12 @@ func _draw_trace() -> void:
 	_rect(0, h - 104, w, 64, Color("#141b33"))
 	_text(f[3], 72, h - 72, 27, Color("#bfe6ff"), MONO, w - 90)
 	_rect(0, h - 40, w, 40, Color("#3a3732"))
-	_text(Texts.trace_help(Texts.TRACES.keys().find(page) + 1, world.trace_count()), 18, h - 20, 22, PAGE, MONO)
+	_text(Texts.FILE_IT if letter else Texts.trace_help(Texts.TRACES.keys().find(page) + 1, world.trace_count()), 18, h - 20, 22, PAGE, MONO)
 	if world.found.size() > 1: _text(Texts.OTHERS, w / 2, h - 20, 20, Color("#cfc6b8"), MONO, 0, 1)
 	_text(Texts.CLOSE_PAGE, w - 18, h - 20, 20, Color("#a89f92"), MONO, 0, 2)
 	var o := _o
 	_o = Vector2.ZERO
-	_her(o + Vector2(38, h - 67), 1.15)
+	_her(o + Vector2(38, h - 67), 1.15, (world as Desktop).wild if letter else 1.0)
 
 ## Le mini-boss : son nom, et ses trois cadenas.
 func _draw_boss() -> void:
@@ -434,101 +387,3 @@ func _task(x: float, y: float, n: int, name: String, lines: Array, c: Color, don
 	_text(name, x + 42, y, 28, MUTED if done else PAPER, TITLE)
 	for i in lines.size(): _text(lines[i], x + 42, y + 24 + i * 20, 20, Color("#a9b4c4"), MONO, 200)
 	return y + 48 + lines.size() * 20
-
-# ---------- carte ----------
-
-## Place d'un lieu sur la carte : une rangée pour le bureau ; pour la forêt, la colonne et la rangée données par levels.json.
-func _tile(i: int) -> Rect2:
-	if i < game.desks: return Rect2(MAP.position + Vector2(32 + i * 153, 78), Vector2(140, 78.75))
-	var spot: Array = game.levels[i].map
-	return Rect2(MAP.position + Vector2(32 + spot[0] * 290, 202 + spot[1] * 164), Vector2(208, 117))
-
-func _tile_at(p: Vector2) -> int:
-	for i in game.levels.size(): if game.known(i) and _tile(i).grow(4).has_point(p): return i
-	return -1
-
-func _draw_map() -> void:
-	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .45))
-	_o = MAP.position
-	_rect(8, 10, MAP.size.x, MAP.size.y, Color(0, 0, 0, .35))
-	_frame(MAP.size.x, MAP.size.y, Texts.T_MAP, false)
-	_rect(0, 28, MAP.size.x, MAP.size.y - 28, DUSK)
-	_text(Texts.DESK_NAME, 32, 56, 28, PAPER, TITLE)
-	_text(Texts.FOREST_NAME, 32, 238, 28, PAPER, TITLE)
-	_text(Texts.MAP_HELP, 32, MAP.size.y - 24, 21, MUTED, MONO)
-	_o = Vector2.ZERO
-	for i in game.levels.size():
-		for k: Array in game.links(i): _link(i, k[0], k[1])
-	for i in game.levels.size(): _draw_tile(i)
-	_draw_card()
-
-## Un passage déjà emprunté, ou la suite d'un lieu connu : deux petits traits de faille entre les vignettes.
-func _link(i: int, side: String, to: int) -> void:
-	var a := _tile(i)
-	var b := _tile(to)
-	var p := {l = Vector2(a.position.x, a.get_center().y), r = Vector2(a.end.x, a.get_center().y), t = Vector2(a.get_center().x, a.position.y), b = Vector2(a.get_center().x, a.end.y)}
-	var q := {l = Vector2(b.end.x, b.get_center().y), r = Vector2(b.position.x, b.get_center().y), t = Vector2(b.get_center().x, b.end.y), b = Vector2(b.get_center().x, b.position.y)}
-	var from: Vector2 = p[side]
-	var far: Vector2 = q[side]
-	if side == "b": from.y += 26         # le nom du lieu est juste dessous
-	if side == "t": far.y += 26 if game.known(to) else 0
-	var n := int(from.distance_to(far) / 9)
-	for k in n:
-		var at := from.lerp(far, (k + .5) / n)
-		_rect(at.x - 4, at.y - 4 + (k * 7 % 5 - 2), 7, 7, Color("#c9a6e8") if game.known(to) else Color("#5d4864"))
-
-func _draw_tile(i: int) -> void:
-	var r := _tile(i)
-	var known: bool = game.known(i)
-	var here := i == game.level and (not fight or fight.prize != "")
-	if i == picked: _rect(r.position.x - 5, r.position.y - 5, r.size.x + 10, r.size.y + 10, ORANGE)
-	else: _rect(r.position.x - 2, r.position.y - 2, r.size.x + 4, r.size.y + 4, Color("#6a5570"))
-	if not known:                        # brouillard
-		_rect(r.position.x, r.position.y, r.size.x, r.size.y, Color("#443049"))
-		for n in 90:
-			var h := hash(i * 1000 + n)
-			_rect(r.position.x + h % 31 * r.size.x / 31, r.position.y + h / 31 % 18 * r.size.y / 18, r.size.x / 31, r.size.y / 18, Color("#4d3853") if n % 2 else Color("#3a2840"))
-		return
-	var l: Dictionary = game.levels[i]
-	var k := r.size.x / 1600
-	var forest: bool = l.has("doors")
-	_ramp(r.position.x, r.position.y, r.size.x, r.size.y, Color("#7a8f4e") if forest else Color("#c98a62"), Color("#4f6f46") if forest else Color("#7d4a5c"))
-	var put := func(x: float, y: float, w: float, h: float, c: Color) -> void:
-		var q := Rect2(r.position + Vector2(x, y) * k, Vector2(w, h) * k).intersection(r)
-		_rect(q.position.x, q.position.y, q.size.x, q.size.y, c)
-	for a: Array in l.get("water", []):
-		for n in 13: put.call(lerpf(a[0], a[2], n / 12.0) - a[4], lerpf(a[1], a[3], n / 12.0) - a[4] * .8, a[4] * 2, a[4] * 1.6, Color("#4a86a0"))
-	for b: Dictionary in l.get("bridges", []): put.call(b.x, b.y, b.w, b.h, Color("#a87a4c"))
-	for p: Dictionary in l.get("props", []):
-		_disc(r.position.x + p.x * k, r.position.y + p.y * k, p.r * k, {tree = Color("#2c4a34"), rock = Color("#8f8a83"), glow = Color("#c9e6ff")}[p.kind])
-	for b: Dictionary in l.wins: put.call(b.x, b.y, b.w, b.h, Color("#dcd2c6") if b.kind in Logic.LIGHTS else Color("#38202f"))
-	put.call(0, 0, 1600, 60, Color("#3a3732"))
-	var doors: Dictionary = l.doors if forest else {a = l.start, z = l.exit}
-	for d: String in doors:
-		var o: Dictionary = doors[d]
-		if not o.get("secret", false) or game.secrets.has("%d%s" % [i, d]): put.call(o.x, o.y, o.w, o.h, Color("#0a060c"))
-		if o.has("lock") and not game.items.has(o.lock): padlock(self, r.position + (Vector2(o.x + o.w / 2, o.y + o.h / 2) * k).max(Vector2(8, 12)), 1.4, Color("#e8b04a"))
-	_disc(r.position.x + l.lamp.x * k, r.position.y + l.lamp.y * k, 5, Color("#ffcf8a"))
-	if here:                             # elle est ici
-		var c := r.get_center()
-		_her(c, .9)
-	if not forest: _text(str(i + 1), r.position.x, r.end.y + 16, 24, PAPER, TITLE)
-	else: _text(Texts.PLACES[i - game.desks], r.position.x, r.end.y + 16, 24, PAPER, TITLE, r.size.x - 40)
-	var m: int = game.merit(i)
-	if m: _medal(r.end.x - 16, r.end.y + 7, m == 2)
-
-func _medal(x: float, y: float, gold: bool) -> void:
-	var c := Color("#e9a52e") if gold else Color("#a89c90")
-	for q: Array in [[4, 0, 8, 2], [2, 2, 12, 8], [4, 10, 8, 2]]: _rect(x + q[0], y + q[1], q[2], q[3], c)
-	_rect(x + 4, y + 12, 3, 6, Color("#c4431c") if gold else c); _rect(x + 9, y + 12, 3, 6, Color("#c4431c") if gold else c)
-
-## À droite de la forêt : ce qu'on sait du lieu choisi.
-func _draw_card() -> void:
-	var x := MAP.position.x + 908
-	var y := MAP.position.y + 262
-	_rect(x, y, 340, 333, Color("#3b2841"))
-	var lines: Array = game.report(picked)
-	_text(lines[0], x + 18, y + 32, 32, PAPER, TITLE, 304)
-	for i in range(1, lines.size()): _text(lines[i], x + 18, y + 50 + i * 26, 22, Color("#d9c6d2"), MONO, 304)
-	_rect(x + 18, y + 282, 156, 32, ORANGE)      # _go_box
-	_text(Texts.GO, x + 96, y + 299, 22, Color("#2a0d14"), TITLE, 0, 1)

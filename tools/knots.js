@@ -1,8 +1,8 @@
 // Puzzles de la grande carte (« noeuds ») : solveur et generateur. Memes regles que game/world.gd.
 // Tout est sombre, donc sur. Chaque lampe fixe eclaire un disque ; fenetres et composants arretent sa lumiere, aussi loin qu'elle porte.
 // Un coup : deplacer une fenetre. Entre deux coups, le joueur envoie MODE 4 ou il veut : on suit donc l'ensemble des cases qu'elle peut atteindre.
-//   node tools/knots.js                      verifie les noeuds de game/threads.json
-//   node tools/knots.js gen <0|1|2> <secondes> [graine]   en cherche de nouveaux sur le modele du noeud
+//   node tools/knots.js                      verifie les noeuds de game/threads.json, et celui du bureau (game/desktop.json)
+//   node tools/knots.js gen <0|1|2|3> <secondes> [graine]   en cherche de nouveaux sur le modele du noeud ; 3 : le bureau
 const fs=require('fs'),path=require('path');
 const W=1600,H=900,TOP=36,INSET=9,FAR=50,BODY=12,TRUNK=-8;
 // La recherche se fait sur des cases de 20 px, quatre fois plus vite ; la solution est ensuite rejouee sur les cases de 10 px du jeu.
@@ -78,12 +78,15 @@ const MODEL={                                  // fence : la cloture du noeud, a
    [{r:22,p:[[560,900],[560,R(340,420)|0]]},{r:22,p:[[1060,0],[1060,R(470,560)|0]]}]]),lamps:[4,5],props:[3,5],wins:[2,3]},
  2:{fence:[{r:24,p:[[0,900],[680,900]]},{r:24,p:[[900,900],[1500,900],[1600,800],[1600,0]]}],entry:[790,850],goal:[170,190],walls:()=>pick([
    [{r:22,p:[[560,900],[560,R(420,520)|0],[460,R(320,400)|0]]},{r:22,p:[[1060,0],[1060,R(330,430)|0]]}],
-   [{r:22,p:[[0,R(480,540)|0],[380,R(480,540)|0]]},{r:22,p:[[620,0],[620,R(330,460)|0]]},{r:22,p:[[1000,900],[1000,R(520,600)|0]]}]]),lamps:[5,6],props:[3,5],wins:[3,3]}};
+   [{r:22,p:[[0,R(480,540)|0],[380,R(480,540)|0]]},{r:22,p:[[620,0],[620,R(330,460)|0]]},{r:22,p:[[1000,900],[1000,R(520,600)|0]]}]]),lamps:[5,6],props:[3,5],wins:[3,3]},
+ // le bureau : l'oeil de ROGUE eclaire tout, une petite lampe garde le port, et rien d'autre que quatre fenetres
+ 3:{min:3,max:4,entry:[80,600],goal:[1520,600],walls:()=>[],props:[0,0],wins:[4,4],sizes:[[320,214],[270,180],[200,196],[300,150]],
+   lights:()=>[{x:R(660,940)|0,y:R(200,420)|0,r:2000},{x:R(1290,1420)|0,y:R(420,760)|0,r:R(230,310)|0}]}};
 function random(M){const own=M.walls(),K={own,walls:[...own,...(M.fence||[])],props:[],lamps:[],wins:[],entry:M.entry,goal:M.goal};const far=(x,y,r,m)=>Math.hypot(x-m[0],y-m[1])>r;
-  const nl=M.lamps[0]+(rnd()*(M.lamps[1]-M.lamps[0]+1)|0),np=M.props[0]+(rnd()*(M.props[1]-M.props[0]+1)|0),nw=M.wins[0]+(rnd()*(M.wins[1]-M.wins[0]+1)|0);
+  if(M.lights)K.lamps=M.lights();const nl=M.lights?K.lamps.length:M.lamps[0]+(rnd()*(M.lamps[1]-M.lamps[0]+1)|0),np=M.props[0]+(rnd()*(M.props[1]-M.props[0]+1)|0),nw=M.wins[0]+(rnd()*(M.wins[1]-M.wins[0]+1)|0);
   for(let t=0;t<300&&K.lamps.length<nl;t++){const r=R(210,340)|0,x=R(70,W-70)|0,y=R(100,H-60)|0;if(far(x,y,r+50,K.entry)&&far(x,y,70,K.goal)&&K.lamps.every(l=>far(x,y,190,[l.x,l.y])))K.lamps.push({x,y,r})}
   for(let t=0;t<300&&K.props.length<np;t++){const r=pick([48,56,64,90,110]),x=R(r,W-r)|0,y=R(r+40,H-r)|0;if(far(x,y,r+90,K.entry)&&far(x,y,r+80,K.goal)&&K.lamps.every(l=>far(x,y,r+60,[l.x,l.y]))&&K.props.every(p=>far(x,y,r+p.r+50,[p.x,p.y])))K.props.push({kind:r>80?'tree':pick(['cap','coil']),x,y,r})}
-  for(let t=0;t<400&&K.wins.length<nw;t++){const [w,h]=SIZES[K.wins.length+(rnd()*3|0)];const i=K.wins.length;K.wins.push({w,h});const x=6+S*(R(0,(W-w)/S)|0),y=2+S*(R(2,(H-h)/S)|0);if(legal(K,K.wins.slice(0,i).map(w=>[w.x,w.y]),i,x,y)){K.wins[i].x=x;K.wins[i].y=y}else K.wins.pop()}
+  for(let t=0;t<400&&K.wins.length<nw;t++){const [w,h]=M.sizes?M.sizes[K.wins.length]:SIZES[K.wins.length+(rnd()*3|0)];const i=K.wins.length;K.wins.push({w,h});const x=6+S*(R(0,(W-w)/S)|0),y=2+S*(R(2,(H-h)/S)|0);if(legal(K,K.wins.slice(0,i).map(w=>[w.x,w.y]),i,x,y)){K.wins[i].x=x;K.wins[i].y=y}else K.wins.pop()}
   return K.wins.length===nw&&K.lamps.length===nl?prepare(K):null}
 function local(k,world){                       // un noeud de threads.json, ramene dans son ecran
   const [ox,oy]=k.at,sub=(x,y)=>[x-ox,y-oy],inside=(x,y,r)=>x>ox-r&&y>oy-r&&x<ox+W+r&&y<oy+H+r;
@@ -97,7 +100,7 @@ if(require.main===module){const [,,cmd,which,secs,s0]=process.argv;
       const m=margin(K,sol);if(m<.3){edge++;continue}
       console.log(JSON.stringify({d:sol.length,m:+m.toFixed(2),used:new Set(sol.map(q=>q[0])).size,sol,walls:K.own,props:K.props,lamps:K.lamps,wins:K.wins}))}
     console.error('essais',tried,'faciles',easy,'insolubles',dead,'courts',short,'au pixel',edge)}
-  else{const world=JSON.parse(fs.readFileSync(path.join(__dirname,'../game/threads.json')));seed=5;
+  else for(const file of ['threads','desktop']){const world=JSON.parse(fs.readFileSync(path.join(__dirname,'../game/'+file+'.json')));seed=5;
     for(const k of world.knots){const K=local(k,world),t=Date.now();const sol=search(K,{maxD:(k.par||6)+1,width:60,tries:70});const known=k.solution.map(([i,x,y])=>[i,x-k.at[0],y-k.at[1]]);
       let less=null;for(let t=0;t<3&&!less&&known.length>1;t++){const s=search(K,{maxD:known.length-1,width:90,tries:90});if(s&&margin(K,s)>=0)less=s}   // une solution des cases de 20 px qui ne tient pas sur celles de 10 px ne compte pas
 
