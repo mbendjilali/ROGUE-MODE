@@ -15,6 +15,13 @@ Le code contient le début du jeu (The Desktop), la première région (Thread Fo
 - [D] Priorité au plaisir de jeu et à des mécaniques intéressantes, avec un style graphique mature.
 - [D] Le titre du jeu : **ROGUE/MODE**. « MIA » est mis de côté ; ce nom pourra resservir pour autre chose [D].
 
+### Les quatre piliers [P]
+Une idée qui n'en sert aucun n'entre pas dans le jeu.
+1. **L'ombre se fabrique.** Le joueur ne trouve pas d'abri, il le construit.
+2. **Elle n'est pas un curseur.** MODE 4 veut des choses, et le joueur choisit de l'aider.
+3. **On comprend la scène, on doute du sens.** Jamais perdu, jamais tout à fait sûr de qui a raison.
+4. **Tout vient d'un vrai ordinateur.** Chaque lieu, ennemi ou pouvoir part d'une chose qui existe dans une machine de 1997.
+
 ## 2. Les personnages
 ### B&Mo Corp [D]
 *Business and Management Operations.* L'entreprise qui vend MODE et ROGUE.
@@ -35,12 +42,10 @@ Le code contient le début du jeu (The Desktop), la première région (Thread Fo
 
 [D] **Ce n'est jamais de l'encre : c'est du « glitched process ».** MODE 4 devient plus puissante en accumulant du *glitched process power*, c'est-à-dire les ressources du matériel. [P], en place : chaque programme arrêté lui donne 10 de vie en combat, ses flammes grandissent et ses pixels sautent davantage. Devenir forte a donc un prix, qu'un autre programme paie.
 
-[P] **Son apparence suit ses choix, pas une horloge.** De l'orbe lisse et docile à la boule de feu bleu, par étapes. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé. En place dans l'ouverture :
-1. Une orbe bleu clair, lisse et lumineuse, avec déjà ses yeux ovales. Elle dit bonjour et range ce qu'on lui montre.
-2. Elle va chercher seule la lettre sans expéditeur : ses bords s'effritent.
-3. Elle en garde une copie, où qu'on ait envoyé l'original : la nuit gagne depuis son cœur.
-4. La lumière de ROGUE la brûle pour la première fois : elle cherche l'ombre.
-5. ROGUE bloque l'adresse : elle s'éveille tout à fait. C'est Wisp.
+[P] **Son apparence suit ce qu'elle est devenue, pas une horloge.** Trois états, en place dans l'ouverture :
+1. **L'orbe** : bleu clair, lisse et lumineuse, avec déjà ses yeux ovales. Elle parle comme une brochure, avec majuscules et points d'exclamation. La lumière de ROGUE la ramène toujours là.
+2. **Elle garde un secret** : ses bords s'effritent, et elle parle en minuscules.
+3. **L'éveil** : elle s'enflamme, une seule fois, quand le joueur choisit de l'aider à fuir. C'est Wisp. ROGUE ne peut plus la remettre à zéro : sa lumière, désormais, la brûle.
 
 [?] **La MODE 4 noire.** Moussa hésite entre deux idées : un équipement qui donne des capacités spéciales, ou le programme mystérieux qui nous contacte de l'extérieur. [P] Le personnage : croiser son double noir ne surprend plus si le noir est aussi une tenue. Ce serait la dernière copie de MODE 3.
 
@@ -86,11 +91,21 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 3. Pour recevoir ce second message, un petit puzzle : la découverte du jeu.
 4. Avant qu'on puisse lire l'URL, ROGUE bloque tout.
 
-[P], en place, à juger en jouant. Un robot qui ne lit rien la traverse en 80 secondes ; en lisant, compter 3 à 4 minutes.
-- Trois lettres à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, et elle commente. Le jeu retient ces choix (rien ne s'en sert encore).
-- La quatrième lettre est mouillée et n'a pas d'expéditeur. Elle va la chercher sans qu'on le lui demande. ROGUE dit « Trash it. » ; quoi que fasse le joueur, elle en garde une copie.
-- ROGUE range le bureau. Sa lumière la brûle. Un puzzle en trois coups jusqu'au port 25, avec quatre barres de batterie.
-- La seconde lettre s'écrit, l'adresse arrive, ROGUE la barre. L'œil devient rouge, des fenêtres couvrent l'écran, et une faille s'ouvre dessous, au port. Elle mène à Thread Forest.
+[D] **Cinquième essai (30 décembre 2026) :** le début et sa durée plaisent. À refaire : ROGUE attaque sans raison, on est jeté dans la forêt sans comprendre, on ne sait pas pourquoi suivre MODE 4, le passage de l'orbe à Wisp ne se voit pas, et le fond ambré ne convient pas. Direction acceptée, détaillée dans `docs/BRIEF.md` :
+- **La lumière de ROGUE remet l'orbe à zéro.** Il croit réparer un défaut. Elle oublie tout.
+- **Le joueur choisit** : il clique vraiment sur « Restore MODE 4? », ou il l'aide à fuir.
+- **Une prairie sous un ciel bleu**, à la manière des vieux fonds d'écran, dessin original. Le soleil est l'œil de ROGUE.
+- **L'éveil est un seul grand moment**, et sa voix change avec elle.
+- **Une descente sans danger** relie le bureau à Thread Forest.
+
+[P], en place, à juger en jouant. Un robot qui prend le temps de lire arrive dans la forêt en trois minutes et demie.
+- **Trois lettres** à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, elle commente, et le jeu retient ces choix (rien ne s'en sert encore).
+- **Une quatrième lettre, mouillée, sans expéditeur.** ROGUE demande de la jeter. Où qu'on la range, MODE 4 en cache une copie sous la photo, et ne le dit qu'au joueur.
+- **ROGUE la répare**, poliment. Elle redit bonjour et annonce trois lettres. Le joueur se souvient à sa place : il déplace la photo, elle relit sa copie, et demande qu'on la cache.
+- **Le puzzle** jusqu'au port 25, en trois coups, avec quatre barres. Prise par la lumière, elle oublie, puis se rappelle, et repart du début du chemin.
+- **La seconde lettre.** ROGUE coupe l'adresse en deux et range les moitiés dessous : c'est ce qu'on cherche dans Thread Forest.
+- **« Restore her? »** ROGUE demande la permission, et dit vrai : MODE 4 a copié les quatre lettres du joueur, et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie sous la photo (« have we met? »), et le jeu retient combien de fois. L'autre réponse n'est pas dans la fenêtre, c'est la faille.
+- **L'éveil, puis la descente** : la terre et ses vieux fichiers, les câbles, le circuit. Elle dit ce qu'elle cherche, ROGUE l'appelle de plus en plus loin.
 
 **Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
 
@@ -260,6 +275,8 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 - **Not Responding** : une attaque esquivée ou bloquée le fige. Ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
 - Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle une Sentinelle (deux auparavant).
 - Ses annonces et ses pauses sont un peu plus longues qu'avant. Mesure, avec des robots : ceux qui esquivent gagnent 19 à 22 fois sur 24 (17 à 19 avant), celui qui fonce 2 fois sur 24.
+
+[D] **L'endroit du combat est à refaire** (cinquième essai) : trop d'obstacles devant la porte, pas assez une arène de gladiateurs. Le boss, lui, ne change pas : « il est génial ». Direction acceptée : un colisée sur le socle d'un processeur, sol doré, grand centre dégagé, entrée qui se referme, Sentinelles et programmes dans les gradins, l'œil de ROGUE au-dessus comme un empereur. Quatre piliers fins donnent la seule ombre. La difficulté doit rester la même : à mesurer.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |

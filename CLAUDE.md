@@ -10,11 +10,28 @@ Le jeu a été refondu le 29 décembre 2026 : MIA est devenue MODE 4 (« elle »
 - Dire franchement quand une idée affaiblit le jeu, et proposer mieux.
 - Les sons ne peuvent pas être vérifiés à l'oreille par Claude : le dire, et lui demander d'écouter.
 
+## Le studio
+Moussa est le directeur créatif : il décide ce qu'est le jeu, et juge en jouant. Claude tient les autres postes, un à la fois, avec une fiche par métier.
+
+| Étape | Qui | Ce qui en sort |
+|---|---|---|
+| 1. Brief | Claude propose, Moussa valide | `docs/BRIEF.md` : un seul chantier, ce que le joueur doit vivre et comprendre, ce qu'on ne touche pas |
+| 2. Conception | `game-designer`, `scenariste` | Les règles et les scènes, dans le brief |
+| 3. Image et son | `directeur-artistique` | Ce qu'on voit et entend |
+| 4. Réalisation | `programmeur` | Une version jouable |
+| 5. Contrôle | `testeur` | Cinq problèmes au plus, corrigés avant de livrer |
+| 6. Essai | Moussa joue | Ses décisions deviennent des [D] dans `docs/DESIGN.md`, ses leçons entrent dans la fiche du métier concerné |
+
+- Les quatre premiers métiers sont des skills (`.claude/skills/`) : charger la fiche avant de faire le travail. Le testeur est un agent à part (`.claude/agents/`) : il n'a pas suivi la conversation, et c'est ce qui le rend utile. Un passage par chantier, pas plus.
+- Une petite correction ne passe pas par tout le circuit : la fiche concernée, un test, et c'est livré.
+- Deux métiers en désaccord : l'expérience du joueur l'emporte. Si c'est une affaire de goût, demander à Moussa.
+
 ## Commandes
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `desk`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 13 s.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
+- Ouverture jouée toute seule, du bureau à la forêt, avec une photo à chaque moment et tout ce qui s'affiche dans `recit.txt` : `godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier absolu>`, 30 s. Ajouter `restore` pour le joueur qui laisse réparer MODE 4 ; `--headless` pour le récit sans les photos.
 - Node n'est pas installé : celui de VS Code convient, `ELECTRON_RUN_AS_NODE=1 Code.exe tools/knots.js`.
 - Grande carte : `python tools/map.py [graine]` écrit `game/threads.json` à partir des puzzles de `tools/knots.json`. `node tools/knots.js` vérifie les puzzles de la carte et celui du bureau (`game/desktop.json`) ; `node tools/knots.js gen <0 à 3> <secondes> [graine]` en cherche d'autres, 3 pour le bureau (une solution toutes les 3 minutes par processus environ, en lancer 8). Le moindre changement de clôture ou de lampe oblige à revérifier.
 - Musique de nuit : comme celle de combat, avec `tools/night_music.gd`. Après `--import`, vérifier `edit/loop_mode=2` dans les `.wav.import`.
@@ -28,14 +45,15 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `texts.gd` : tous les textes.
 - `main.gd`, `main.tscn` : boucle, clavier, passage d'un lieu à l'autre (`start_desk`, `start_world`, `start_fight`, `new_game`, `_through` : le voile), sauvegarde (`user://records.json` : `threads`, `desk`, réglages ; les clés inconnues, celles des anciens niveaux, y restent). `realm` : la vue du lieu en cours.
 - `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte, traces à lire), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
-- `desktop.gd` (étend `world.gd`) : le bureau du début, en étapes (`phase`). `_then` met en file les répliques et les gestes de la scène ; `wild` : 0 l'orbe, 1 Wisp éveillée ; `heat` : la lumière brûle ou non ; `locked()` : la scène se joue, le joueur attend. `desktop.json` : places des fenêtres, des dossiers et des lettres, et le puzzle. `desktop_view.gd` (étend `world_view.gd`) : lettres, bulles, ordres de ROGUE, fenêtres qui bloquent tout. `desk_items.gd` : icônes et enveloppes. Textes : `LETTERS`, `DESK` (ce qu'elle dit), `ORDERS` (ROGUE), `POPUPS`.
+- `desktop.gd` (étend `world.gd`) : le bureau du début, en étapes (`phase`), du bonjour à la descente. `_then` met en file les répliques et les gestes de la scène ; `wild` : 0 l'orbe, `ORBE` quand elle est elle-même, 1 Wisp éveillée ; `heat` : la lumière brûle ou non ; `waking` : le soleil devient l'œil de ROGUE ; `near` : l'image s'approche (réparation, éveil) ; `flare` : l'éclat de l'éveil ; `sunk()` : la descente, en pixels ; `locked()` : la scène se joue, le joueur attend. `_repair(suite)` : la lumière la remet à zéro, pour l'histoire comme pour une faute dans le puzzle. `_morning()` remet tout au matin : partie neuve, ou « Restore » (`_again`), qui reprend quand la copie est sous la photo. `_help` : quand rien n'avance depuis `LULL` secondes, elle redit quoi faire.
+- `desktop.json` : places des fenêtres, des dossiers et des lettres, et le puzzle. `desktop_view.gd` (étend `world_view.gd`) : lettres, bulles, plaque de ROGUE, réparation, adresse coupée, choix, éveil, ce qu'on croise en tombant. `desk_items.gd` : icônes et enveloppes. Textes : `LETTERS`, `DESK` (ce qu'elle dit), `ORDERS` (ROGUE), `POPUPS`, `CHOICE`.
 - `world.gd` : règles de la grande carte, sans affichage. Lampes fixes, œil de ROGUE, patrouilles (`Patrol`), programmes à arrêter (`Program`, `stop`), traces à lire, dossiers reliés (`links`), fusible (`Fuse`), puzzles (« nœuds », de la taille d'un écran, avec batterie), appel (`call_to`) et clavier (`steer`), points d'arrêt, morceaux d'adresse, sortie. `lure(p)` attire l'œil vers un bruit. Réglages du danger en tête de fichier : `EYE_*`, `WATCH_*`. `process()` : 10 de vie en combat par programme arrêté (`PROCESS`) ; ne jamais parler d'encre noire, c'est du « glitched process » [D]. `spotted` et `guarded` demandent un combat, `resume()` en revient. Mêmes règles que `tools/knots.js`.
 - `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux. Chaque programme y a son propre nœud : en arrêter un ne redessine que lui (`touch_up`).
 - `threads.json` : la carte. `props` = composants (`name` : un programme), `walls` = nappes de câbles, `knots` = puzzles, `eye` = chemins de l'œil, `patrols` = rondes, `rooms` = pièces fermées. Dans `texts.gd` : `FILES` = fenêtres, `SAYS` = ce que MODE 4 en dit la première fois, `TRACES` = documents à lire (et son commentaire), `PROGRAMS` = ce que disent les programmes. Dosage [D] : on sait qui parle et quand, on voit une scène, personne ne donne la conclusion.
 - `fight.gd` : règles du combat, sans affichage. Tous les réglages de sensation sont en tête de fichier. `start()` : l'arène de DEBUG ; `hunt()` : la poursuite sur la grande carte ; avec `sealed`, le mini-boss de la sortie (`BOSS_*`, `MAX_*`, `AIR*`, `_command`). `arena.gd` envoie son état aux shaders et ne dessine que l'épée, les éclats et la batterie de MODE 4.
 - `keeper.gd` : le mini-boss à l'écran (pattes, volets, regard, carcasse), sans effet sur le combat ; dessiné par `shaders/gatekeeper.gdshaderinc`.
 - `sound.gd` : quatre musiques de 4 pistes, jouées en même temps au même tempo et fondues l'une dans l'autre (`MOODS` : thème, nuit, forêt, bureau ; `World.mood()` choisit), 5 pistes pour le combat, et bruitages. `synth.gd` fabrique les bruitages au démarrage.
-- `shaders/` : `scene` (arène) et `world` (bureau du début avec `indoor`, grande carte sinon), tous deux dans `scene.gdshaderinc`, `#ifdef WORLD` : sol, ombres, MODE 4, et en combat faisceau, Sentinelles, bouclier ; `mode4.gdshaderinc` (MODE 4, de l'orbe à Wisp selon `wild` ; ses petits portraits sont dans `hud._her`), `post` (verre, halo, balayage), `case`, `part`, `glass`, `room` (moniteur).
+- `shaders/` : `scene` (arène) et `world` (bureau du début avec `indoor`, grande carte sinon), tous deux dans `scene.gdshaderinc`, `#ifdef WORLD` : sol, ombres, MODE 4, et en combat faisceau, Sentinelles, bouclier ; `meadow.gdshaderinc` (la prairie du bureau et, dessous, ce qu'on traverse en tombant : terre, câbles, circuit) ; `mode4.gdshaderinc` (MODE 4, de l'orbe à Wisp selon `wild` ; ses petits portraits sont dans `hud._her`), `post` (verre, halo, balayage, l'œil, et `zoom` : l'image s'approche), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
 - Écran logique 1600 × 900, chemins sur des cases de 10 px.
@@ -78,7 +96,9 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
 - Une fenêtre verrouillée ne doit pas couvrir l'orbite de la lampe (`_clear_of_lamp`) : rien ne pourrait plus l'en écarter.
 - Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.
-- Ce qui ne sert qu'au combat dans les shaders doit être remis à zéro par `world_view.gd` (`values`), sinon la carte en garde la trace : `keep_at` oublié rendait une patrouille invisible, il ne restait que son faisceau. Même chose pour ce qui ne sert qu'au bureau (`indoor`, `wild`, `gate_k`).
-- Dans une scène en file (`_then`), une étape qui change `phase` peut être effacée par un joueur pressé (`_todo.clear()`) : prendre une lettre pendant le bonjour bloquait tout le début. Le test `desk` joue au hasard pour trouver ces impasses.
+- Ce qui ne sert qu'au combat dans les shaders doit être remis à zéro par `world_view.gd` (`values`), sinon la carte en garde la trace : `keep_at` oublié rendait une patrouille invisible, il ne restait que son faisceau. Même chose pour ce qui ne sert qu'au bureau (`indoor`, `wild`, `gate_k`, et dans `post` `sun` et `zoom`).
+- Dans une scène en file (`_then`), une étape qui change `phase` peut être effacée par un joueur pressé (`_todo.clear()`) : prendre une lettre pendant le bonjour bloquait tout le début. Le test `mess` joue au hasard, puis vérifie que la scène peut encore se finir (`_finish`).
+- « Restore » rejoue la journée dans le même `Desktop` : tout ce que la scène change doit revenir dans `_morning()`. La faille d'hier, oubliée dans `exit`, interdisait de poser une fenêtre près du port, et le puzzle n'avait plus de solution.
+- Quand `locked()` retire la main au joueur, rien ne doit dépendre de ce qu'il a déplacé avant : la lettre mouillée tombée sous une fenêtre bloquait tout.
 - Test : appeler `_process` à la main des dizaines de milliers de fois sans `await process_frame` fait mettre une minute à Godot pour fermer.
 - Lignes d'une fenêtre à lire : 30 caractères au plus dans les petites.

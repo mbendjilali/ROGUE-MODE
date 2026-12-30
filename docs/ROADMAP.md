@@ -2,7 +2,7 @@
 
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
-**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Étapes en cours : 2 et 3, livrées ensemble, à juger en jouant.**
+**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Chantier en cours : `docs/BRIEF.md`.**
 
 ## Fait
 - **Le prototype** : passage à Godot 4, combat, nuit, interface, forêt. Il en reste les règles de l'ombre, le combat entier, le moniteur et les musiques. Ses niveaux ont été retirés le 30 décembre 2026 (repère git `anciens-niveaux`).
@@ -11,14 +11,16 @@ Une étape à la fois. Moussa joue et valide avant la suivante.
 
 ## À faire
 1. *Fait, voir ci-dessus.*
-2. **L'orbe bleue** et ses états. *Livré, à juger* : cinq étapes, de l'orbe lisse à Wisp, qui suivent ce qu'elle fait sans qu'on le lui demande.
-3. **Le début**, en moins de cinq minutes. *Livré, à juger* : trois lettres à ranger, la lettre sans expéditeur, un puzzle en trois coups, ROGUE qui bloque l'adresse, puis Thread Forest sans coupure. Menu System, « New game » pour tout reprendre du début.
-   - *À demander à Moussa :* la durée ressentie, la clarté des gestes, le passage de l'orbe à Wisp, la musique du bureau.
+2. **L'orbe bleue** et ses états. Première version jouée : le changement ne se voyait pas. Refait avec l'étape 3, à juger.
+3. **Le début**, en moins de cinq minutes. *Cinquième avis (30 décembre) :* durée, début et musiques validés ; à refaire : les raisons de ROGUE, le choix de suivre MODE 4, le passage à la forêt, l'éveil, le fond d'écran. **Deuxième version livrée, à juger par Moussa.**
+   - *Ensuite :* l'arène du Gatekeeper, en colisée (`docs/DESIGN.md`, section 7). Difficulté du boss validée.
 4. **Dialogues et artefacts.** Parler avec MODE 4, choisir, se souvenir des paroles et des actes (le rangement des lettres du début est déjà retenu) ; lire les traces des développeurs et des anciens MODE.
 5. **Thread Forest complète :** ses indices reliés à l'histoire et son objet (sa mécanique, arrêter un programme, est déjà en place). Le jeu se joue alors du lancement à la fin de la première région.
 6. **Data Mine**, un nouveau sbire, la révélation et le malware.
 7. **Memory Leak**, si le jeu a besoin d'une région de plus.
 8. **Hell BIOS et ROGUE.**
 9. **L'évasion et les fins**, puis export pour Windows et Linux.
+
+**Avant l'étape 6** [P] : faire jouer l'intro et Thread Forest à deux ou trois personnes qui ne connaissent pas le jeu, sans rien leur expliquer. Moussa connaît déjà l'histoire, Claude aussi : ni l'un ni l'autre ne peut plus la découvrir. C'est ce qu'un studio appelle une « tranche verticale » : un petit morceau fini, à la qualité finale, avant de construire le reste.
 
 À placer quand Moussa le voudra : les **vagues infinies** du mode DEBUG, et les **add-ons** à équiper.
