@@ -2,8 +2,9 @@
 # Les puzzles (« noeuds ») viennent de tools/knots.json, trouves par « node tools/knots.js gen ». Le reste est pose ici :
 # clotures, racines, points d'arret, fenetres, chemins de l'oeil et des patrouilles, programmes, traces, dossiers relies, fusibles,
 # puis des composants au hasard la ou il y a la place.
+# Enfin la vie de la foret (swarm.gd) : ateliers et pistes, calcules apres tout le reste pour n'en rien deplacer.
 # Ensuite : node tools/knots.js verifie les puzzles dans la carte, et le test « world » les joue a la souris.
-import json, random, math, sys, re, os
+import json, random, math, sys, re, os, heapq
 HERE=os.path.dirname(os.path.abspath(__file__)); GAME=os.path.join(HERE,"..","game")
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 4)
 k0,k1,k2=json.load(open(os.path.join(HERE,"knots.json")))
@@ -75,6 +76,63 @@ for r0,n in [(150,3),(130,8),(110,10),(90,12),(66,10),(54,10),(46,10)]:
         if ok(x,y,r): props.append({"kind":"tree" if r>80 else random.choice(["cap","coil","cap"]),"x":x,"y":y,"r":r}); done+=1
 props=[p for i,p in enumerate(props) if i<n0 or math.hypot(max(arena[0]-p["x"],p["x"]-arena[2],0),max(arena[1]-p["y"],p["y"]-arena[3],0))>p["r"]]
 d={"size":[4800,2700],"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":rooms,"exit":exit_,"eye":{"nodes":nodes,"roads":roads}}
+# --- la vie de la foret. by : le programme qui fait travailler cette piste ; l'arreter l'arrete aussi.
+# trieuses : x, y, largeur, hauteur
+sorters=[[1650,2400,196,100],[2130,1530,280,100],[3630,560,280,100]]
+def clear(x,y,r):                        # loin de tout obstacle ?
+    if x<r+14 or y<r+40 or x>4786-r or y>2686-r: return False
+    if any(math.hypot(x-p["x"],y-p["y"])<r+p["r"] for p in props): return False
+    return not any(seg(x,y,w["p"][i],w["p"][i+1])<r+w["r"] for w in walls for i in range(len(w["p"])-1))
+lanes=[]
+# autour de chaque programme, une ronde ; la ou elle ne passe pas, un arc parcouru dans les deux sens
+for name,x,y,r in programs:
+    ring=[(round(x+(r+24)*math.cos(a*math.tau/48)),round(y+(r+24)*math.sin(a*math.tau/48))) for a in range(48)]
+    free=[clear(*q,9) for q in ring]
+    if all(free): lanes.append({"by":name,"loop":1,"p":ring}); continue
+    best=[]
+    for i in range(48):
+        run=[]
+        while len(run)<48 and free[(i+len(run))%48]: run.append(ring[(i+len(run))%48])
+        if len(run)>len(best): best=run
+    lanes.append({"by":name,"p":best[1:-1]})
+G=30; W,H=4800//G,2700//G
+def shut_(i,j):
+    x,y=i*G+15,j*G+15
+    if not clear(x,y,24): return True
+    if any(math.hypot(x-q[0],y-q[1])<70 for q in saves+[t["at"] for t in traces]+[q for l in links for q in (l["a"],l["b"])]+[b["at"] for b in breakers]): return True
+    if any(b[0]-20<x<b[0]+b[2]+20 and b[1]-20<y<b[1]+b[3]+20 for b in [q["box"] for q in rooms]): return True
+    if any(s[0]-26<x<s[0]+s[2]+26 and s[1]-26<y<s[1]+s[3]+34 for s in sorters): return True
+    return any(k["name"]!="boot" and k["at"][0]-30<x<k["at"][0]+1630 and k["at"][1]-30<y<k["at"][1]+930 for k in knots)
+closed=[[shut_(i,j) for j in range(H)] for i in range(W)]
+cost=[[1+2*any(math.hypot(i*G+15-l["x"],j*G+15-l["y"])<l["r"]+20 for l in lamps[-2:])+1.2*any(math.hypot(i*G+15-x,j*G+15-y)<r+44 for n,x,y,r in programs) for j in range(H)] for i in range(W)]
+WAYS=[(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)]
+def lane(by,a,b):                        # une piste : droite, coudee a 45 degres, comme les autres pistes du circuit
+    s,e=[min(((i,j) for i in range(W) for j in range(H) if not closed[i][j]),key=lambda c:math.hypot(c[0]*G+15-q[0],c[1]*G+15-q[1])) for q in (a,b)]
+    best={}; came={}; todo=[(0,s[0],s[1],-1)]; best[(s[0],s[1],-1)]=0; end=None
+    while todo:
+        c,i,j,d=heapq.heappop(todo)
+        if c>best[(i,j,d)]: continue
+        if (i,j)==e: end=(i,j,d); break
+        for n,(u,v) in enumerate(WAYS):
+            t=0 if d<0 else min((n-d)%8,(d-n)%8)
+            if t>1: continue
+            x,y=i+u,j+v
+            if not(0<=x<W and 0<=y<H) or closed[x][y] or u and v and (closed[i+u][j] or closed[i][j+v]): continue
+            k=c+math.hypot(u,v)*cost[x][y]+t*2.2
+            if k<best.get((x,y,n),1e9): best[(x,y,n)]=k; came[(x,y,n)]=(i,j,d); heapq.heappush(todo,(k,x,y,n))
+    assert end,(by,"aucun passage")
+    q=[end]
+    while q[-1] in came: q.append(came[q[-1]])
+    q=[(i*G+15,j*G+15) for i,j,d in q[::-1]]
+    p=[q[0]]+[q[i] for i in range(1,len(q)-1) if (q[i][0]-q[i-1][0],q[i][1]-q[i-1][1])!=(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1])]+[q[-1]]
+    for i,j in [(int(x//G),int(y//G)) for x,y in q]:      # la suivante evite de se poser dessus
+        for u in (-1,0,1):
+            for v in (-1,0,1):
+                if 0<=i+u<W and 0<=j+v<H: cost[i+u][j+v]+=1.5
+    lanes.append({"by":by,"p":p})
+for by,a,b in [("",(90,2440),(1605,2310)),("",(1905,2500),(2090,1605)),("counter",(1350,1600),(2090,1545)),("counter",(1040,1650),(300,1350)),("wait_17",(2900,960),(2460,1590)),("wait_17",(3210,740),(3585,645)),
+  ("shade_d",(4180,330),(3960,585)),("zombie_9",(3700,2050),(2150,2480)),("lock_4",(4190,2480),(3300,2350)),("",(2460,1530),(2120,250)),("",(1700,2250),(1690,420)),("",(3940,640),(4480,830)),("",(3990,1880),(4480,2210)),("",(3560,560),(3010,330)),("",(2960,2560),(2560,1560))]: lane(by,a,b)
+d["lanes"]=lanes; d["sorters"]=sorters
 s=json.dumps(d); 
 out="{\n"+",\n".join('"%s":%s'%(k,("[\n"+",\n".join(json.dumps(e,separators=(",",":")) for e in v)+"\n]") if isinstance(v,list) and v and isinstance(v[0],dict) else json.dumps(v,separators=(",",":"))) for k,v in d.items())+"\n}\n"
 open(os.path.join(GAME,"threads.json"),"w",newline="\n").write(out)

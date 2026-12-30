@@ -18,6 +18,9 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 - **Un changement important se met en scène.** Pendant ce moment, rien d'autre ne bouge, il dure au moins deux secondes, et il se voit de loin. Le passage de l'orbe à Wisp, étalé, n'a pas été remarqué.
 - Un ennemi important a sa propre silhouette, jamais une fenêtre plus grosse [D].
 - MODE 4 est Wisp : bleue, en gros pixels, sans crête au calme. Écartés : couronne de flammes, curseur dentelé, traînée blanche, fumée lisse.
+- **Une attaque se soigne autant qu'un décor.** Quelques formes tracées à chaque image paraissent simplistes à côté des fonds. La peindre d'avance, image par image (`strikes.gd`).
+- **Un son dit le poids et la vitesse.** Lourd : un grave saturé, du métal qui résonne longtemps, et un silence juste avant. Rapide : des coups très courts, de plus en plus aigus, et un dernier énorme.
+- **Une foule, ce sont des voix**, jamais du souffle filtré : Moussa entend du bruit blanc. Mesurer la platitude du spectre : sous 0,03 on entend des notes, au-dessus de 0,15 un souffle.
 - Musiques et bruitages actuels approuvés : ne pas y toucher sans demande. Un seul thème, tout le reste en est une variation. Un son par geste.
 
 ## Méthode

@@ -21,6 +21,8 @@ var _cut_heavy := false
 var _stars: Array[Dictionary] = []       # impacts
 var _turn := 9.0                         # depuis la dernière frappe tournoyante
 var _turn_id := 0
+var _jabs: Array[Dictionary] = []        # les coups de la rafale, puis leurs marques au sol
+var _jab := 0
 var _streak := 0.0                       # traînée de la ruée, qui s'efface
 var shift := Vector2.ZERO                # coin de l'écran, quand le combat se déplace sur la grande carte
 var keeper := Keeper.new()               # le mini-boss à l'écran
@@ -42,6 +44,9 @@ func advance(dt: float) -> void:
 	_age(dt)
 	for b in _stars: b.t += dt
 	_stars = _stars.filter(func(b: Dictionary) -> bool: return b.t < .16)
+	for b in _jabs: b.t += dt
+	_jabs = _jabs.filter(func(b: Dictionary) -> bool: return b.t < 1.8)
+	_salvo(fight.boss())
 	_cut += dt
 	if fight.swing_id != _cut_id:
 		_cut_id = fight.swing_id
@@ -127,6 +132,10 @@ func _draw() -> void:
 	if fight == null: return
 	for f in fight.foes: if f.boss: _frame_of(f); _lane(f)
 	for f in fight.foes: if f.state == Fight.SHOVE: _pushing(f)
+	var o := fight.boss(); var body := Rect2(o.at - Fight.FOE_BOX * o.grown, Fight.FOE_BOX * o.grown * 2).grow(14) if o else Rect2()
+	for b in _jabs: if b.t > .03 and not body.has_point(b.p): Strikes.scar(self, b.p, b.t, 1.8 if b.last else 1.0)      # pas par-dessus lui
+	for b in _jabs: Strikes.lance(self, b.p, b.a, b.t, b.near, 1.12 if b.last else 1.0)
+	for b in _jabs: Strikes.hit(self, b.p, b.a, b.t, 1.6 if b.last else 1.0)
 	_draw_bits()
 	for b in _stars: _star(b)
 	for f in fight.foes: if f.boss and f.state != Fight.AWAY and Fight.waking(f) >= Fight.TORN: _locks(f)
@@ -175,7 +184,7 @@ func _frame_of(f: Fight.Foe) -> void:
 		while at < length: draw_line(a + d * maxf(at, 0), a + d * minf(at + 14, length), c, 4); at += 28
 		draw_line(a, a + d * 34, c, 8); draw_line(corner[(i + 1) % 4], corner[(i + 1) % 4] - d * 34, c, 8)
 
-## Le couloir de sa rafale : le même que Fight.in_lane. Il se remplit, vire au jaune quand la direction est fixée, puis chaque coup y laisse un trait.
+## Le couloir de sa rafale : le même que Fight.in_lane. Il se remplit, puis vire au jaune quand la direction est fixée.
 func _lane(f: Fight.Foe) -> void:
 	if f.state != Fight.POINT and f.state != Fight.STAB: return
 	var far := Fight.lane_of(f)
@@ -183,7 +192,7 @@ func _lane(f: Fight.Foe) -> void:
 	var c := Color("#ffcc42") if set_ else Color("#6bf2d1")
 	var side := f.dir.orthogonal() * Fight.STAB_HALF
 	var box := func(from: float, to: float, k: float) -> PackedVector2Array: return PackedVector2Array([f.at + f.dir * from - side * k, f.at + f.dir * to - side * k, f.at + f.dir * to + side * k, f.at + f.dir * from + side * k])
-	draw_colored_polygon(box.call(60, far, 1), Color(c, .42 if set_ else .10))      # jaune franc : sur la piste bleue, un voile pâle devient gris
+	draw_colored_polygon(box.call(60, far, 1), Color(c, .24 if f.state == Fight.STAB else .42 if set_ else .10))      # jaune franc : sur la piste bleue, un voile pâle devient gris
 	if f.state == Fight.POINT: draw_colored_polygon(box.call(60, lerpf(61, far, clampf(1 - f.clock / f.warn, 0, 1)), 1), Color(c, .16))
 	for s: float in [-1, 1]:
 		var at := fmod(_t * 120, 28) - 14
@@ -191,12 +200,16 @@ func _lane(f: Fight.Foe) -> void:
 	for i in 3:                          # vers où : trois chevrons au bout
 		var tip := f.at + f.dir * (far - i * 26)
 		draw_polyline([tip - f.dir * 20 - side * .55, tip, tip - f.dir * 20 + side * .55], Color(c, 1 - i * .3), 6)
-	if f.state != Fight.STAB: return
-	var k := clampf(f.left / Fight.STAB_BEAT, 0, 1)      # le coup : une estafilade blanche, qui s'efface
-	var off: Vector2 = side * [-.42, .36, 0, -.2, .22][f.beat - 1]
-	var tip := f.at + f.dir * Fight.STAB_REACH + off
-	draw_colored_polygon([f.at + f.dir * 90 + off - side * .16 * k, tip, f.at + f.dir * 90 + off + side * .16 * k], Color(1, .98, .90, .85 * k))
-	for i in 5: draw_line(tip, tip + f.dir.rotated((i - 2) * .55) * 46 * k, Color("#ffcc42", k), 4)
+
+## Un coup de plus dans la rafale : une patte part, chacune à sa place dans le couloir. Au dernier, les quatre partent en éventail.
+func _salvo(f: Fight.Foe) -> void:
+	var now := f.beat if f and f.state == Fight.STAB else 0
+	if now > _jab:
+		var last := now == Fight.STABS; var far: float = Fight.STAB_REACH * Strikes.FAR[now - 1]; var side := f.dir.orthogonal() * Fight.STAB_HALF
+		for i in 4 if last else 1:
+			var p: Vector2 = f.at + f.dir * far + side * (Strikes.OFF[now - 1] if not last else (i - 1.5) * .55); var from: Vector2 = f.at + side * (Strikes.OFF[now - 1] * .55 if not last else (i - 1.5) * 1.1)
+			_jabs.append({p = p, a = from.angle_to_point(p), t = 0.0, near = maxf(60, from.distance_to(p) - 72), last = last and i == 1})
+	_jab = now
 
 ## Une Sentinelle va pousser la fenêtre : deux chevrons disent de quel côté.
 func _pushing(f: Fight.Foe) -> void:

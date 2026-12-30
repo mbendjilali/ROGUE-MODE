@@ -154,6 +154,7 @@ func _prepare(w: World, v: Node2D) -> void:
 	w.jumped.connect(func() -> void: v.follow(0, Vector2.ZERO, true))
 	w.recall(_kept.get("threads", {}))
 	for b: SubViewport in [$Board, $BoardIs]: b.get_node("Draw").lay(w)
+	$Life/Draw.lay(v); _send(_wide, {life = $Life.get_texture()})
 	_paint_board()
 
 func _paint_board() -> void:
@@ -235,9 +236,10 @@ func _begin_fight() -> void:
 
 ## Tombée dans le colisée : elle se retrouve devant la porte, libre d'y revenir ou d'aller chercher des process.
 func _thrown_out() -> void:
+	var shy := fight != null and fight.risks == 0      # il ne s'est jamais figé : c'est la règle qui lui manque, pas des process
 	start_world(); _tips.clear()
 	world.falls += 1
-	hud.announce(Texts.THROWN[0], Texts.THROWN[1], 4.0)
+	hud.announce(Texts.THROWN[0], Texts.THROWN_SHY if shy else Texts.THROWN[1], 4.0)
 
 func _end_hunt() -> void:
 	var how := fight.outcome
@@ -284,7 +286,8 @@ func play_world(dt: float) -> void:
 		fight.burst = 0.0 if calm else maxf(0, fight.burst - dt * 2.2)
 		realm.advance(dt); realm.beat = sound.heartbeat()
 		if fight.finished(): _end_hunt()
-	elif not still:
+	elif still: world.grip = null        # un menu s'ouvre : lâché pendant ce temps, le bouton ne doit pas arrêter un programme au retour
+	else:
 		world.steer = _steering()
 		if _point.y > World.TOP or world.held >= 0: world.move(_point + realm.cam, _down)      # la carte défile sous une souris immobile
 		world.frame(dt)

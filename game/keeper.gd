@@ -91,8 +91,8 @@ func _facing(dir: Vector2) -> PackedInt32Array:
 func _strike(f: Fight.Foe, i: int, n: int, dt: float) -> void:
 	var goal: Vector2 = f.at + (BACK[n] as Vector2).rotated(f.dir.angle()) + Vector2(0, -26)
 	var sharp := 13.0
-	if f.state == Fight.STAB and n == [1, 2, 0, 3][(f.beat - 1) % 4] and f.left > Fight.STAB_BEAT * .3:
-		goal = f.at + f.dir * Fight.STAB_REACH + f.dir.orthogonal() * [-26, 22, 0, -12, 14][f.beat - 1]; sharp = 60.0
+	if f.state == Fight.STAB and f.beat > 0 and (n == [1, 2, 0, 3][(f.beat - 1) % 4] or f.beat == Fight.STABS):      # au dernier coup, les quatre ensemble
+		goal = f.at + f.dir * Fight.STAB_REACH * Strikes.FAR[f.beat - 1] + f.dir.orthogonal() * Fight.STAB_HALF * (Strikes.OFF[f.beat - 1] + (n - 1.5) * .4 if f.beat == Fight.STABS else Strikes.OFF[f.beat - 1]); sharp = 75.0
 	foot[i] = foot[i].lerp(goal, 1 - exp(-dt * sharp)); _k[i] = 1
 
 ## Sa voisine : deux pattes côte à côte ne quittent jamais le sol ensemble.

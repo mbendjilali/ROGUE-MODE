@@ -1,11 +1,11 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
 ## mess : le même, au hasard.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
-## stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
+## life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
 
 const DT := 1.0 / 60
 var failed := false
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, stress = stress}
+	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -185,7 +185,8 @@ func _finish(main: Control, w: Desktop) -> bool:
 				if w.carry: click.call(w.folders[["work", "home", "trash"].filter(func(k: String) -> bool: return w.pick(w.folders[k]) < 0)[0]]); _pump(main, 3)
 				elif w.mails:
 					var over := w.pick(w.mails[0].at)
-					if over >= 0:            # une fenêtre la couvre : la tirer ailleurs, n'importe où
+					if over >= 0:            # une fenêtre la couvre : la tirer ailleurs, n'importe où ; coincée entre les autres, en tirer une autre
+						if i % 4 == 3: over = randi() % w.wins.size()
 						var from := Vector2(w.wins[over].x + 60, w.wins[over].y + 14)
 						_mouse(main, from); _button(main, from, true)
 						var to := Vector2(randf_range(80, 1300), randf_range(60, 700))
@@ -603,6 +604,7 @@ func gate() -> void:
 	# tombee : dehors, devant la porte, sans y retomber
 	f.ink = 0; f.safe_for = 0; f.dead = .01; _until(main, 3, func() -> bool: return main.world == w); _pump(main, 2)
 	check(main.world == w and main.fight == null and w.falls == 1 and w.at.distance_to(w.exit.get_center()) < 300 and w.pieces.size() == 2 and main.hud._banner == Texts.THROWN[0], "tombee : elle se retrouve devant la porte")
+	check(main.hud._under == Texts.THROWN_SHY, "il ne s'est jamais fige : on lui redit la regle, pas d'aller chercher des process")
 	w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; f = main.fight
 	check(f != null and f.trap_long == Fight.TRAP_AGAIN and w.duels == 3 and pit.fallen.is_empty() and pit.blocks.size() == 2, "elle y retourne : une entree plus courte, et des blocs neufs")
 	_until(main, 4, func() -> bool: return f.boss() != null and f.boss().there()); f._hurt(f.boss(), 9999, Vector2.RIGHT, 0)
@@ -668,6 +670,10 @@ func _gatekeeper() -> void:
 	for y: float in [0.0, edge - 3, edge + 3]: same = same and (face.call(Fight.POINT, Vector2(-180, y)) > 0) == (y < edge)
 	check(same and Fight.STAB_LOCK * Fight.SPEED > edge, "son couloir est celui qu'on voit, et on en sort en courant")
 	check(face.call(Fight.SWELL, Vector2(60 - half.x, 0), Vector2.RIGHT) == 0 and o.frozen(), "filer vers lui ne la punit pas : le coup traverse ne touche plus")
+	# les conseils : au contact, on ne lui reproche pas de s'éloigner
+	var tips := []; f.cue.connect(func(t: String, _u: String, _s: float) -> void: tips.append(t))
+	for far: float in [120, 420]: f.at = o.at + Vector2(far, 0); f.shy = Fight.SHY; o.state = Fight.STALK; o.clock = 0; o.last = Fight.AWAY; o.patience = 3; f._command(o, DT)
+	check(tips == [Texts.BOSS_NEAR[0], Texts.BOSS_SHY[0]], "les conseils suivent ce qu'elle fait : %s" % [tips])
 	# les blocs
 	var b := f.blocks[0]; var bad := 0
 	for i in 3000:
@@ -786,6 +792,61 @@ func finds() -> void:
 	w.pieces = {host = true, tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
 	check(w.posted and not w.eye_open() and w.eye == World.POST, "l'adresse complete : ROGUE va attendre a la sortie")
 	w.begin(); check(not lock.dead and lock.win in w.props and w.shut(Vector2(4640, 2480)) and w.traces.size() == 4 and not w.posted, "tout se remet en place")
+	main.queue_free()
+
+## Les petits programmes de la foret : ils travaillent, ils previennent, et ils ont un prix.
+func life() -> void:
+	var w := World.new(); var s := w.swarm; var all := Rect2(Vector2.ZERO, w.size); var nobody := Vector2(-999, -999)
+	var run := func(seconds: float, hunted := false) -> void: for i in int(seconds / DT): s.step(w, DT, nobody, nobody, all, hunted)
+	var hit := 0
+	for l in s.lanes: for p in l.way: if w.stone(p, 5): hit += 1
+	check(s.lanes.size() > 15 and hit == 0 and s.sorters.all(func(o: Swarm.Sorter) -> bool: return not w.stone(o.box.get_center(), 50)), "leurs pistes ne traversent rien : %d points dans un obstacle" % hit)
+	var from := s.lanes.map(func(l: Swarm.Lane) -> PackedFloat32Array: return l.s.duplicate())
+	run.call(1)
+	check(range(s.lanes.size()).all(func(k: int) -> bool: return s.lanes[k].lazy or range(from[k].size()).any(func(i: int) -> bool: return from[k][i] != s.lanes[k].s[i])), "tout le monde travaille")
+	var sorted := [false]; var close := 0; var passed := 0; var queue: Swarm.Lane = s.lanes.filter(func(l: Swarm.Lane) -> bool: return l.gate > 0)[0]
+	for i in 60 * 25:
+		var was := queue.s.duplicate(); s.step(w, DT, nobody, nobody, all)
+		for k in was.size(): if queue.s[k] < was[k]: passed += 1
+		if s.sorters[0].done > 0: sorted[0] = true
+	for l in s.lanes: for i in l.s.size(): if fposmod(l.s[(i + 1) % l.s.size()] - l.s[i], l.long) < Swarm.SPAN - .5: close += 1
+	check(close == 0, "personne ne se marche dessus : %d fois" % close)
+	check(sorted[0], "la trieuse finit par tout ranger")
+	check(passed > 10 and passed <= 25 / queue.gate + 1, "devant wait_17, un seul passe a la fois : %d en 25 s" % passed)
+	# ils previennent. les patrouilles, elles, passent quand elles veulent : pas ici
+	w.patrols.clear()
+	var lane := s.lanes[-1]; var p := lane.spot(5)
+	var still := func() -> int: return Array(lane.on).count(2)
+	run.call(.2); check(still.call() == 0, "sans regard, personne ne se fige")
+	w.awake = true; w.eye = p + Vector2(500, 0); w.gaze = PI + World.EYE_CONE + .2
+	check(not w.eye_sees(p) and s.dread(p, s._eyes(w)), "ils sentent un regard avant qu'il n'arrive")
+	run.call(.2); check(still.call() > 0, "ils se figent")
+	w.dazed = 99; run.call(1.2); check(still.call() == 0, "le regard parti, ils repartent")
+	for z in w.zones.slice(1): if s.dread(z.box.get_center(), [PackedFloat32Array([z.box.get_center().x + 200, z.box.get_center().y, PI, 700, .6, 90])] as Array[PackedFloat32Array]): hit += 1
+	check(hit == 0, "aucun regard n'entre dans un puzzle, ils le savent")
+	# le tout premier regard hesite, le temps qu'elle comprenne ; pas les suivants
+	var told := [0.0, 0.0]
+	for k in 2:
+		var o := World.new(); o.patrols.clear(); o.awake = true; o.mercy = World.MERCY * (1 - k); o._arrive(o._free(Vector2(2250, 1690))); o.wait = 0; o.eye = o.at + Vector2(200, 0); o.gaze = PI
+		var caught := [false]; o.spotted.connect(func() -> void: caught[0] = true)
+		while not caught[0] and told[k] < 9: o.eye = o.at + Vector2(200, 0); o.gaze = PI; o._look(DT); told[k] += DT
+	check(told[0] > World.MERCY and told[0] < World.MERCY + 2 and told[1] < 1, "le premier regard laisse %.1f s, le suivant %.1f" % told)
+	# un combat : la place est a elle
+	run.call(.6, true); check(s.scare == 1, "un combat : ils ont tous disparu"); run.call(3); check(s.scare == 0, "le calme revenu, eux aussi")
+	# leur prix
+	var q: World.Program = w.programs.filter(func(o: World.Program) -> bool: return o.name == "counter")[0]; var his := s.lanes.filter(func(l: Swarm.Lane) -> bool: return l.who == q)
+	w.stop(q); run.call(1.5)
+	check(his.size() == 3 and his.all(func(l: Swarm.Lane) -> bool: return Array(l.on).count(1) <= 1 and Array(l.load).slice(1).all(func(k: int) -> bool: return k < 0)) and s.litter.size() > 10, "un programme arrete : les siens lachent tout. un seul continue")
+	var after := World.new(); after.recall(w.memo()); after.swarm.step(after, DT, nobody, nobody, all)
+	check(after.swarm.lanes.filter(func(l: Swarm.Lane) -> bool: return l.dead).size() == 3, "une partie reprise s'en souvient")
+	w.begin(); run.call(.5); check(s.litter.is_empty() and his.all(func(l: Swarm.Lane) -> bool: return Array(l.on).count(1) > 1), "une partie neuve les remet au travail")
+	# a l'ecran
+	var main := await _forest(); _pump(main, .2)
+	var tree: World.Program = main.world.programs[1]; main.world.grip = tree; main.world.grip_t = World.HOLD - .05
+	main.show_map(); _pump(main, .3); main.show_map(); _pump(main, .4); check(not tree.dead, "la carte ouverte lache le programme qu'on tenait")
+	check(main.scene.get_shader_parameter("living") == 1.0 and main.world.swarm.bustle > 0, "ils sont a l'ecran dans la foret")
+	main.start_socket(); _pump(main, .1); var pit: float = main.scene.get_shader_parameter("living"); main.start_desk(); _pump(main, .1)
+	check(pit == 0 and main.scene.get_shader_parameter("living") == 0.0, "et nulle part ailleurs")
 	main.queue_free()
 
 func stress() -> void:

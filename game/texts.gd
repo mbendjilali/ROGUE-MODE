@@ -131,6 +131,7 @@ const GUARDED_AGAIN: Array[String] = ["The door is shut.", "they did not leave"]
 const BOSS := "GATEKEEPER"
 const BOSS_FROZEN := "(Not Responding)"
 const BOSS_CUES := [["", "rush (SPACE) through its blow and it freezes. then strike"], ["One lock down.", "lure it into a block: it freezes too"], ["Last lock.", ""]]
+const BOSS_NEAR: Array[String] = ["It does not feel that.", "wait for the yellow frame. then SPACE, through the blow"]
 const BOSS_SHY: Array[String] = ["Walking away gives it time.", "stay close. when the frame turns yellow, SPACE"]
 const BOSS_DOWN: Array[String] = ["Nobody claps.", "the way out is open"]
 ## Le tableau d'affichage, dans les gradins : ce que le Gatekeeper a gagné et perdu.
@@ -141,6 +142,7 @@ const WAITING: Array[String] = ["ROGUE went quiet.", "she has the address. it kn
 const HID: Array[String] = ["It lost her.", "ROGUE goes back to its rounds"]
 const BEATEN: Array[String] = ["Quiet again.", "ROGUE closes its eye for a moment"]
 const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
+const THROWN_SHY := "it only freezes if she goes through its blow. yellow frame, then SPACE"
 const THROWN: Array[String] = ["They threw her out.", "the door is still open. each program you stop is one more bar"]
 const EMPTY_BAR: Array[String] = ["No power left.", "RESET, or R: this puzzle starts over"]
 const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest. TAB: map"]
@@ -162,7 +164,7 @@ const NOT_YET := "not found yet"
 static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n, total]
 const HOLD_IT := "hold: stop it, take its process"
 const TAKEN := "+1 battery bar"
-const TAKEN_TIP: Array[String] = ["Its process is yours.", "one more battery bar, in every fight"]
+const TAKEN_TIP: Array[String] = ["Its process is yours.", "one more battery bar. ROGUE heard it stop"]
 
 ## Les programmes de la forêt : numéro, ce qu'ils disent quand elle passe, derniers mots. %d : le compte qui avance.
 const PROGRAMS := {
@@ -219,7 +221,15 @@ const FILES := {
 const SAYS := {
 	notes = "fewer than who?", scheduler = "i wait too, sometimes.", trace = "what did it see?", recall = "programs have no battery.", diff = "monday felt better.",
 	backup = "i remember thursday.", config = "unknown. that is me.", ticket = "it was a good question.", log = "sector 6. that is here.", photo = "a person. is that you?",
-	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting."}
+	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting.",
+	busy = "they are all so late.", spared = "the light lets them through. not me.", frozen = "when they stop, something is looking.", lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
+
+## Ce que marmonnent les petits programmes : au travail, figés par un regard, endormis, sans travail.
+const MUTTER := {
+	work = ["late", "late late late", "mind the block", "excuse me", "this one goes there", "it was there yesterday", "what is your pid?", "you are not on the list", "no time", "it is not heavy. it is wide.", "left. no. left.", "break in 4000 years"],
+	hush = ["shh", "it counts us", "look still", "do not blink"],
+	asleep = ["zzz", "five more cycles", "wake me at zero"],
+	lost = ["who takes this one?", "nobody told us", "is it sunday?", "so... we stop?"]}
 
 ## Sérigraphies du circuit : texte, place, taille.
 const SIGNS := [["THREAD FOREST", 1700, 2620, 40], ["CORE 0", 1720, 1960, 20], ["CORE 1", 2700, 1130, 20], ["SCHED >", 2860, 1300, 20], ["L2 CACHE", 1120, 1720, 20], ["RECALL ^", 560, 1010, 20],

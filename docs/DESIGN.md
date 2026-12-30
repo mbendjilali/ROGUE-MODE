@@ -168,6 +168,13 @@ Propositions [P] :
 - **Fusible.** Il éteint une lampe pendant 6 secondes.
 - **Fenêtres.** Posée sur une Sentinelle en patrouille, une fenêtre l'aveugle 7 secondes.
 
+### La vie de Thread Forest
+[D] « Plein de petits programmes à la tâche, où ça grouille de vie, ça va très très vite, qui déplacent des blocs. » C'est là que l'ordinateur traite ses processus. [P], en place :
+- **Des porteurs** filent en file sur leurs pistes, un bloc sur la tête, d'une pile à l'autre. **Des trieuses** rangent des colonnes, qui s'écroulent dès qu'elles sont rangées. Chaque arbre qui parle a les siens, à son image.
+- **Ils préviennent :** ils se figent, et leurs pas se taisent, juste avant qu'un regard de ROGUE n'arrive. La lumière ne leur fait rien ; c'est d'être vus qu'ils ont peur.
+- **Ils ont un prix :** arrêter un programme arrête les siens. Ils lâchent leurs blocs, un seul continue. L'alarme disparaît avec eux.
+- **Ils ne gênent jamais :** ni les puzzles, ni les ombres, ni les combats, où ils ont tous disparu.
+
 ### Le danger en exploration
 [D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller. [D] Les Sentinelles plus dangereuses et les combats plus fréquents sont un bon point : garder ce niveau.
 [P], en place :
@@ -268,7 +275,7 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 
 [D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (`docs/dessins/arene.png`, 30 décembre 2026) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
 - **L'entrée**, 5 s la première fois, 2 s ensuite : la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge comme un empereur. [D] **Le Gatekeeper se décroche du processeur : il en est une pièce.** Il y dort à plat, ses broches sautent une à une, puis il s'arrache. Le trou reste.
-- [D] **La foule est en délire** : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
+- [D] **La foule est en délire**, et ce sont des voix, pas un souffle. Elle scande au tempo de la musique, et se tait quand il s'arrache : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
 - **La lumière** : un projecteur la suit, plus lent qu'elle. Il empêche de camper, il ne gagne pas le combat à lui seul. Il s'énerve si elle ne fait que courir. Les deux blocs donnent la seule ombre : un choc du Gatekeeper les fend, le suivant les brise.
 - **Tombée**, elle est jetée devant la porte, dans la forêt : recommencer tout de suite, ou aller chercher des process.
 - **Gagné** : personne n'applaudit, les gradins se vident, la porte s'ouvre, et le joueur sort quand il veut.
@@ -281,11 +288,11 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 - **Maximize** : ses quatre coins de blindage jaillissent, et tout ce qui est entre eux est foudroyé. Un cadre montre exactement jusqu'où, turquoise puis jaune.
 - **Minimize** : il disparaît, son cadre poursuit MODE 4, puis il retombe dessus.
 - **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
-- **Burst** [D] : quatre pattes acérées se lèvent, un couloir se dessine vers elle, puis il frappe cinq fois en avançant. La direction se fixe 0,24 s avant le premier coup. On esquive de côté, ou on pare le premier coup ; un bouclier levé trop tôt tient, mais s'use beaucoup.
+- **Burst** [D] : quatre pattes acérées se lèvent, un couloir se dessine vers elle, puis il frappe en avançant. [D] **Une salve ultra-rapide :** douze coups, vingt par seconde, et le dernier, des quatre pattes, compte double. La direction se fixe 0,24 s avant le premier coup. On esquive de côté, ou on pare le premier coup ; un bouclier levé trop tôt tient, mais s'use beaucoup.
 - Il choisit au hasard parmi ce qui a un sens à cette distance, jamais deux fois de suite la même attaque.
 - **Not Responding** : ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, l'épée fait triple dégât, et l'œil se ferme aussi longtemps. [D] **Il faut l'avoir mérité** : une ruée au travers de l'attaque au dernier moment (1,6 s), une parade parfaite (1,8 s), ou l'attirer contre un bloc (2,6 s, mais le bloc s'abîme). S'éloigner en marchant ne donne rien : il enchaîne.
 - Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 40 de vie à MODE 4 et appelle une Sentinelle.
-- Mesure, avec les robots de `tools/arena.gd` : reculer ou courir en rond, 0 victoire sur 24 ; joueur moyen, 21 sur 48 ; joueur habile, 40 sur 48. Un combat dure une minute.
+- Mesure, avec les robots de `tools/arena.gd` : reculer ou courir en rond, 0 victoire sur 24 ; joueur moyen, deux fois sur cinq ; joueur habile, plus de quatre fois sur cinq. Un combat dure une minute.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |

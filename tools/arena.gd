@@ -156,7 +156,7 @@ func _play(dir: String) -> void:
 func _fight(f: Fight, what: String, photos: bool) -> void:
 	var r := _robot(f, what); var seen := {}; var t := 0.0
 	while f.outcome == &"" and t < 150:
-		r.act(); f.frame(DT); t += DT
+		r.act(); f.frame(DT); t += DT; f.burst = maxf(0, f.burst - DT * 2.2)
 		main.realm.advance(DT); main.realm.step(DT); main.hud.advance(DT); main.time += DT; tick(0.0)      # la souris et le clavier, eux, ne pilotent pas : zéro seconde
 		if int(t / DT) % 6 == 0: await process_frame
 		var b := f.boss()

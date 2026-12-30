@@ -45,6 +45,9 @@ uniform float indoor = 0.;              // 1 : le bureau du début, son papier p
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
 uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
 uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
+uniform sampler2D life : filter_nearest, repeat_disable;       // les petits programmes au travail, peints par swarm_view.gd
+uniform vec2 life_at;                   // le coin de cette image à l'écran
+uniform float living = 0.;              // 1 : la forêt, où il y en a
 uniform float tall = 50.;               // hauteur des ombres d'une lampe fixe. Sur le bureau docile, elles sont courtes
 #else
 const int EDGES = 72;
@@ -158,6 +161,8 @@ void fragment() {
 	vec3 now = texture(board_is, G0 / world_size).rgb;
 	if (now.g > .9) { solid = 1.; now = vec3(0.); }      // le dessus d'un bloc du colisée : sa propre ombre ne le cache pas
 	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
+	vec4 busy = texture(life, (P - life_at) / vec2(1608., 906.)) * living * (1. - solid);
+	alb = alb * (1. - busy.a) + busy.rgb; now *= 1. - step(.9, busy.a);
 	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
 #else
 	alb = wall(P, n);
@@ -215,6 +220,7 @@ void fragment() {
 		float run = fract(now.r * 9. - time * .42), sig = step(.12, now.g) * step(now.g, .4) * step(.004, now.r);
 		c += mix(vec3(.10, .85, .72), vec3(.62, .40, 1.), step(.33, now.g)) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
 		c += vec3(.36, .56, 1.) * step(.12, now.g) * step(now.g, .4) * step(.004, now.r) * alive * (1. - gone) * exp(-length(P - body[0]) / 80.) * (.45 + .9 * smoothstep(.6, 1., fract(now.r * 40. - time * 2.4)));      // les pistes s'éveillent sous elle
+		c += busy.rgb * step(.9, busy.a) * .42 * (1. - .75 * min(L.r, 1.));      // eux aussi luisent un peu : on les voit de loin dans le noir
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);

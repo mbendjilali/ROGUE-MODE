@@ -6,6 +6,18 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Septième essai, Moussa, 30 décembre 2026
+L'arène, première version.
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Les sons de la foule, c'est du bruit blanc | Réglage | Vrai, et mesurable : c'étaient les deux sons les plus proches du bruit blanc du jeu. Ce sont maintenant des voix, qui scandent sur le tempo de la musique et hurlent quand il se passe quelque chose | **Corrigé**, à écouter |
+| Le Gatekeeper est lourd, ses sons au décrochage ne le disent pas | Réglage | L'arrachement était quatre fois moins fort que la frappe tournoyante de MODE 4. Huit broches de plus en plus graves, la foule qui retient son souffle, il force, il s'arrache, il retombe | **Corrigé**, à écouter |
+| Sa rafale n'est pas assez nerveuse | Réglage | Douze coups au lieu de cinq, vingt par seconde, un souffle, et le dernier compte double. Mêmes dégâts au total, même couloir, même temps pour l'esquiver | **Corrigé**, à juger |
+| Certains dessins d'attaque sont simplistes | Conception | Un décor est peint d'avance, une attaque était dessinée à chaque image, donc avec peu de formes. La rafale est maintenant peinte d'avance, image par image | **Corrigé** pour la rafale ; les autres attaques, à voir avec Moussa |
+| Les mécaniques de combat sont trop restreintes, on devrait pouvoir lier nos combos | Conception | Proposition faite à Moussa | **À valider** |
+| Un coup d'épée chargé, en maintenant le clic gauche | Conception | Dans la même proposition | **À valider** |
+
 ## Sixième essai, Moussa, 30 décembre 2026
 Deux parties, de l'intro au Gatekeeper.
 
@@ -32,18 +44,33 @@ Deux parties, de l'intro au Gatekeeper.
 |---|---|---|---|
 | Un dessin de l'arène : rectangle bleu et violet, blocs triangulaires, foule en délire | Conception | L'arène ovale et dorée est refaite d'après le dessin | **Livré**, à juger |
 | On devrait voir le Gatekeeper se décrocher du processeur | Conception | Il y dort, ses broches sautent, il s'arrache | **Livré**, à juger |
-| Dans Thread Forest, à part les Sentinelles, il n'y a pas de vie | Conception | De petits programmes au travail, très rapides, qui déplacent des blocs : c'est là que l'ordinateur traite ses processus | Chantier suivant, **la forêt vivante** |
+| Dans Thread Forest, à part les Sentinelles, il n'y a pas de vie | Conception | De petits programmes au travail, très rapides, qui déplacent des blocs : c'est là que l'ordinateur traite ses processus | Chantier de **la forêt vivante**, **livré**, à juger |
 
 Le testeur, au même moment : quitter l'arène par un menu figeait MODE 4 devant la porte ; foncer vers le Gatekeeper, comme le jeu le conseille, faisait prendre le coup ; les commandes n'étaient pas rappelées ; ESPACE et RESET pouvaient gâcher une victoire ; courir en rond rendait le combat sans fin. Les cinq sont **corrigés**.
 
-## L'ordre [D]
-**Chantier A, l'arène et ses combattants** (`docs/BRIEF.md`). D'abord, parce que la direction est déjà acceptée, et parce que la poursuite du chantier B aura besoin de Sentinelles plus malignes. **Livré le 30 décembre.**
+## Pendant le chantier de la forêt vivante, le testeur, 30 décembre 2026
+Il a remarqué les petits programmes « tout de suite, sans qu'on m'en parle », et compris qu'arrêter un programme les fait tout lâcher.
 
-**Ensuite, la forêt vivante**, demandée par Moussa [D]. Un petit brief d'abord.
+| Ce qu'il a trouvé | Ce qu'on en fait | État |
+|---|---|---|
+| La première attaque arrive avant que le joueur ait appris à la voir venir : 65 joueurs simulés sur 120 n'avaient jamais lu la phrase qui l'explique | Le tout premier regard hésite 3,5 s, et la phrase passe avant toutes les autres. Après : aucun, et 3,7 s pour la lire au pire | **Corrigé** |
+| Arrêter un programme attire ROGUE, et rien ne le dit | Le bandeau et MODE 4 le disent | **Corrigé** |
+| Le Gatekeeper reproche au joueur de s'éloigner alors qu'il est collé à lui | Le conseil dépend de ce qu'il fait. Tombé sans l'avoir jamais figé, on lui redit la règle | **Corrigé** |
+| Marteler ESPACE et clic sans regarder gagne 65 fois sur 240, en deux fois moins de temps qu'un joueur moyen | Pour le chantier des combos : répéter le même geste doit rapporter moins | **À faire** |
+| Un programme pouvait mourir alors qu'on avait lâché le bouton, carte ouverte | Ouvrir un menu lâche ce qu'on tenait | **Corrigé** |
+
+En passant, trouvé par les tests au hasard : sur le bureau du début, une lettre à la main et collée contre un dossier, elle rouvrait la lettre au lieu de la ranger. **Corrigé.**
+
+## L'ordre [D]
+**Chantier A, l'arène et ses combattants**. D'abord, parce que la direction est déjà acceptée, et parce que la poursuite du chantier B aura besoin de Sentinelles plus malignes. **Livré le 30 décembre.**
+
+**Ensuite, la forêt vivante** (`docs/BRIEF.md`), demandée par Moussa [D]. **Livrée le 30 décembre.**
 
 **Chantier B, le premier quart d'heure**, en deux livraisons :
 1. **Avant la chute.** Le joueur appuie sur le bouton du moniteur. Le PC démarre, et son écran de démarrage est le menu du jeu. Installation de MODE 4 : le joueur donne son nom, B&Mo présente son assistante. Pas de film à regarder : à chaque étape, il clique. Puis le bureau, le choc musical, et la fuite.
 2. **La chute et l'atterrissage.** Une poursuite où chaque geste s'apprend seul : bouger, foncer, s'abriter derrière une fenêtre qui tombe. Le titre et les crédits passent dedans. Puis le silence de la forêt, une vraie conversation, et des Sentinelles seulement quand elle a trouvé de quoi se défendre.
+
+**Puis une démo pour des amies de Moussa** [D] : une fois le début refait, pas avant. Un fichier zip pour Windows, sans la touche DEBUG, envoyé sans rien expliquer du jeu.
 
 ## Décidé par Moussa, le 30 décembre [D]
 1. **Le Gatekeeper peut changer :** ce qui le fige, et une attaque de plus, une rafale de coups de pattes dans une direction précise, avec peu de temps pour l'esquiver ou la parer.

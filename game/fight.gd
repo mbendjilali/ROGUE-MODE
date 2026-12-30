@@ -166,17 +166,17 @@ const MAX_SHIELD := 70.0                 # le bouclier l'arrête, mais y laisse 
 const AIR := 1.15
 const AIR_LOCK := .5                     # le cadre ne bouge plus : en courant tout droit, on en sort de justesse
 const LAND_SIZE := 4.2
-# « burst » : une rafale de coups de pattes, tout droit, en avançant. Peu de temps pour l'esquiver ou la parer
-const STABS := 5
+# « burst » : une rafale de coups de pattes, tout droit, en avançant. Peu de temps pour l'esquiver ou la parer.
+# Vingt coups par seconde, un souffle, et le dernier, qui compte double
+const STABS := 12
 const STAB_WARN := .90
 const STAB_LOCK := .24                   # la direction ne change plus
-const STAB_BEAT := .13
-const STAB_LIVE := .08                   # part de ce temps où la patte touche
+const STAB_BEAT := .05
 const STAB_REACH := 285.0
-const STAB_STEP := 62.0                  # ce qu'il avance entre deux coups
+const STAB_STEP := 26.0                  # ce qu'il avance entre deux coups
 const STAB_HALF := 62.0                  # demi-largeur du couloir
-const STAB_HIT := 7.0
-const STAB_SHIELD := 17.0
+const STAB_HIT := 2.0
+const STAB_SHIELD := 6.5
 const ORBITS := [Vector2(715, 350), Vector2(640, 315)]      # le tour de la lampe : arène, grande carte (la caméra bouge un peu)
 const TRAP := 5.2                        # à l'entrée du colisée, le temps de tout voir arriver avant de se battre
 const TRAP_AGAIN := 2.0                  # …quand elle y revient
@@ -276,6 +276,7 @@ var hunting := false
 var sealed := false                      # le colisée : pas de fuite possible
 var blocks: Array[Block] = []            # …et ses deux gros blocs : la seule ombre
 var trap_long := TRAP
+var risks := 0                           # combien de fois il s'est figé
 var cheer := 0.0                         # les gradins viennent de voir quelque chose
 var drain := LIGHT_DRAIN
 var light_reach := INF                         # portée de la lumière
@@ -709,14 +710,22 @@ func _from_seats(r: float) -> Vector2:
 ## Où en est son réveil, de 0 à 1 : l'écran le lit aussi. Ses broches sortent une à une, puis il s'arrache du processeur.
 static func waking(f: Foe) -> float: return clampf(1 - f.clock / f.warn, 0, 1) if f.state == ARRIVE else 1.0
 static func pins_out(k: float) -> int: return clampi(ceili((k - .06) / .075), 0, 8)
-const TORN := .76                        # …à ce moment
+const STRAIN := .65                      # il force…
+const TORN := .76                        # …il s'arrache…
+const LANDED := .92                      # …et il retombe
 
 func _wake(f: Foe, was: float) -> void:
 	var k := waking(f)
-	if pins_out(k) > pins_out(was): noise.emit(&"pin"); burst = maxf(burst, .12); spark.emit(f.at + Vector2(100, 0).rotated(pins_out(k) * 2.4), Vector2.ZERO, 1, 5)
+	if pins_out(k) > pins_out(was): noise.emit(StringName("pin_%d" % pins_out(k))); burst = maxf(burst, .16 + .02 * pins_out(k)); spark.emit(f.at + Vector2(100, 0).rotated(pins_out(k) * 2.4), Vector2.ZERO, 1, 5)
+	if k >= STRAIN and was < STRAIN: noise.emit(&"strain")
+	if k >= LANDED and was < LANDED:     # la foule attendait ça pour hurler
+		noise.emit(&"land"); noise.emit(&"crowd"); burst = 1; cheer = 1
+		for i in 16: spark.emit(f.at + Vector2.from_angle(i * TAU / 16) * Vector2(150, 110), Vector2.from_angle(i * TAU / 16), 1 + i % 2, 3)
 	if k < TORN or was >= TORN: return
-	noise.emit(&"big"); noise.emit(&"crowd"); burst = 1; cheer = 1
+	noise.emit(&"tear"); burst = 1
 	for i in 12: spark.emit(f.at + Vector2.from_angle(i * TAU / 12) * 100, Vector2.from_angle(i * TAU / 12), i % 3, 4)
+
+func far_from(f: Foe) -> float: return at.distance_to(f.at)
 
 func boss() -> Foe:
 	for f in foes: if f.boss: return f
@@ -731,7 +740,7 @@ func _command(f: Foe, dt: float) -> bool:
 			var next := _choose(f)
 			if next < 0: return false
 			f.open = false; f.patience = 0; f.last = next
-			if shy and shy % SHY == 0: cue.emit(Texts.BOSS_SHY[0], Texts.BOSS_SHY[1], 3.4)
+			if shy and shy % SHY == 0: var tip := Texts.BOSS_NEAR if far_from(f) < 230 else Texts.BOSS_SHY; cue.emit(tip[0], tip[1], 3.4)
 			shy += 1
 			match next:
 				SWELL: _swell(f, MAX_WARN)
@@ -786,7 +795,7 @@ func _swell(f: Foe, seconds: float) -> void:
 func _vanish(f: Foe, again: int) -> void:
 	f.state = AWAY; f.warn = AIR; f.clock = AIR; f.chain = again; f.spot = f.at.lerp(at, .5); noise.emit(&"leap")
 
-## Cinq coups de pattes, tout droit, en avançant. Le premier est le seul qu'on peut parer parfaitement.
+## Une salve de coups de pattes, tout droit, en avançant. Seuls les deux premiers se parent parfaitement.
 func _stab(f: Foe, dt: float) -> void:
 	f.left -= dt; f.v = Vector2.ZERO
 	if f.left <= 0:
@@ -794,23 +803,25 @@ func _stab(f: Foe, dt: float) -> void:
 			if f.chain > 0: f.chain -= 1; f.state = POINT; f.warn = STAB_WARN * .7; f.clock = f.warn; f.beat = 0; noise.emit(&"arm")
 			else: _finish(f)
 			return
-		f.beat += 1; f.left += STAB_BEAT; f.hits = false; noise.emit(&"jab"); burst = maxf(burst, .14)
+		f.beat += 1; f.left += STAB_BEAT * (2 if f.beat >= STABS - 1 else 1); f.hits = false      # un temps d'arrêt avant le dernier
+		noise.emit(StringName("jab_%d" % f.beat)); burst = maxf(burst, .8 if f.beat == STABS else .16)
 	f.at = _clear(_keep(f.at + f.dir * STAB_STEP / STAB_BEAT * dt, BOSS_GIRTH), BOSS_GIRTH)
 	for b in blocks:                     # ses pattes se plantent dans un bloc
 		if b.reach(f.at + f.dir * STAB_REACH * .6) == 0 or b.reach(f.at + f.dir * STAB_REACH * .35) == 0: _snag(f, b); return
 	_dare(f, in_lane(f, rush_from))
 	var q := ahead_of(f, at)
-	if f.left < STAB_BEAT - STAB_LIVE or f.hits or q.x < -20 or q.x > STAB_REACH or absf(q.y) > STAB_HALF + BODY * .4 or rushing > 0 or safe_for > 0: return
-	f.hits = true
+	if f.hits or q.x < -20 or q.x > STAB_REACH or absf(q.y) > STAB_HALF + BODY * .4 or rushing > 0 or safe_for > 0: return
+	f.hits = true; var last := f.beat == STABS
 	if guarding and aim.dot(-f.dir) > .3:
-		var perfect := f.beat == 1 and guard_for < PERFECT
+		var perfect := f.beat <= 2 and guard_for < PERFECT
 		v = f.dir * (200 if perfect else 420); spark.emit(shield_center(), aim, 1, 24 if perfect else 8)
 		noise.emit(&"parry_perfect" if perfect else &"parry"); burst = maxf(burst, .5 if perfect else .2)
 		if perfect: _parried(f)
-		else: _wear(STAB_SHIELD)
+		else: _wear(STAB_SHIELD * (2 if last else 1))
 		return
-	f.open = false; cheer = 1; ink -= STAB_HIT; safe_for = .10; v = f.dir * 330 + f.dir.orthogonal() * signf(q.y) * 120
-	burst = maxf(burst, .5); noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 14)
+	f.open = false; cheer = 1; ink -= STAB_HIT * (2 if last else 1); safe_for = .02; v = f.dir * (700 if last else 330) + f.dir.orthogonal() * signf(q.y) * 120
+	if f.beat % 3 == 1 or last: noise.emit(&"hurt")
+	burst = maxf(burst, .4); spark.emit(at, f.dir, 0, 14)
 	if ink <= 0: _die()
 
 ## Un point vu de lui : x devant, y de côté.
@@ -826,7 +837,7 @@ static func in_lane(f: Foe, p: Vector2) -> bool:
 ## Elle a filé au travers, au dernier moment. inside : sa ruée partait de là où il frappe.
 func _dare(f: Foe, inside: bool) -> void:
 	if f.open or not inside or _since_rush > DARE or rush_id == f.dared: return
-	safe_for = maxf(safe_for, maxf(f.left, 0) + .14)      # ce coup-là ne peut plus la toucher, d'où qu'elle ait filé
+	safe_for = maxf(safe_for, maxf(f.left, 0) + .18)      # ce coup-là ne peut plus la toucher, d'où qu'elle ait filé
 	f.open = true; f.dared = rush_id; shy = 0; cheer = maxf(cheer, .5); noise.emit(&"dare"); spark.emit(at, Vector2.ZERO, 1, 16)
 
 ## Une parade parfaite : il recule, planté.
@@ -836,7 +847,7 @@ func _parried(f: Foe) -> void:
 
 ## Il se fige, et l'œil, vexé, se ferme aussi longtemps : c'est le moment de frapper.
 func _freeze(f: Foe, how: int, seconds: float) -> void:
-	f.open = true; f.state = how; f.clock = seconds; f.left = -1; f.chain = 0; f.snap = false; shy = 0
+	risks += 1; f.open = true; f.state = how; f.clock = seconds; f.left = -1; f.chain = 0; f.snap = false; shy = 0
 	lamp_off = maxf(lamp_off, seconds)
 
 ## La fin d'une attaque : figé si elle a osé, sinon il enchaîne.

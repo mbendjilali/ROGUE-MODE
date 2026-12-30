@@ -42,6 +42,7 @@ func _draw() -> void:
 	for i in 1500: _speck()
 	_signs()
 	_units()
+	if world.swarm: for l in world.swarm.lanes: _track(l)
 	for p in world.saves: _pad(p)
 	for w: Dictionary in world.harness: _harness(w.p, w.r)
 	for l in world.lamps: _socket(l.at)
@@ -99,6 +100,16 @@ static func _beside(line: PackedVector2Array, off: float) -> PackedVector2Array:
 		var n := (a.orthogonal() + b.orthogonal())
 		o.append(line[i] + n / maxf(.5, n.length_squared() / 2) * off)
 	return o
+
+## La piste des porteurs : un sillon clair bordé d'or, des chevrons dans le sens de la marche, et une place pour chaque pile.
+func _track(l: Swarm.Lane) -> void:
+	if is_map: draw_polyline(l.way, Color.BLACK, 24); return
+	draw_polyline(l.way, GOLD * .9, 24); draw_polyline(l.way, Color("#4d8d7c"), 18)
+	for i in range(12, l.way.size() - 6, 22):
+		var p := _snap(l.way[i]); var d := l.way[i].direction_to(l.way[i + 2])
+		for s: float in [-1, 1]: draw_line(p, p - d * 6 + d.orthogonal() * 5 * s, Color("#9fdcc2"), -1)
+	if l.lazy: return
+	for q in l.piles: draw_rect(Rect2(_snap(q.at) - Vector2(48, 36), Vector2(96, 48)), GOLD * .62); draw_rect(Rect2(_snap(q.at) - Vector2(45, 33), Vector2(90, 42)), Color("#25453f"))
 
 # ---------- petites choses ----------
 

@@ -10,6 +10,7 @@ const AMBER := Color("#ffc65a")
 const VOID := Color("#07040a")
 const PAPER := Color("#cfdcff")
 const MONO := preload("res://fonts/VT323.woff2")
+const SwarmView := preload("res://swarm_view.gd")
 
 var world: World
 var cam := Vector2.ZERO                  # coin de l'écran sur la carte
@@ -21,6 +22,8 @@ var _last := Vector2.INF
 var _told := {}                          # fenêtres dont elle a déjà parlé
 var _says := ""
 var _says_t := 0.0
+var _after := 0.0                        # elle a arrêté un programme : temps avant qu'elle en parle
+var _mouse := Vector2.ZERO             # la souris, sur la carte
 
 ## La caméra suit MODE 4 ; dans un nœud, elle cadre tout le puzzle.
 func follow(dt: float, pointer: Vector2, now := false) -> void:
@@ -32,13 +35,14 @@ func follow(dt: float, pointer: Vector2, now := false) -> void:
 	else: goal += world.v * .35
 	goal = goal.clamp(Vector2.ZERO, world.size - Vector2(1600, 900))
 	cam = goal if now else cam.lerp(goal, 1 - exp(-dt * (3.4 if z.knot and not fight else 5.0)))
-	position = -cam; shift = cam
+	position = -cam; shift = cam; _mouse = pointer + cam
 
 func step(dt: float) -> void:
 	if not fight: _t += dt               # en combat, advance() s'en charge
 	alert = move_toward(alert, 1.0 if fight and fight.dusk == 0 and not fight.won else 0.0, dt * (5 if fight else 1.2))
 	var open := (1.0 if fight.lamp_off <= 0 else 0.0) if fight else 1.0 if world.eye_open() else 0.0
 	_eye_shown = move_toward(_eye_shown, open, dt * 3)
+	if world.swarm: world.swarm.step(world, dt, fight.at if fight else world.at, _mouse, Rect2(cam, World.SCREEN), fight != null)
 	if fight: return
 	_age(dt)
 	var me := world.at
@@ -48,6 +52,11 @@ func step(dt: float) -> void:
 	_mark += dt
 	if world.target != _last: _last = world.target; _mark = 0
 	_says_t -= dt
+	if _after > 0:
+		_after -= dt
+		if _after <= 0: _say("lost")
+		elif _after < 4.6 and world.awake and world.worry() == 0: _say("loud")
+	if world.swarm and world.swarm.hush > 5 and not _told.has("frozen") and world.life >= 1: _say("frozen")      # la seule phrase qui coupe les autres
 	if _says_t < -1.2 and world.worry() == 0: _remark()
 	queue_redraw()
 
@@ -58,8 +67,13 @@ func _forget() -> void: if keeper.shown(): keeper = Keeper.new()
 func _remark() -> void:
 	for b in world.wins:
 		if _told.has(b.kind) or not Texts.SAYS.has(b.kind) or not Rect2(b.x, b.y, b.w, b.h).grow(60).has_point(world.at): continue
-		_told[b.kind] = true; _says = Texts.SAYS[b.kind]; _says_t = 4.2
+		_say(b.kind)
 		return
+	if world.swarm == null or world.life < 1: return
+	if _told.has("busy") and world.lamps.any(func(l: World.Lamp) -> bool: return l.at.distance_to(world.at) < l.r + 130) and world.swarm.bustle > .1: _say("spared")
+	elif world.swarm.bustle > .15 and world.time > 6: _say("busy")
+
+func _say(key: String) -> void: if not _told.has(key): _told[key] = true; _says = Texts.SAYS[key]; _says_t = 4.2
 
 func eye_at() -> Vector2: return fight.lamp if fight else world.eye
 func eye_dir() -> float: return fight.beam if fight else world.gaze
@@ -94,7 +108,7 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for r: Rect2 in world.zones.slice(1).map(func(z: World.Zone) -> Rect2: return z.box) + world.rooms.slice(0, 1).map(func(r: Array) -> Rect2: return r[0]): hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
 	var n := light.size()
 	light.resize(10); about.resize(10)
-	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)]]:
+	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)], ["life_at", SwarmView.corner(cam) - cam], ["living", 1.0 if world.swarm else 0.0]]:
 		m.set_shader_parameter(k[0], k[1])
 
 ## L'œil, dessiné par post.gdshader. flick : son éclat.
@@ -141,6 +155,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 
 func _draw() -> void:
 	if world == null: return
+	if world.swarm and world.swarm.words_t > 0: _murmur(world.swarm)
 	for i in world.saves.size(): _breakpoint(world.saves[i], i == world.save)
 	for z in world.zones: if z.piece and not world.pieces.has(z.piece): _piece(z.goal)
 	for i in world.links.size(): if _near(world.links[i], 80): _folder(world.links[i], fight == null)
@@ -158,7 +173,7 @@ func _draw() -> void:
 	if world.over: return
 	for q in world.patrols: if q.away <= 0 and _near(q.at, 90) and world.awake: _patrol(q)
 	_path()
-	if world.worry() > .02: _doubting()
+	if world.worry() > .02 and not (_says_t > 0 and _says == Texts.SAYS.frozen): _doubting()
 	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 
 ## Un point d'arrêt, au sens du débogueur : elle revient ici si elle fond.
@@ -251,7 +266,14 @@ func _bubble(p: Vector2, lines: Array, k: float) -> void:
 	if low < 8: draw_colored_polygon([p + Vector2(-9, -9), p + Vector2(9, -9), p + Vector2(0, 3)], Color(Color("#f3ece2"), k))
 	for i in lines.size(): draw_string(MONO, r.position + Vector2(16, 25 + i * 25), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(Color("#241620"), k))
 
+## Ce que marmonne un petit programme en passant.
+func _murmur(s: Swarm) -> void:
+	var k := clampf(minf(s.words_t * 4, (2.0 - s.words_t) * 8), 0, 1); var wide := MONO.get_string_size(s.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var p := s.words_at + Vector2(-wide / 2, -34)
+	draw_rect(Rect2(p + Vector2(-7, -17), Vector2(wide + 14, 23)), Color(.04, .03, .06, .8 * k)); draw_string(MONO, p, s.words, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(Color("#f3d9b0"), k))
+
 func on_stop(q: World.Program) -> void:
+	if q.name not in ["idle_0", "zombie_9"]: _after = 5.2
 	on_spark(q.at, Vector2.ZERO, 2, 34); on_spark(q.at, Vector2.ZERO, 1, 26)
 
 ## Sur une patrouille : ce qu'elle porte, son doute, ou la fenêtre qui la retient.

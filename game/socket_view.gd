@@ -8,7 +8,7 @@ var way_out := 0.0                       # celle de la sortie : 1, ouverte
 var left := 0.0                          # les gradins se vident
 var hot := 0.0                           # le trou qu'il laisse dans le processeur rougeoie
 
-func begin() -> void: eyes = 0; cheer = 0; shut = 0; way_out = 0; left = 0; hot = 0; keeper = Keeper.new()
+func begin() -> void: Strikes.sheet(); eyes = 0; cheer = 0; shut = 0; way_out = 0; left = 0; hot = 0; keeper = Keeper.new()
 
 func step(dt: float) -> void:
 	super(dt)

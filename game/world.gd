@@ -35,6 +35,7 @@ const EYE_SPEED := 150.0
 const EYE_HURRY := 1.9                   # un bruit : il y va plus vite
 const EYE_TURN := 1.6
 const DOUBT := .60                       # vue pendant ce temps, l'alerte est donnée
+const MERCY := 3.5
 const DOUBT_BACK := .45                  # le doute retombe de tant par seconde
 const DAZED := 6.0                       # après un combat, l'œil reste fermé
 const CLOSER := .72                      # au carrefour, chance qu'il prenne la direction de MODE 4
@@ -182,6 +183,8 @@ var _origin := Vector2.ZERO
 
 var over := false                        # sortie
 var modal := false
+var swarm: Swarm                         # les petits programmes au travail ; seulement dans la forêt
+var mercy := 0.0                         # le tout premier regard hésite ce temps-là : elle apprend ce que veut dire « ils se figent »
 var burst := 0.0
 var time := 0.0
 var fights := 0
@@ -253,6 +256,7 @@ func _init(map := "res://threads.json") -> void:
 	visited.resize(16 * 9)
 	_build()
 	begin()
+	if d.has("lanes"): swarm = Swarm.new(self, d)
 
 static func _v(a: Array) -> Vector2: return Vector2(a[0], a[1])
 
@@ -264,7 +268,7 @@ func _add_win(d: Dictionary, zone: int) -> void:
 ## Le jeu commence, ou recommence.
 func begin() -> void:
 	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; duels = 0; clicks = 0; keys = 0
-	over = false; modal = false; gone = 0; awake = false; visited.fill(0)
+	over = false; modal = false; gone = 0; awake = false; mercy = 0; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
 	for l in lamps: l.off = 0; _shine(l)
@@ -489,6 +493,7 @@ func _look(dt: float) -> void:
 		if q.seen > seen: seen = q.seen; _seen_from = q.at
 		if q.doubt >= 1: _alarm(q); return
 	var k := worry()
+	if mercy > 0 and (k > 0 or swarm and swarm.hush > 5): mercy -= dt
 	if not _warned and k > .12: _warned = true; noise.emit(&"spot")
 	if k == 0: _warned = false
 	if burnt(at):
@@ -506,6 +511,8 @@ func _part(from: Vector2, reach: float, sees: Callable) -> float:
 static func _wonder(k: float, part: float, dt: float) -> float: return minf(1, k + dt * part / DOUBT) if part > 0 else maxf(0, k - dt * DOUBT_BACK)
 
 func _alarm(who: Patrol) -> void:
+	if mercy > 0: doubt = minf(doubt, .7); for q in patrols: q.doubt = minf(q.doubt, .7)
+	if mercy > 0: return
 	caller = who; busy = true; held = -1; dragging = false; grip = null
 	spotted.emit()
 
@@ -800,7 +807,7 @@ func _touch() -> void:
 			save = i; burst = maxf(burst, .25); noise.emit(&"save")
 	_reach_out()
 	var z := here()
-	if not awake and not z.knot: awake = true; told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0); noise.emit(&"spot")
+	if not awake and not z.knot: awake = true; mercy = MERCY; told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0); noise.emit(&"spot")
 	if z.piece and not pieces.has(z.piece) and at.distance_to(z.goal) < 40:
 		pieces[z.piece] = true; burst = .5; noise.emit(&"item")
 		var t: Array = Texts.PIECES[z.piece]

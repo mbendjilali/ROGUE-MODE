@@ -2,7 +2,7 @@
 
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
-**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Chantier livré, à juger par Moussa : l'arène du Gatekeeper, `docs/BRIEF.md`. Le suivant : la forêt vivante, puis le premier quart d'heure.** Notes d'essai et ce qu'on en fait : `docs/ESSAIS.md`.
+**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Chantier livré, à juger par Moussa : la forêt vivante, `docs/BRIEF.md`. Ensuite : le premier quart d'heure, puis une démo pour ses amies [D]. Une proposition attend son accord : les combos et le coup chargé.** Notes d'essai et ce qu'on en fait : `docs/ESSAIS.md`.
 
 ## Fait
 - **Le prototype** : passage à Godot 4, combat, nuit, interface, forêt. Il en reste les règles de l'ombre, le combat entier, le moniteur et les musiques. Ses niveaux ont été retirés le 30 décembre 2026 (repère git `anciens-niveaux`).
@@ -12,7 +12,7 @@ Une étape à la fois. Moussa joue et valide avant la suivante.
 ## À faire
 1. *Fait, voir ci-dessus.*
 2. **L'orbe bleue** et ses états. Première version jouée : le changement ne se voyait pas. Refait avec l'étape 3, à juger.
-3. **Le début**, environ huit minutes [D]. *Cinquième avis (30 décembre) :* durée, début et musiques validés ; à refaire : les raisons de ROGUE, le choix de suivre MODE 4, le passage à la forêt, l'éveil, le fond d'écran. Deuxième version jouée deux fois. *Sixième avis (30 décembre) :* il lui manque un démarrage, un choc, une vraie fuite et un atterrissage. Ordre, dans `docs/ESSAIS.md` : l'arène du Gatekeeper (livrée), la forêt vivante, puis le premier quart d'heure.
+3. **Le début**, environ huit minutes [D]. *Cinquième avis (30 décembre) :* durée, début et musiques validés ; à refaire : les raisons de ROGUE, le choix de suivre MODE 4, le passage à la forêt, l'éveil, le fond d'écran. Deuxième version jouée deux fois. *Sixième avis (30 décembre) :* il lui manque un démarrage, un choc, une vraie fuite et un atterrissage. Ordre, dans `docs/ESSAIS.md` : l'arène du Gatekeeper (livrée), la forêt vivante (livrée), puis le premier quart d'heure.
 4. **Dialogues et artefacts.** Parler avec MODE 4, choisir, se souvenir des paroles et des actes (le rangement des lettres du début est déjà retenu) ; lire les traces des développeurs et des anciens MODE.
 5. **Thread Forest complète :** ses indices reliés à l'histoire et son objet (sa mécanique, arrêter un programme, est déjà en place). Le jeu se joue alors du lancement à la fin de la première région.
 6. **Data Mine**, un nouveau sbire, la révélation et le malware.
