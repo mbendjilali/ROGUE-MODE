@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://board.gd" id="13"]
 [ext_resource type="Script" path="res://world_view.gd" id="14"]
 [ext_resource type="Script" path="res://desktop_view.gd" id="15"]
+[ext_resource type="Script" path="res://socket_view.gd" id="16"]
+[ext_resource type="Script" path="res://socket_board.gd" id="17"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -98,6 +100,35 @@ color = Color(0, 0, 0, 1)
 script = ExtResource("13")
 is_map = true
 
+[node name="Pit" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(534, 300)
+render_target_update_mode = 0
+
+[node name="Varnish" type="ColorRect" parent="Pit"]
+material = SubResource("board")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Draw" type="Node2D" parent="Pit"]
+script = ExtResource("17")
+
+[node name="PitIs" type="SubViewport" parent="."]
+disable_3d = true
+size = Vector2i(534, 300)
+render_target_update_mode = 0
+
+[node name="Black" type="ColorRect" parent="PitIs"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 1)
+
+[node name="Draw" type="Node2D" parent="PitIs"]
+script = ExtResource("17")
+is_map = true
+
 [node name="View" type="SubViewport" parent="."]
 disable_3d = true
 size = Vector2i(1302, 732)
@@ -122,6 +153,10 @@ script = ExtResource("14")
 [node name="Desktop" type="Node2D" parent="View"]
 visible = false
 script = ExtResource("15")
+
+[node name="Socket" type="Node2D" parent="View"]
+visible = false
+script = ExtResource("16")
 
 [node name="Hud" type="Node2D" parent="View"]
 script = ExtResource("10")

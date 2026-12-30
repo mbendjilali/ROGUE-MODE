@@ -44,6 +44,7 @@ uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
 uniform float indoor = 0.;              // 1 : le bureau du début, son papier peint et sa lumière chaude
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
 uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
+uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
 uniform float tall = 50.;               // hauteur des ombres d'une lampe fixe. Sur le bureau docile, elles sont courtes
 #else
 const int EDGES = 72;
@@ -155,6 +156,7 @@ void fragment() {
 		solid = 1.;
 	}
 	vec3 now = texture(board_is, G0 / world_size).rgb;
+	if (now.g > .9) { solid = 1.; now = vec3(0.); }      // le dessus d'un bloc du colisée : sa propre ombre ne le cache pas
 	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
 	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
 #else
@@ -207,7 +209,7 @@ void fragment() {
 	L = mix(L, max(L, high * .92), solid);
 	L = mix(L, vec3(.42, .46, .62), bar);
 	vec3 warm = mix(vec3(1., .72, .42), vec3(1., .20, .10), red), pale = mix(vec3(1., .88, .74), vec3(1., .46, .36), evil);
-	vec3 dim = vec3(.30, .37, .58) * clamp(1. + .5 * dot(n, vec2(-.6, -.8)), .6, 1.5) * (1. - .22 * evil);
+	vec3 dim = ambient * clamp(1. + .5 * dot(n, vec2(-.6, -.8)), .6, 1.5) * (1. - .22 * evil);
 	vec3 c = mix(alb * dim * (1. - .6 * min(L.r * 1.6, 1.)) + mix(alb, vec3(dot(alb, vec3(.36, .44, .20))) * 1.45, .66) * L, alb * L, bar);      // en pleine lumière, les couleurs du vernis s'effacent sous l'ambre
 	if (bar < .5) {                      // les pistes portent des signaux, les voyants luisent
 		float run = fract(now.r * 9. - time * .42), sig = step(.12, now.g) * step(now.g, .4) * step(.004, now.r);
@@ -272,6 +274,10 @@ void fragment() {
 		if (k < .68) { c += TEAL * g; } else { c = mix(c, HOT, min(g * 1.7, 1.)); }
 	}
 
+#ifdef WORLD
+	if (keep.w > 0.) { c = keeper(c, P, vec3(.62, .60, .66) + pale * (.18 * beam.z + .42 * beam.z / (1. + pow(length(lamp - P) / 600., 2.)))); }
+#endif
+
 	// fenêtres
 	for (int i = 0; i < nb; i++) {
 		vec4 b = box[i];
@@ -305,9 +311,6 @@ void fragment() {
 	}
 
 	// Sentinelles : de petites fenêtres de l'antivirus, avec un œil. Leur barre est leur vie.
-#ifdef WORLD
-	if (keep.w > 0.) { c = keeper(c, P, vec3(.62, .60, .66) + pale * (.18 * beam.z + .42 * beam.z / (1. + pow(length(lamp - P) / 600., 2.)))); }
-#endif
 	for (int i = 0; i < nf; i++) {
 #ifdef WORLD
 		if (i == keep_at) { continue; }

@@ -65,7 +65,7 @@ def ok(x,y,r):
         for m in k["mouths"]:
             if seg(x,y,m[:2],m[2:])<r+130: return False
     return math.hypot(max(exit_[0]-x,0),max(exit_[1]-y,y-exit_[1]-exit_[3],0))>r+140
-arena=[4090,430,4560,860]                # devant la sortie : de la place pour le mini-boss, enleve apres coup pour ne pas deplacer le reste
+arena=[4090,430,4560,860]                # devant la sortie : de la place devant la porte, enleve apres coup pour ne pas deplacer le reste
 n0=len(props)
 for r0,n in [(150,3),(130,8),(110,10),(90,12),(66,10),(54,10),(46,10)]:
     done=0

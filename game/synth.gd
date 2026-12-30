@@ -160,6 +160,15 @@ static func _fight(o: Dictionary) -> void:
 	b = buffer(.3); beep(b, 0, 587, .1, TRIANGLE, .10); beep(b, .09, 880, .2, TRIANGLE, .10); o.shield_back = [to_stream(b)]
 	b = buffer(.75)                      # la lampe saute : un souffle à l'envers, puis l'œil se rouvre
 	breath(b, 0, .30, 700, 5200, .30, 1.4); beep(b, 0, 330, .32, SAW, .07, 62); beep(b, .36, 73.4, .34, SAW, .13, 78); beep(b, .36, 1174, .10, SQUARE, .03, 1760); o.leap = [to_stream(b)]
+	# le colisée : la foule, les pattes qui se lèvent, un coup de patte, et l'esquive réussie
+	b = buffer(2.2)
+	for i in 34: var f := randf_range(130, 460); beep(b, randf() * .55, f, randf_range(.5, 1.4), SAW, .016, f * randf_range(.85, 1.35))
+	breath(b, 0, 2.0, 380, 620, .20, .8); breath(b, .18, 1.9, 620, 340, .42, .9); breath(b, .35, 1.5, 1500, 700, .10, 1.2); o.crowd = [to_stream(b)]
+	b = buffer(.8); for i in 4: breath(b, i * .09, .03, 5200, 3200, .26); beep(b, i * .09, 233 + 62 * i, .06, SQUARE, .045)
+	beep(b, .36, 98, .40, SAW, .11, 147); o.arm = [to_stream(b)]
+	b = buffer(.22); breath(b, 0, .03, 7000, 2600, .40); beep(b, 0, 1480, .16, TRIANGLE, .10, 1180); beep(b, .005, 185, .10, SQUARE, .06, 92); o.pin = [to_stream(b)]
+	b = buffer(.16); breath(b, 0, .07, 6200, 1300, .42); beep(b, 0, 260, .12, TRIANGLE, .20, 62); beep(b, 0, 1865, .05, SQUARE, .025, 1400); o.jab = [to_stream(b)]
+	b = buffer(.6); breath(b, 0, .16, 900, 5200, .22); beep(b, .02, 1318.5, .20, TRIANGLE, .10); beep(b, .09, 1975.5, .45, TRIANGLE, .10); o.dare = [to_stream(b)]
 	_super(o)
 	b = buffer(1.3); breath(b, 0, 1.2, 160, 420, .5, 2); beep(b, 0, 55, 1.2, SAW, .16, 41); beep(b, 0, 58.3, 1.2, SAW, .16, 43); o.big = [to_stream(b)]
 	b = buffer(.7); beep(b, 0, 98, .3, SAW, .11, 104); beep(b, .32, 98, .34, SAW, .13, 139); beep(b, .32, 208, .3, SQUARE, .03, 294); o.big_warn = [to_stream(b)]
@@ -216,6 +225,22 @@ static func _echo(b: PackedFloat32Array, gap: float, wet: float) -> PackedFloat3
 	return b
 
 ## Frottement d'une fenêtre qu'on traîne : une seconde de bruit filtré, en boucle.
+## Le public du colisée, qui ne se tait jamais : une rumeur, des voix, des sifflets. Tourne en boucle.
+static func mob() -> AudioStreamWAV:
+	var seconds := 6.0
+	var long := buffer(seconds + .5)
+	breath(long, 0, seconds + .5, 520, 520, 1e3, .7)
+	var dg := pow(1e3 / .0008, 1.0 / int((seconds + .5) * RATE)); var g := .16e-3      # breath s'éteint : le volume est rétabli
+	for i in long.size(): long[i] *= g * (1 + .35 * sin(TAU * i / RATE / 1.5) * sin(TAU * i / RATE / .55)); g *= dg
+	for i in 240:
+		var at := randf() * (seconds - .2); var f := randf_range(150, 520) * (2.0 if i % 9 == 0 else 1.0)
+		beep(long, at, f, randf_range(.12, .5), SAW if i % 3 else TRIANGLE, randf_range(.006, .016), f * randf_range(.8, 1.4))
+	for i in 7: var at := randf() * (seconds - .4); beep(long, at, 1900, .28, TRIANGLE, .010, 2700)
+	var n := int(seconds * RATE); var b := long.slice(0, n); var join := int(.5 * RATE)
+	for i in join: b[i] = lerpf(long[n + i], long[i], float(i) / join)
+	for i in n: b[i] *= 1.7
+	return to_stream(b, true)
+
 static func rub() -> AudioStreamWAV:
 	var long := buffer(1.1)
 	breath(long, 0, 1.1, 700, 700, 1e3, .8)      # le volume est rétabli ci-dessous

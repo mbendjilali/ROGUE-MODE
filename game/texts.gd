@@ -60,6 +60,7 @@ static func fight_help(keys: String) -> Array[String]:
 const T_INBOX := "Inbox"
 const T_REPORT := "ROGUE: daily report"
 const NO_MAP: Array[String] = ["This is only a desk.", "there is nothing else to see. yet"]
+const NO_MAP_HERE: Array[String] = ["No map of this place.", "it is not on any drawing"]
 ## Les lettres : comme TRACES. Tout est anodin, sauf un mot.
 const LETTERS := {
 	welcome = [2, "welcome.eml", ["From: B&Mo", "To: you", "", "Welcome to MODE 4!", "She sorts. She files. She never says no.", "", "ROGUE comes with her. It does not watch you.", "It counts clicks, and keeps her as sold."], "This one is about me!"],
@@ -123,15 +124,24 @@ const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, o
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address. TAB: map"]
 const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]
-const GUARDED: Array[String] = ["No way out.", "something holds the gate"]
+const GUARDED: Array[String] = ["The door is shut.", "they all came to watch"]
+const WAKES: Array[String] = ["Something wakes up.", "%s: move. click: sword. right click: shield. SPACE: rush"]
+const GUARDED_AGAIN: Array[String] = ["The door is shut.", "they did not leave"]
 ## Le mini-boss de la sortie : son nom, puis ce qui s'affiche au début et à chaque cadenas brisé.
 const BOSS := "GATEKEEPER"
 const BOSS_FROZEN := "(Not Responding)"
-const BOSS_CUES: Array[String] = ["three locks. when it misses, it freezes", "One lock down.", "Last lock."]
+const BOSS_CUES := [["", "rush (SPACE) through its blow and it freezes. then strike"], ["One lock down.", "lure it into a block: it freezes too"], ["Last lock.", ""]]
+const BOSS_SHY: Array[String] = ["Walking away gives it time.", "stay close. when the frame turns yellow, SPACE"]
+const BOSS_DOWN: Array[String] = ["Nobody claps.", "the way out is open"]
+## Le tableau d'affichage, dans les gradins : ce que le Gatekeeper a gagné et perdu.
+const SCORE: Array[String] = ["WON", "LOST"]
+const PLACARDS: Array[String] = ["END TASK", "YES TO ALL", "FORCE QUIT", "DON'T SAVE", "NO REFUNDS", "CLOSE HER"]      # les pancartes du public
+const WINS := 117
 const WAITING: Array[String] = ["ROGUE went quiet.", "she has the address. it knows where she is going"]
 const HID: Array[String] = ["It lost her.", "ROGUE goes back to its rounds"]
 const BEATEN: Array[String] = ["Quiet again.", "ROGUE closes its eye for a moment"]
 const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
+const THROWN: Array[String] = ["They threw her out.", "the door is still open. each program you stop is one more bar"]
 const EMPTY_BAR: Array[String] = ["No power left.", "RESET, or R: this puzzle starts over"]
 const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest. TAB: map"]
 ## Les deux moitiés de l'adresse d'où venait le message.

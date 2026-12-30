@@ -132,10 +132,11 @@ func _page(w: float, h: float, f: Array, size: int, step: float) -> void:
 		_text(t, 14 if size < 24 else 30, 46 + i * step + (size - 21) * 1.6, size, c, MONO, w - 24)
 
 func _gate_end(w: float, h: float) -> void:
+	var all := world.trip()
 	_frame(w, h, Texts.T_GATE, false)
 	_text(Texts.GATE_DONE, 20, 54, 25, INK, TITLE, w - 40)
-	_text(Texts.gate_score(world.time, world.fights, world.hides), 20, 84, 22, INK, MONO, w - 40)
-	_text(Texts.gate_traces(world.found.size(), world.trace_count(), world.programs.filter(func(q: World.Program) -> bool: return q.dead).size()), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
+	_text(Texts.gate_score(all.time, all.fights, all.hides), 20, 84, 22, INK, MONO, w - 40)
+	_text(Texts.gate_traces(all.found.size(), all.trace_count(), all.programs.filter(func(q: World.Program) -> bool: return q.dead).size()), 20, 107, 22, Color("#5c4852"), MONO, w - 40)
 	_button(w, h, Texts.FIGHT_AGAIN)
 
 func _term(w: float, h: float, fixed: bool) -> void:

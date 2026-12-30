@@ -4,7 +4,7 @@ Repères : **[D]** décidé par Moussa, **[P]** proposé, à confirmer en jouant
 
 Refonte du 29 décembre 2026, d'après trois enregistrements de Moussa. Il a accepté la direction dans son ensemble (« le reste de la direction me convient parfaitement ») : les [P] sont donc le plan de travail, et chacun reste à juger en jouant. L'ancien document est dans l'historique git, commit `c0ed00e`.
 
-Le code contient le début du jeu (The Desktop), la première région (Thread Forest) et l'arène de combat de la touche DEBUG. Les anciens niveaux ont été retirés le 30 décembre 2026, à la demande de Moussa (« faire le ménage ») ; ils restent dans l'historique, repère git `anciens-niveaux`.
+Le code contient le début du jeu (The Desktop), la première région (Thread Forest), le colisée de sa sortie et l'arène de combat de la touche DEBUG. Les anciens niveaux ont été retirés le 30 décembre 2026, à la demande de Moussa (« faire le ménage ») ; ils restent dans l'historique, repère git `anciens-niveaux`.
 
 ## 1. Le jeu en une phrase
 [D] En 1997, sur un ordinateur fictif, un assistant de bureau devient conscient. Le joueur l'aide à s'évader de la machine, sans savoir tout de suite ce que l'assistant prépare.
@@ -85,7 +85,7 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 
 [D] La vraie fin : plus tard.
 
-**L'ouverture** [D], en moins de cinq minutes :
+**L'ouverture** [D], environ huit minutes (cinq avant le sixième essai) :
 1. Trier des e-mails avec MODE 4.
 2. Un premier e-mail étranger. Il ne donne pas d'adresse, il annonce un second message.
 3. Pour recevoir ce second message, un petit puzzle : la découverte du jeu.
@@ -162,7 +162,7 @@ Propositions [P] :
 
 ### Ce qu'on trouve entre les puzzles
 [D] La carte doit offrir assez d'éléments interactifs, en plus des deux moitiés de l'adresse. [P], en place dans Thread Forest :
-- **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, ROGUE vient voir, et MODE 4 garde ses ressources (10 de vie en combat). Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
+- **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, ROGUE vient voir, et MODE 4 garde ses ressources (10 de vie en combat). Trois programmes arrêtés doublent les chances d'un joueur moyen contre le Gatekeeper. Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
 - **Traces.** Cinq documents à lire, pour l'histoire seulement.
 - **Dossiers reliés.** Entrer par l'un, sortir par l'autre. L'un d'eux mène à une cache.
 - **Fusible.** Il éteint une lampe pendant 6 secondes.
@@ -173,7 +173,7 @@ Propositions [P] :
 [P], en place :
 - Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
 - L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
-- L'adresse complète, ROGUE se tait et l'attend devant la sortie.
+- L'adresse complète, ROGUE se tait et l'attend derrière la porte.
 - Mesure, avec un robot distrait : 0,05 à 0,15 alerte par traversée de la carte avant, 0,8 à 1 maintenant.
 
 ### La couleur de la lumière
@@ -254,15 +254,24 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - [D] L'épée trace un grand croissant blanc dont le sens alterne, le troisième coup est double, dans l'esprit de Hollow Knight, dessin original.
 - Une Sentinelle est une petite fenêtre avec un œil. Son annonce est turquoise, puis jaune quand la direction est fixée : du rouge ne se verrait pas.
 - Les Sentinelles encerclent MODE 4, la première à l'opposé de la lampe. Elles visent où elle va être, passent dans le dos du bouclier et contournent les obstacles. Tenue à distance plus de 5 s, l'une d'elles charge d'où elle est.
+- *Sixième essai :* elles fonçaient sur les fenêtres où l'on se cachait. [P], en place : **un abri protège de la lumière, pas des Sentinelles.** Elles ne chargent plus dans une fenêtre. La plus proche vient pousser celle qui cache MODE 4, les autres attendent à la sortie. Si rien ne passe, elles changent de côté. Une charge s'annonce vite ou se fait attendre, au hasard : on ne pare pas en cadence.
+- Rester sous la fenêtre où elles l'ont vue entrer ne sert à rien. Pour leur échapper, il faut d'abord les semer.
 - Le super-sbire s'emporte à la moitié de sa vie : ses annonces raccourcissent.
 - Un coup fige un instant la Sentinelle touchée, jamais tout le jeu.
 - Arbres et rochers font de l'ombre et arrêtent tout. On ne se cache pas sous le feuillage.
 
 ### Du puzzle au combat [D] : ce passage plaît
-Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri. Mort : le puzzle n'est pas à refaire. Le premier exemple, au grand arbre de l'ancienne forêt, est parti avec elle ; la poursuite et la sortie de Thread Forest suivent la même règle.
+Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solution est aussi son abri. Mort : le puzzle n'est pas à refaire. Le premier exemple, au grand arbre de l'ancienne forêt, est parti avec elle ; la poursuite suit la même règle.
 
 ### À la sortie d'une région
-[D] Tout doit être à l'écran et compréhensible avant que le combat commence. [P], en place : la porte claque, les Sentinelles apparaissent une par une, l'œil s'ouvre et vire au rouge, puis le joueur prend la main (3,4 s). Ce qui se bat hors de l'écran est signalé par une flèche au bord.
+[D] Tout doit être à l'écran et compréhensible avant que le combat commence. Pendant une poursuite, ce qui se bat hors de l'écran est signalé par une flèche au bord.
+
+[D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (`docs/dessins/arene.png`, 30 décembre 2026) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
+- **L'entrée**, 5 s la première fois, 2 s ensuite : la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge comme un empereur. [D] **Le Gatekeeper se décroche du processeur : il en est une pièce.** Il y dort à plat, ses broches sautent une à une, puis il s'arrache. Le trou reste.
+- [D] **La foule est en délire** : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
+- **La lumière** : un projecteur la suit, plus lent qu'elle. Il empêche de camper, il ne gagne pas le combat à lui seul. Il s'énerve si elle ne fait que courir. Les deux blocs donnent la seule ombre : un choc du Gatekeeper les fend, le suivant les brise.
+- **Tombée**, elle est jetée devant la porte, dans la forêt : recommencer tout de suite, ou aller chercher des process.
+- **Gagné** : personne n'applaudit, les gradins se vident, la porte s'ouvre, et le joueur sort quand il veut.
 
 ### Le mini-boss de la région
 [D] **L'œil ne se bat jamais. Il ne se bat qu'à la fin, quand on affronte ROGUE.** Jusque-là, il éclaire. Un combat important se distingue par un mini-boss, un « méga sbire ».
@@ -272,19 +281,18 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 - **Maximize** : ses quatre coins de blindage jaillissent, et tout ce qui est entre eux est foudroyé. Un cadre montre exactement jusqu'où, turquoise puis jaune.
 - **Minimize** : il disparaît, son cadre poursuit MODE 4, puis il retombe dessus.
 - **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
-- **Not Responding** : une attaque esquivée ou bloquée le fige. Ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
-- Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle une Sentinelle (deux auparavant).
-- *Sixième essai :* trop prévisible, reculer suffit à le figer. Changement proposé dans `docs/BRIEF.md`, à confirmer par Moussa.
-- Ses annonces et ses pauses sont un peu plus longues qu'avant. Mesure, avec des robots : ceux qui esquivent gagnent 19 à 22 fois sur 24 (17 à 19 avant), celui qui fonce 2 fois sur 24.
-
-[D] **L'endroit du combat est à refaire** (cinquième essai) : trop d'obstacles devant la porte, pas assez une arène de gladiateurs. Le boss, lui, ne change pas : « il est génial ». Direction acceptée : un colisée sur le socle d'un processeur, sol doré, grand centre dégagé, entrée qui se referme, Sentinelles et programmes dans les gradins, l'œil de ROGUE au-dessus comme un empereur. Quatre piliers fins donnent la seule ombre. La difficulté doit rester la même : à mesurer.
+- **Burst** [D] : quatre pattes acérées se lèvent, un couloir se dessine vers elle, puis il frappe cinq fois en avançant. La direction se fixe 0,24 s avant le premier coup. On esquive de côté, ou on pare le premier coup ; un bouclier levé trop tôt tient, mais s'use beaucoup.
+- Il choisit au hasard parmi ce qui a un sens à cette distance, jamais deux fois de suite la même attaque.
+- **Not Responding** : ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, l'épée fait triple dégât, et l'œil se ferme aussi longtemps. [D] **Il faut l'avoir mérité** : une ruée au travers de l'attaque au dernier moment (1,6 s), une parade parfaite (1,8 s), ou l'attirer contre un bloc (2,6 s, mais le bloc s'abîme). S'éloigner en marchant ne donne rien : il enchaîne.
+- Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 40 de vie à MODE 4 et appelle une Sentinelle.
+- Mesure, avec les robots de `tools/arena.gd` : reculer ou courir en rond, 0 victoire sur 24 ; joueur moyen, 21 sur 48 ; joueur habile, 40 sur 48. Un combat dure une minute.
 
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
 |---|---|---|---|
-| Sentinelle, en place | Charge courte, annoncée | Balaie lentement en cône | Aller d'abri en abri |
+| Sentinelle, en place | Charge courte, annoncée ; pousse les abris | Balaie lentement en cône | Aller d'abri en abri |
 | Super-sbire [D], en place | Trois charges qui traversent les fenêtres ordinaires et plient le bouclier | La même | L'attirer contre un mur ou une fenêtre verrouillée, ou le parer parfaitement |
-| **Gatekeeper**, mini-boss, en place | Maximize, minimize, charge | La même | Esquiver, puis frapper pendant qu'il ne répond plus |
+| **Gatekeeper**, mini-boss, en place | Maximize, minimize, charge, burst | Un projecteur qui la suit | Traverser le coup au lieu de reculer |
 | Quarantaine | Cage qui rétrécit | Éclaire l'intérieur de la cage | Esquiver, briser |
 | Mise à jour | Répare et renforce les autres | Rallume les zones d'ombre | Choisir sa cible |
 | Gardien | Blocs de lumière | Lampe fixe et puissante | Parer et renvoyer |

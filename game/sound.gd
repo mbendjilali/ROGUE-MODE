@@ -27,6 +27,8 @@ var _players := {}
 var _rub := AudioStreamPlayer.new()
 var _rub_gain := 0.0
 var _rub_target := 0.0
+var _mob := AudioStreamPlayer.new()      # le public du colisée
+var _mob_gain := 0.0
 var _making := -1
 
 func _ready() -> void:
@@ -51,14 +53,14 @@ func _ready() -> void:
 	_war.stream = _war_mix
 	_war.bus = &"Music"
 	add_child(_war)
-	_rub.bus = &"Effects"; _rub.volume_linear = 0; add_child(_rub)
-	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub()))
+	for p: AudioStreamPlayer in [_rub, _mob]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
+	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.mob()))
 	_music.play()
 
 func _exit_tree() -> void:               # ne pas quitter pendant la fabrication des bruitages
 	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 
-func _install(all: Dictionary, rub_: AudioStreamWAV) -> void:
+func _install(all: Dictionary, rub_: AudioStreamWAV, mob_: AudioStreamWAV) -> void:
 	for n: StringName in all:
 		_players[n] = []
 		for s: AudioStreamWAV in all[n]:
@@ -68,6 +70,7 @@ func _install(all: Dictionary, rub_: AudioStreamWAV) -> void:
 			_players[n].append(p)
 	if _making >= 0: WorkerThreadPool.wait_for_task_completion(_making); _making = -1
 	_rub.stream = rub_; _rub.play()
+	_mob.stream = mob_
 
 func set_volume(v: float) -> void:
 	volume = v
@@ -83,6 +86,13 @@ func enter_fight() -> void:
 	_war_gain.fill(.0001)
 	_war.play()
 
+## La foule hurle quand il se passe quelque chose. Quand il est vaincu, plus un bruit.
+func _crowd(goal: float, dt: float) -> void:
+	_mob_gain = _to(_mob_gain, goal, dt, .12 if goal > _mob_gain or goal == 0 else .8)
+	_mob.volume_linear = _mob_gain
+	if _mob_gain > .002 and not _mob.playing: _mob.play()
+	elif _mob_gain <= .002 and goal == 0 and _mob.playing: _mob.stop()
+
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 
 func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
@@ -90,6 +100,7 @@ func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
 ## Hors combat : l'ambiance du lieu, et le bourdon du combat, qui monte quand le danger approche.
 func follow_world(w: World, dt: float) -> void:
 	var near := w.threat()
+	_crowd(0, dt)
 	if not _war.playing: _war.play()
 	_blend(.42 * near, dt)
 	for i in 5:
@@ -123,6 +134,7 @@ func heartbeat() -> float: return fmod(_war.get_playback_position() + AudioServe
 ## Combat : la mélodie se tait entre les vagues, le bourdon monte de vague en vague et quand un super-sbire est là.
 ## La lumière étouffe le son.
 func follow_fight(f: Fight, dt: float) -> void:
+	_crowd(0.0 if not f.sealed or f.won or f.trap > 0 and f.trap_long - f.trap < .9 else .45 + .55 * f.cheer, dt)
 	if f.dusk > 0:                       # le combat est gagné : la musique de nuit revient
 		_go(1, 1); _blend(0, dt)
 		for i in 4: _layer(i, [1.0, .55, .8, .35][i], dt, .4)

@@ -98,7 +98,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		if f in fight.marked: k = 0.0
 		elif f.state == Fight.AIM: k = clampf(1 - f.clock / f.warn, .01, 1)
 		elif f.state == Fight.CHARGE: k = 2
-		elif f.state == Fight.SWELL: k = -clampf(1 - f.clock / f.warn, .01, 1)      # négatif : il tremble, sans chemin de charge
+		elif f.state in [Fight.SWELL, Fight.SHOVE]: k = -clampf(1 - f.clock / f.warn, .01, 1)      # négatif : il tremble, sans chemin de charge
 		foe[i] = Vector4(f.at.x - shift.x, f.at.y - shift.y, f.dir.angle(), k)
 		size[i] = Vector2(f.grown, Fight.reach_of(f))
 		state[i] = Vector4(float(f.hp) / (Fight.BOSS_HP if f.boss else Fight.BIG_HP if f.big else Fight.FOE_HP), clampf(1 - f.clock / .9, 0, 1) if f.state == Fight.ARRIVE else clampf((f.clock - Fight.AIR + .2) / .2, 0, 1) if f.state == Fight.AWAY else 1.0,
@@ -125,10 +125,11 @@ static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y
 
 func _draw() -> void:
 	if fight == null: return
-	for f in fight.foes: if f.boss: _frame_of(f)
+	for f in fight.foes: if f.boss: _frame_of(f); _lane(f)
+	for f in fight.foes: if f.state == Fight.SHOVE: _pushing(f)
 	_draw_bits()
 	for b in _stars: _star(b)
-	for f in fight.foes: if f.boss and f.there(): _locks(f)
+	for f in fight.foes: if f.boss and f.state != Fight.AWAY and Fight.waking(f) >= Fight.TORN: _locks(f)
 	if fight.dead > 0 or fight.won or fight.trap > 0: return
 	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _name(f)
 	if fight.rampage > 0: _selection()
@@ -163,7 +164,7 @@ func _frame_of(f: Fight.Foe) -> void:
 	var r := Fight.frame_of(f.spot if air else f.at, Fight.LAND_SIZE if air else Fight.MAX_SIZE)
 	var set_ := f.clock < (Fight.AIR_LOCK if air else .25)
 	var c := Color("#ffcc42") if set_ else Color("#6bf2d1")
-	draw_rect(r, Color(c, .10 if not set_ else .20))
+	draw_rect(r, Color(c, .10 if not set_ else .34))
 	draw_rect(Rect2(r.get_center() - r.size / 2 * k, r.size * k), Color(c, .16))
 	var corner := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	for i in 4:
@@ -174,9 +175,39 @@ func _frame_of(f: Fight.Foe) -> void:
 		while at < length: draw_line(a + d * maxf(at, 0), a + d * minf(at + 14, length), c, 4); at += 28
 		draw_line(a, a + d * 34, c, 8); draw_line(corner[(i + 1) % 4], corner[(i + 1) % 4] - d * 34, c, 8)
 
+## Le couloir de sa rafale : le même que Fight.in_lane. Il se remplit, vire au jaune quand la direction est fixée, puis chaque coup y laisse un trait.
+func _lane(f: Fight.Foe) -> void:
+	if f.state != Fight.POINT and f.state != Fight.STAB: return
+	var far := Fight.lane_of(f)
+	var set_ := f.state == Fight.STAB or f.clock < Fight.STAB_LOCK
+	var c := Color("#ffcc42") if set_ else Color("#6bf2d1")
+	var side := f.dir.orthogonal() * Fight.STAB_HALF
+	var box := func(from: float, to: float, k: float) -> PackedVector2Array: return PackedVector2Array([f.at + f.dir * from - side * k, f.at + f.dir * to - side * k, f.at + f.dir * to + side * k, f.at + f.dir * from + side * k])
+	draw_colored_polygon(box.call(60, far, 1), Color(c, .42 if set_ else .10))      # jaune franc : sur la piste bleue, un voile pâle devient gris
+	if f.state == Fight.POINT: draw_colored_polygon(box.call(60, lerpf(61, far, clampf(1 - f.clock / f.warn, 0, 1)), 1), Color(c, .16))
+	for s: float in [-1, 1]:
+		var at := fmod(_t * 120, 28) - 14
+		while at < far - 60: draw_line(f.at + f.dir * (60 + maxf(at, 0)) + side * s, f.at + f.dir * (60 + minf(at + 14, far - 60)) + side * s, c, 4); at += 28
+	for i in 3:                          # vers où : trois chevrons au bout
+		var tip := f.at + f.dir * (far - i * 26)
+		draw_polyline([tip - f.dir * 20 - side * .55, tip, tip - f.dir * 20 + side * .55], Color(c, 1 - i * .3), 6)
+	if f.state != Fight.STAB: return
+	var k := clampf(f.left / Fight.STAB_BEAT, 0, 1)      # le coup : une estafilade blanche, qui s'efface
+	var off: Vector2 = side * [-.42, .36, 0, -.2, .22][f.beat - 1]
+	var tip := f.at + f.dir * Fight.STAB_REACH + off
+	draw_colored_polygon([f.at + f.dir * 90 + off - side * .16 * k, tip, f.at + f.dir * 90 + off + side * .16 * k], Color(1, .98, .90, .85 * k))
+	for i in 5: draw_line(tip, tip + f.dir.rotated((i - 2) * .55) * 46 * k, Color("#ffcc42", k), 4)
+
+## Une Sentinelle va pousser la fenêtre : deux chevrons disent de quel côté.
+func _pushing(f: Fight.Foe) -> void:
+	var c := Color("#ffcc42") if f.clock < f.warn * .32 else Color("#6bf2d1")
+	for i in 2:
+		var tip := f.at + f.dir * (54 + i * 22 + 10 * fmod(_t * 3, 1))
+		draw_polyline([tip - f.dir * 14 - f.dir.orthogonal() * 20, tip, tip - f.dir * 14 + f.dir.orthogonal() * 20], c, 6)
+
 ## Les cadenas de la porte ferment son blindage.
 func _locks(f: Fight.Foe) -> void:
-	if f.state == Fight.ARRIVE or f.grown > f.k * 1.3: return
+	if f.grown > f.k * 1.3: return
 	for i in Fight.BOSS_LOCKS - f.stage:
 		var p := f.at + Vector2((i - 1) * 12.5, 10.2 + 12.2 * keeper.doors).rotated(keeper.tilt) * f.grown      # posés sur le volet du bas, ils coulissent avec lui
 		Windows.padlock(self, p, 3, Color("#fff3c4") if f.flash > 0 and i == Fight.BOSS_LOCKS - f.stage - 1 else Color("#e8b04a"))

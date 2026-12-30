@@ -336,6 +336,15 @@ func fight() -> void:
 	check(f.foes[0].state == Fight.AIM, "une charge dans le vide s'enchaine")
 	f = _duel(Fight.STALK); f.lamp_off = 99; f.foes[0].at = Vector2(300, 450); f.at = Vector2(1300, 450); f._open(Vector2(700, 200), 1, Vector2(100, 500)); f.panes[0].shown = 1; f.panes[0].hp = 99; _run(f, 4)
 	check(f.foes[0].at.x > 800, "une fenetre lui barre la route : elle la contourne")
+	f = _duel(Fight.STALK); f.lamp_off = 99; f._open(Vector2(700, 380), 2, Vector2(200, 140)); f.panes[0].shown = 1; f.foes[0].clock = .1; f.foes[0].at = Vector2(480, 450)
+	var charged := false; var shoved := false
+	for i in 180: f.frame(DT); charged = charged or f.foes[0].state in [Fight.AIM, Fight.CHARGE] and f.covered() != null; shoved = shoved or f.foes[0].state == Fight.SHOVE; if f.covered() == null: break
+	check(shoved and not charged and not f.panes[0].box.has_point(f.at) and f.ink == Fight.INK, "sous une fenetre : elle ne charge pas dedans, elle vient la pousser")
+	f = _duel(Fight.STALK); f.lamp_off = 99; f._open(Vector2(700, 380), 1, Vector2(200, 140)); f.panes[0].shown = 1; f.foes[0].at = Vector2(480, 450); f.foes[0].clock = .1
+	for i in 720:
+		f.frame(DT)
+		if f.panes.is_empty(): break
+	check(f.panes.is_empty(), "une fenetre verrouillee finit par se briser")
 	var bad := 0
 	for i in 4000:                       # même ombre que dans les puzzles
 		var l := Vector2(randf_range(0, 1600), randf_range(0, 900))
@@ -559,12 +568,12 @@ func eye() -> void:
 		if main.fight == null: break
 	check(main.fight == null and w.hides == 1 and w.at.distance_to(nook) < 60, "hors de vue assez longtemps, elle leur echappe")
 	check(w.dazed > 3 and main.hud._banner == Texts.HID[0], "l'oeil reste ferme un moment")
-	main._hunt(Fight.HUNTS[0], false); f = main.fight; f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
+	main._hunt(Fight.HUNTS[0]); f = main.fight; f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
 	for i in 200:
 		main._process(DT)
 		if main.fight == null: break
 	check(main.fight == null and main.hud._banner == Texts.BEATEN[0], "toutes detruites : l'exploration reprend")
-	w.save = 1; main._hunt(Fight.HUNTS[0], false); f = main.fight
+	w.save = 1; main._hunt(Fight.HUNTS[0]); f = main.fight
 	for i in 60: main._process(DT)
 	f.ink = 0; f.safe_for = 0; f.dead = .01
 	for i in 30: main._process(DT)
@@ -580,21 +589,31 @@ func gate() -> void:
 	for i in 60: main._process(DT)
 	check(main.fight == null and main.hud._banner == Texts.SEALED[0], "sans l'adresse, la sortie reste fermee")
 	w.pieces = {host = true, tail = true}
-	for i in 6: main._process(DT)
-	var f: Fight = main.fight
-	check(f != null and f.sealed and f.waves == Fight.GATE, "avec elle, ROGUE l'attend a la sortie")
-	for i in 230: main._process(DT); if f.trap <= 0: break
-	var sight := Rect2(main.realm.cam + Vector2(0, 36), Vector2(1600, 864))
-	check(f.trap <= 0 and f.time < .05 and f.lamp_off <= 0 and sight.has_point(f.lamp) and f.foes.size() == 1 and f.boss() != null and f.foes.all(func(o: Fight.Foe) -> bool: return sight.has_point(o.at)), "a la sortie, tout est a l'ecran avant que le combat commence")
-	_gatekeeper()
+	_until(main, 3, func() -> bool: return main.world is Socket)
+	var pit := main.world as Socket; var f: Fight = main.fight
+	check(pit != null and f != null and f.sealed and w.duels == 1, "avec elle, la porte mene au colisee")
+	_until(main, 7, func() -> bool: return f.trap <= 0)
+	check(f.time < .05 and f.lamp_off <= 0 and f.foes.size() == 1 and f.boss() != null and [f.lamp, f.boss().at, f.at].all(func(p: Vector2) -> bool: return Rect2(0, 36, 1600, 864).has_point(p)), "tout est a l'ecran avant que le combat commence")
 	_pump(main, .1); check(main.scene.get_shader_parameter("keep_at") == 0, "le shader sait lequel est le mini-boss")
-	f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
-	for i in 400:
-		main._process(DT)
-		if w.modal: break
-	check(w.modal and main.fight == null, "gagne : elle sort, dialogue de fin")
-	check(main.scene.get_shader_parameter("keep_at") == -1, "et l'oublie ensuite : une patrouille ne perd plus son dessin")
-	_button(main, main.hud.BUTTON.get_center(), true); _button(main, main.hud.BUTTON.get_center(), false)
+	main.show_map(); check(main.hud.open == &"" and main.hud._banner == Texts.NO_MAP_HERE[0], "pas de carte dans le colisee")
+	_gatekeeper()
+	# partie par un menu : la foret la rend, devant la porte
+	main.start_world(); _pump(main, .2); check(main.fight == null and main.world == w and not w.busy and w.at.distance_to(w.exit.get_center()) < 300, "quitter l'arene par un menu : elle est devant la porte, libre")
+	w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; f = main.fight; _until(main, 7, func() -> bool: return f.trap <= 0)
+	# tombee : dehors, devant la porte, sans y retomber
+	f.ink = 0; f.safe_for = 0; f.dead = .01; _until(main, 3, func() -> bool: return main.world == w); _pump(main, 2)
+	check(main.world == w and main.fight == null and w.falls == 1 and w.at.distance_to(w.exit.get_center()) < 300 and w.pieces.size() == 2 and main.hud._banner == Texts.THROWN[0], "tombee : elle se retrouve devant la porte")
+	w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; f = main.fight
+	check(f != null and f.trap_long == Fight.TRAP_AGAIN and w.duels == 3 and pit.fallen.is_empty() and pit.blocks.size() == 2, "elle y retourne : une entree plus courte, et des blocs neufs")
+	_until(main, 4, func() -> bool: return f.boss() != null and f.boss().there()); f._hurt(f.boss(), 9999, Vector2.RIGHT, 0)
+	_until(main, 5, func() -> bool: return main.fight == null)
+	check(main.fight == null and main.world == pit and not pit.modal and main.realm.keeper.shown(), "gagne : elle est libre dans l'arene, la carcasse reste")
+	check(main.scene.get_shader_parameter("keep_at") == -1, "et le shader l'oublie : une patrouille ne perd plus son dessin")
+	_pump(main, 2); pit.call_to(pit.exit.get_center()); _until(main, 9, func() -> bool: return pit.modal)
+	check(pit.modal and w.time > 5, "elle sort par la porte d'en face, dialogue de fin")
+	var space := InputEventKey.new(); space.keycode = KEY_SPACE; space.physical_keycode = KEY_SPACE; space.pressed = true; root.push_input(space); _pump(main, .3)
+	check(main.world == pit and pit.modal, "ESPACE, martelee pendant le combat, n'efface pas tout")
+	_button(main, main.hud.BUTTON.get_center(), true); _button(main, main.hud.BUTTON.get_center(), false); _until(main, 3, func() -> bool: return main.world == w)
 	check(not w.modal and w.pieces.is_empty() and w.at == w.saves[0] and w.zones[2].energy == w.zones[2].energy_max, "« Again » recommence tout")
 	# carte, sauvegarde
 	_click(main.facade.world_key.get_global_rect().get_center())
@@ -611,30 +630,81 @@ func gate() -> void:
 	check(main._kept.has("3") and main._kept.has("seen") and main._kept.threads.save == 2, "les anciens records restent dans la sauvegarde")
 	main.queue_free()
 
-## Le mini-boss de la sortie, hors de l'ecran.
+## Laisse passer le temps jusqu'a ce que ce soit vrai.
+func _until(main: Control, seconds: float, done: Callable) -> void:
+	for i in int(seconds / DT):
+		if done.call(): return
+		main._process(DT)
+
+## Les regles du mini-boss, hors de l'ecran.
 func _gatekeeper() -> void:
-	var w := World.new(); w.awake = true; w._arrive(w.exit.get_center() - Vector2(60, 0)); w.eye = World.POST
-	var f := Fight.new(); f.hunt(w, Fight.GATE, true)
-	for i in 400: f.frame(DT); if f.trap <= 0: break
-	var o := f.boss(); var box := Fight.frame_of(o.at, Fight.MAX_SIZE)
-	var blow := func(x: float) -> float:
-		f.lamp_off = 99; f.safe_for = 0; f.ink = f.full; f.at = Vector2(x, o.at.y); f.v = Vector2.ZERO; f._swell(o, .03)
-		for i in 20: f.frame(DT)
+	var w := Socket.new(World.new()); w._arrive(Socket.START)
+	var f := Fight.new(); f.duel(w); f.trap = .01; f.frame(DT)
+	var o := f.boss()
+	check(o.at == Socket.CENTER and f.foes.size() == 1 and Fight.pins_out(0) == 0 and Fight.pins_out(Fight.TORN) == 8 and Fight.waking(o) > .9, "il dormait dans le processeur, et s'en arrache")
+	f.won = true; f.restart_wave(); check(f.outcome == &"", "RESET ne change pas une victoire en defaite"); f.won = false
+	o.at = Socket.CENTER; o.clock = 9; f.pause = 99; f.lamp_off = 1e6
+	# place : ou elle est ; rush : vers ou elle file, au dernier moment ; block : bouclier leve ce temps avant le coup
+	var face := func(state: int, place: Vector2, rush := Vector2.ZERO, block := -1.0) -> float:
+		o.at = Socket.CENTER; o.dir = Vector2.LEFT; o.open = false; o.beat = 0; o.chain = 0; o.poise = 0; o.last = Fight.SWELL if state == Fight.SWELL else Fight.STAB; o.state = state; o.warn = .23; o.clock = .23; o.v = Vector2.ZERO
+		f.safe_for = 0; f.rush_rest = 0; f.rushing = 0; f.shield = Fight.SHIELD_HP; f.broken = 0; f.ink = f.full; f.at = o.at + place; f.v = Vector2.ZERO; f.steer = Vector2.ZERO; f.guard = false; f.aim_at = o.at
+		var filed := false
+		for i in 90:
+			if rush and not filed and o.clock < .1 and o.state == state: filed = true; f.aim_at = f.at + rush * 500; f.rush()
+			if block >= 0 and o.clock <= block and o.state == state: f.guard = true
+			f.frame(DT)
+			if o.state in [Fight.REST, Fight.STUNNED, Fight.STALK]: break
 		return f.full - f.ink
-	check(blow.call(box.position.x - 20) == 0 and o.frozen(), "hors du cadre, rien ne la touche, et le mini-boss se fige")
+	var half := Fight.FOE_BOX * Fight.MAX_SIZE
+	check(face.call(Fight.SWELL, Vector2(-half.x - 25, 0)) == 0 and not o.frozen(), "s'eloigner : rien ne la touche, mais le mini-boss ne se fige pas")
+	check(face.call(Fight.SWELL, Vector2(30 - half.x, 0)) > Fight.MAX_HIT - 2 and not o.frozen(), "dans le cadre, elle est touchee")
+	check(face.call(Fight.SWELL, Vector2(60 - half.x, 0), Vector2.LEFT) == 0 and o.frozen() and f.lamp_off > 0, "une ruee au dernier moment : il se fige, et l'oeil se ferme")
 	var hp := o.hp; f._hurt(o, 1, Vector2.RIGHT, 0); check(hp - o.hp == Fight.BOSS_FROZEN, "fige, il prend triple")
-	check(blow.call(box.position.x + 30) > Fight.MAX_HIT - 1 and not o.frozen(), "dans le cadre, elle est touchee, et il ne se fige pas")
-	o.hp = Fight.BOSS_HP * 2 / 3 + 1; f.to_come = 0; f._hurt(o, 1, Vector2.RIGHT, 0)
+	check(face.call(Fight.POINT, Vector2(-180, 0)) >= Fight.STAB_HIT * 3 and not o.frozen(), "rafale : rester devant coute cher")
+	check(face.call(Fight.POINT, Vector2(-180, 0), Vector2.UP) == 0 and o.frozen(), "une ruee de cote l'evite, et il se fige")
+	check(face.call(Fight.POINT, Vector2(-180, 0), Vector2.ZERO, .1) == 0 and o.frozen() and o.state == Fight.STUNNED, "le premier coup se pare")
+	check(face.call(Fight.POINT, Vector2(-180, 0), Vector2.ZERO, .23) == 0 and not o.frozen() and f.shield < Fight.SHIELD_HP - Fight.STAB_SHIELD * 2, "bouclier leve trop tot : il encaisse, sans le figer")
+	o.beat = 0; var same := true; var edge := Fight.STAB_HALF + Fight.BODY * .4
+	for y: float in [0.0, edge - 3, edge + 3]: same = same and (face.call(Fight.POINT, Vector2(-180, y)) > 0) == (y < edge)
+	check(same and Fight.STAB_LOCK * Fight.SPEED > edge, "son couloir est celui qu'on voit, et on en sort en courant")
+	check(face.call(Fight.SWELL, Vector2(60 - half.x, 0), Vector2.RIGHT) == 0 and o.frozen(), "filer vers lui ne la punit pas : le coup traverse ne touche plus")
+	# les blocs
+	var b := f.blocks[0]; var bad := 0
+	for i in 3000:
+		var l := Vector2(randf_range(200, 1400), 92) if i % 2 else Vector2(randf_range(200, 1400), randf_range(180, 760)); var p := Vector2(randf_range(180, 1420), randf_range(180, 760))
+		if b.reach(l) < 5 or absf(b.reach(p)) < 2: continue
+		var cut := b.has(p)
+		for j in 3: cut = cut or Geometry2D.segment_intersects_segment(l, p, b.shape[j], b.shape[(j + 1) % 3]) != null
+		var out := Fight.shadow_of(l, b.shape, 1e6).slice(0, 6); var worst := -INF
+		for q in out: worst = maxf(worst, q.x * p.x + q.y * p.y + q.z)
+		if (worst < 0) != cut and not (b.has(p) and worst < 2) and absf(worst) > 1: bad += 1
+	check(bad == 0, "l'ombre d'un bloc est exacte : %d ecarts sur 3000" % bad)
+	for turn in 2:
+		o.at = b.at + Vector2(290, 0); o.dir = Vector2.LEFT; o.open = false; o.snap = false; o.state = Fight.CHARGE; o.left = 400; f.at = Vector2(1200, 700); f.guard = false
+		for i in 40: f.frame(DT); if o.state == Fight.REST: break
+		if turn == 0: check(o.frozen() and b.hp == 1 and f.blocks.size() == 2, "sa charge fend un bloc, et il se fige")
+	check(o.frozen() and f.blocks.size() == 1 and w.blocks.size() == 1 and w.fallen.has(b), "la suivante le brise")
+	f.shy = Fight.SHY; var calm := f.bored(); f.shy = Fight.SHY * 2; check(calm == 0 and f.bored() == 1, "courir en rond finit par enerver le projecteur"); f.shy = 0
+	# il ne se repete pas
+	var last := -1; var again := 0; var seen := {}
+	o.state = Fight.STALK; o.clock = 0
+	for i in 60 * 60:
+		f.ink = f.full; f.dead = 0; f.steer = Vector2.from_angle(i * .01); f.frame(DT)
+		if o.state in [Fight.SWELL, Fight.AWAY, Fight.POINT, Fight.AIM] and o.clock >= o.warn - DT * 1.5 and o.chain == 0: if o.last == last: again += 1
+		if o.state in [Fight.REST, Fight.STUNNED]: last = o.last
+		if o.state == Fight.STALK: last = o.last
+		seen[o.last] = true
+		if i % 600 == 0: o.chain = 0
+	check(again == 0 and seen.size() >= 3, "jamais deux fois de suite la meme attaque")
+	o.state = Fight.STALK; o.clock = 9; o.poise = 0; o.hp = Fight.BOSS_HP * 2 / 3 + 1; f.to_come = 0; f._hurt(o, 1, Vector2.RIGHT, 0)
 	check(o.stage == 1 and o.frozen() and f.to_come == Fight.BOSS_CALL, "un cadenas saute : il se fige et appelle une Sentinelle")
 	# son dessin : les pieds suivent, deux voisins ne quittent jamais le sol ensemble, puis il reste une carcasse
 	var k := Keeper.new(); var good := true; o.state = Fight.STALK; o.grown = Fight.BOSS
 	for i in 120:
 		o.v = Vector2(150, 60); o.at += o.v * DT; k.advance(o, f.at, DT)
-		for n in 8: good = good and k.foot[n].distance_to(o.at) < 330 and (k._k[n] >= 1 or k._k[k._twin(n)] >= 1 or k.foot[n].distance_to(o.at + k._rest(n)) > 60)
+		for j in 8: good = good and k.foot[j].distance_to(o.at) < 330 and (k._k[j] >= 1 or k._k[k._twin(j)] >= 1 or k.foot[j].distance_to(o.at + k._rest(j)) > 60)
 	check(good, "ses huit pattes marchent")
 	k.advance(null, f.at, DT); check(k.shown() and k.wreck > 2, "detruit, il reste par terre")
-	for i in 160: k.advance(null, f.at, DT)
-	check(not k.shown(), "puis il disparait")
 	o.hp = 1; f._hurt(o, 1, Vector2.RIGHT, 0); check(f.foes.is_empty() and f.to_come == 0, "lui detruit, il ne reste personne")
 
 func _pump(main: Control, seconds: float) -> void:

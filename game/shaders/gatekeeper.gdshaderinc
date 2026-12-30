@@ -4,31 +4,36 @@
 uniform vec4 keep;                      // x, y, taille (comme foe_big), présence
 uniform vec4 keep_is;                   // volets (0 fermés, 1 ouverts), chaleur (0 calme, 1 il va frapper), cadenas brisés (0 à 3), touché
 uniform vec4 keep_to;                   // où il regarde (x, y), inclinaison, plantage (1 : ne répond plus)
+uniform float keep_up = 1.;             // 0 : une puce endormie, à plat dans son socle
 uniform vec4 leg[8];                    // genou et pied, depuis son centre
 uniform vec2 leg_root[8];
+uniform float leg_is[8];                // 1 : une lame, levée ou en train de frapper
 
 float bar_of(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 d = b - a; float h = clamp(dot(p - a, d) / max(dot(d, d), 1.), 0., 1.); return length(p - a - d * h) - mix(ra, rb, h); }
 float rect(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 
 vec3 keeper(vec3 c, vec2 P, vec3 light_) {
 	vec2 V = P - keep.xy;
-	if (keep.w <= 0. || max(abs(V.x) - 34. * keep.z, abs(V.y) - 31. * keep.z) > 190.) { return c; }
+	if (keep.w <= 0. || max(abs(V.x) - 34. * keep.z, abs(V.y) - 31. * keep.z) > 240.) { return c; }
 	float s = min(keep.z, 3.05), px = .9 / s, hot = keep_is.y, dead = keep_to.w, broke = keep_is.z;
 	vec3 eye_ = mix(mix(vec3(.42, .95, .82), vec3(1., .80, .26), hot), vec3(1., .42, .50), dead);      // turquoise, puis jaune : le code des Sentinelles
+	eye_ *= .06 + .94 * keep_up;
 	float here = step(h1(floor(V / vec2(15., 9.)) + floor(time * 14.)), keep.w);
-	c *= 1. - .50 * keep.w * smoothstep(34., -14., rect(V - vec2(0., 20.), vec2(30., 27.) * s, 20.));      // son ombre portée : il est haut sur pattes
+	c *= 1. - .50 * keep.w * keep_up * smoothstep(34., -14., rect(V - vec2(0., 20.), vec2(30., 27.) * s, 20.));      // son ombre portée : il est haut sur pattes
 
 	// les pattes : l'or des broches, un genou, une pointe
 	for (int i = 0; i < 8; i++) {
 		vec2 a = leg_root[i], k = leg[i].xy, f = leg[i].zw;
-		c *= 1. - .34 * keep.w * smoothstep(9., -2., length((V - f) * vec2(1., 1.7)) - 4.);
-		float up_ = bar_of(V, a, k, 9.5, 6.5), low = bar_of(V, k, f, 6.5, 1.6), q = min(min(up_, low), length(V - k) - 8.5);
+		float cut = leg_is[i];
+		c *= 1. - .34 * keep.w * keep_up * smoothstep(9., -2., length((V - f) * vec2(1., 1.7)) - 4.);
+		float up_ = bar_of(V, a, k, 9.5, 6.5), low = bar_of(V, k, f, mix(6.5, 10.5, cut), mix(1.6, .2, cut)), q = min(min(up_, low), length(V - k) - 8.5);
 		if (q > 3.) { continue; }
 		vec2 d = normalize(up_ < low ? k - a : f - k), side = vec2(-d.y, d.x) * (d.x > 0. ? 1. : -1.);
 		float shine = dot(V - (up_ < low ? a : k), side);
 		vec3 g = mix(vec3(.44, .25, .10), vec3(1., .77, .34), smoothstep(5., -4., shine));
 		g = mix(g, vec3(1., .95, .72), smoothstep(1.4, .4, abs(shine + 2.6)) * .8);
 		if (length(V - k) < 8.5) { g = mix(vec3(.20, .17, .23), vec3(.42, .38, .46), smoothstep(5., -5., V.y - k.y)); g = mix(g, eye_, smoothstep(3.4, 2.2, length(V - k)) * (.45 + .3 * broke)); }
+		if (low <= up_) { g = mix(g, mix(vec3(.62, .58, .66), vec3(1.35, 1.28, 1.10), step(0., shine)), cut * .85); g += eye_ * cut * .55 * smoothstep(2.6, .0, abs(shine)); }      // la lame : une arête, une face claire, une face sombre
 		g = g * light_ * 1.12 + eye_ * .10 * hot;
 		c = mix(c, mix(g, vec3(.05, .03, .06), smoothstep(-2.6, -1.4, q)), smoothstep(.9, -.9, q) * here);
 	}

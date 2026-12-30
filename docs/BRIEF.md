@@ -1,9 +1,9 @@
-# Chantier proposé : l'arène et ses combattants
+# Chantier en cours : l'arène et ses combattants
 
-Un seul chantier à la fois. **En attente de l'accord de Moussa.** Le précédent, l'intro, deuxième version, est livré et joué : voir `docs/ESSAIS.md`.
+Un seul chantier à la fois. **Validé par Moussa le 30 décembre 2026**, avec une attaque de plus pour le Gatekeeper, puis un dessin de l'arène et une entrée en scène. **Livré le même jour, à juger en jouant.** Les notes d'origine sont dans `docs/ESSAIS.md`.
 
 ## Pourquoi
-Le combat de la sortie n'a pas son lieu, et il est résolu dès qu'on l'a compris : reculer d'un pas étourdit le Gatekeeper. Un robot qui ne fait que cela gagne 24 fois sur 24, en 24 secondes, avec 91 % de sa vie. Les Sentinelles, elles, foncent sur les abris sans réfléchir.
+Le combat de la sortie n'avait pas son lieu, et il était résolu dès qu'on l'avait compris : reculer d'un pas étourdissait le Gatekeeper. Un robot qui ne faisait que cela gagnait 24 fois sur 24, en 24 secondes. Les Sentinelles, elles, fonçaient sur les abris sans réfléchir : un robot qui restait sous la première fenêtre s'en sortait 81 fois sur 84, en 4 secondes.
 
 ## À la fin, le joueur doit
 - **sentir**, en entrant, qu'il est dans une arène et qu'il n'en sortira pas ;
@@ -11,31 +11,57 @@ Le combat de la sortie n'a pas son lieu, et il est résolu dès qu'on l'a compri
 - **se méfier** de son abri : il protège de la lumière, pas des Sentinelles.
 
 ## Le lieu [D]
-Un colisée sur le socle d'un processeur : sol doré, grand centre dégagé, l'entrée se referme. Dans les gradins, des Sentinelles et des programmes regardent. L'œil de ROGUE est au-dessus, comme un empereur. Quatre piliers fins donnent la seule ombre.
+Une fosse rectangulaire, bleue et violette, **d'après le dessin de Moussa** (`docs/dessins/arene.png`), derrière la porte de la forêt. Un seul écran, immobile.
+- **Entrée, 5 secondes, une seule fois :** la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge et se braque sur le processeur, au milieu. **Le Gatekeeper en est une pièce :** ses broches sautent une à une, puis il s'arrache, et son trou reste. Aux essais suivants, 2 secondes.
+- **Public :** des fenêtres de toutes les tailles, serrées tout autour, qui trépignent, font la ola et brandissent des pancartes.
+- **Lumière :** l'œil suit MODE 4 avec un projecteur, plus étroit et plus lent qu'elle. Deux grands blocs triangulaires donnent la seule ombre.
+- **Tombée :** elle se retrouve devant la porte, dans la forêt. Elle peut recommencer tout de suite, ou aller chercher des process.
+- **Gagné :** le silence, les gradins se vident, la porte s'ouvre, et le joueur sort quand il veut.
 
-## Le Gatekeeper [P]
-Au cinquième essai, Moussa avait dit de ne pas changer le boss [D]. Le sixième dit qu'il est trop prévisible. **À confirmer, donc.** Son dessin, ses attaques, ses trois cadenas et sa vie ne changeraient pas, seulement ce qui le fige :
+## Le Gatekeeper [D]
+Son dessin et ses trois cadenas ne changent pas. Sa vie passe de 180 à 300 : c'est ce qui fait durer le combat une minute. En échange, chaque cadenas brisé rend 40 de vie à MODE 4.
 
-| Ce que fait le joueur | Aujourd'hui | Proposé |
-|---|---|---|
-| Il s'éloigne en marchant | Figé 1,6 seconde, coups triples | Il enchaîne aussitôt sur une autre attaque |
-| Il traverse l'attaque en fonçant (ESPACE), au dernier moment | Rien de plus | Figé |
-| Parade parfaite | Figé | Figé |
-| Il l'attire contre un pilier | N'existe pas | Figé plus longtemps, mais le pilier casse : une ombre de moins |
+| Ce que fait le joueur | Résultat |
+|---|---|
+| Il s'éloigne en marchant | Rien : il enchaîne aussitôt |
+| Il fonce (ESPACE) à travers l'attaque, au dernier moment | Figé 1,6 s |
+| Parade parfaite | Figé 1,8 s |
+| Il l'attire contre un bloc | Figé 2,6 s. Le premier choc fend le bloc, le second le brise : une ombre de moins |
+| Il court en rond | Le projecteur s'énerve : plus rapide, il brûle davantage |
 
-Il ne fait jamais deux fois de suite la même attaque, et chacune reste annoncée comme aujourd'hui.
+Il choisit au hasard parmi ce qui a un sens à cette distance, jamais deux fois de suite la même attaque.
+- **Maximize, Minimize, Charge :** comme avant.
+- **Burst**, la nouvelle : il lève quatre pattes acérées, un couloir se dessine vers MODE 4, puis il frappe cinq fois en avançant. La direction se fixe 0,24 s avant le premier coup : on esquive de côté, ou on lève le bouclier à cet instant précis. Reculer ne sert à rien, il avance plus vite. Un bouclier levé trop tôt tient, mais y laisse presque tout.
 
-## Les Sentinelles [P]
-- MODE 4 est sous une fenêtre : elles ne chargent plus dedans. L'une vient pousser l'abri, les autres attendent à la sortie.
-- Elles n'attaquent pas toutes au même rythme : parer en cadence ne suffit plus.
-- Pas plus de vie, pas plus nombreuses.
+## Les Sentinelles [D]
+- **Abri :** elles ne chargent plus dans les fenêtres. La plus proche vient pousser celle qui cache MODE 4, avec une annonce de 0,45 s. Les autres attendent autour.
+- **Obstacle :** si rien ne passe, elles changent de côté.
+- **Rythme :** chaque charge s'annonce vite (0,38 s) ou se fait attendre (0,67 s).
+- Pas plus de vie, pas plus nombreuses. Se cacher marche encore, si on les sème d'abord.
+
+## Ce que le joueur apprend, dans l'ordre
+1. Pendant que le Gatekeeper se réveille, les commandes.
+2. Le bandeau du début lui dit de foncer à travers les coups, puis de frapper.
+3. Toutes les quatre attaques sans oser, le jeu le lui redit.
+4. Au premier cadenas brisé, on lui parle des blocs.
 
 ## On ne touche pas
-Le dessin du Gatekeeper et des Sentinelles, les musiques, les bruits, l'épée, la ruée, le bouclier.
+Le dessin du Gatekeeper et des Sentinelles, les musiques, l'épée, la ruée, le bouclier. Six bruits s'ajoutent : la rumeur du public, ses cris, les broches qui sautent, les pattes qui se lèvent, les pattes qui frappent, l'esquive réussie.
 
 ## Fini quand
 - Le robot qui recule gagne moins d'une fois sur trois.
-- Le robot habile gagne de 19 à 23 fois sur 24, comme aujourd'hui : la difficulté approuvée ne bouge pas pour qui joue bien.
-- Le combat dure de 60 à 90 secondes, contre 24 aujourd'hui.
+- Le robot habile gagne de 19 à 23 fois sur 24, comme avant.
+- Le combat dure de 60 à 90 secondes, contre 24 avant.
+- Le robot qui reste sous une fenêtre ne s'en sort plus une fois sur deux ; celui qui fuit, autant qu'avant.
 - Le testeur, devant une photo, dit « une arène » sans qu'on le lui souffle.
 - Moussa a joué.
+
+## Mesuré à la livraison
+| | Avant | Maintenant |
+|---|---|---|
+| Le robot qui recule gagne | 24 sur 24 | 0 sur 24 |
+| Celui qui court en rond | | 0 sur 24 |
+| Le robot moyen | | 21 sur 48 |
+| Le robot habile | 21 sur 24 | 40 sur 48 |
+| Durée d'un combat | 24 s | 60 s |
+| Rester sous une fenêtre, dans la forêt, permet de s'échapper | 81 sur 84 | 13 sur 84 |

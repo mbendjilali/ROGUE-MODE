@@ -282,20 +282,20 @@ func _draw_trace() -> void:
 	_o = Vector2.ZERO
 	_her(o + Vector2(38, h - 67), 1.15, (world as Desktop).wild if letter else 1.0)
 
-## Le mini-boss : son nom, et ses trois cadenas.
+## Le mini-boss : son nom, et ses trois cadenas. En bas : en haut, c'est la loge de ROGUE.
 func _draw_boss() -> void:
 	var b := fight.boss()
 	if fight.trap > 0 or b == null and not fight.won: return
 	var n := Fight.BOSS_LOCKS
 	var hp := float(b.hp) if b else 0.0
 	var part := float(Fight.BOSS_HP) / n
-	_rect(480, 48, 640, 50, Color(.05, .03, .07, .74))
-	_text(Texts.BOSS, 800, 61, 26, PAPER, TITLE, 0, 1)
+	_rect(480, 838, 640, 50, Color(.05, .03, .07, .74))
+	_text(Texts.BOSS, 800, 851, 26, PAPER, TITLE, 0, 1)
 	for i in n:                          # le dernier cadenas à gauche : la barre se vide vers lui
 		var k := clampf((hp - i * part) / part, 0, 1)
 		var x := 500 + i * 204.0
-		_rect(x, 76, 192, 14, Color("#1a0f16")); _rect(x + 2, 78, 188 * k, 10, Color("#ec6a33") if b and b.flash <= 0 else PAPER)
-		padlock(self, Vector2(x + 96, 84), 1.7, Color("#e8b04a") if k > 0 else Color("#5d4a44"))
+		_rect(x, 866, 192, 14, Color("#1a0f16")); _rect(x + 2, 868, 188 * k, 10, Color("#ec6a33") if b and b.flash <= 0 else PAPER)
+		padlock(self, Vector2(x + 96, 874), 1.7, Color("#e8b04a") if k > 0 else Color("#5d4a44"))
 
 # ---------- carte de la forêt ----------
 

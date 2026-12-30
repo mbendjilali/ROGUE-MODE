@@ -44,12 +44,15 @@ func step(dt: float) -> void:
 	var me := world.at
 	var want := world.v if world.v.length() > 20 else (world.eye - me if world.seen > 0 else world.target - me if world.target != Vector2.INF else _look)
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
-	keeper = Keeper.new() if keeper.shown() else keeper
+	_forget()
 	_mark += dt
 	if world.target != _last: _last = world.target; _mark = 0
 	_says_t -= dt
 	if _says_t < -1.2 and world.worry() == 0: _remark()
 	queue_redraw()
+
+## Le mini-boss ne passe pas d'un combat à l'exploration.
+func _forget() -> void: if keeper.shown(): keeper = Keeper.new()
 
 ## Près d'une fenêtre qu'elle n'a pas encore vue, elle en dit un mot : le joueur sait ce qu'elle en a compris.
 func _remark() -> void:
@@ -88,10 +91,10 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for l in world.lamps:
 		if light.size() < 10 and _near(l.at, l.r): light.append(Vector4(l.at.x - cam.x, l.at.y - cam.y, l.r if l.off <= 0 else 1.0, 1 if l.off <= 0 else 0)); about.append(Vector4(0, 10, 0, 0))
 	var hush := PackedVector4Array()
-	for r: Rect2 in world.zones.slice(1).map(func(z: World.Zone) -> Rect2: return z.box) + [world.rooms[0][0]]: hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
+	for r: Rect2 in world.zones.slice(1).map(func(z: World.Zone) -> Rect2: return z.box) + world.rooms.slice(0, 1).map(func(r: Array) -> Rect2: return r[0]): hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
 	var n := light.size()
 	light.resize(10); about.resize(10)
-	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0]]:
+	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)]]:
 		m.set_shader_parameter(k[0], k[1])
 
 ## L'œil, dessiné par post.gdshader. flick : son éclat.
@@ -128,7 +131,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	var nf := foe.size()
 	foe.resize(8); foe_is.resize(8); size.resize(8)
 	var values := {box = box, info = info, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
-		 keep = Vector4.ZERO, keep_at = -1, wild = 1.0, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
+		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
 		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])

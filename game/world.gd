@@ -14,7 +14,7 @@ signal repaint                           # un programme arrêté ou relancé : l
 signal stopped(q: Program)
 signal jumped                            # passée d'un dossier à l'autre
 signal read(id: String)                  # elle a trouvé une trace
-signal guarded                           # elle atteint la sortie : combat, sans fuite possible
+signal guarded                           # elle passe la porte : le colisée
 signal ended                             # elle est sortie
 
 const CELL := Logic.CELL
@@ -187,6 +187,7 @@ var time := 0.0
 var fights := 0
 var hides := 0
 var falls := 0
+var duels := 0                           # entrées dans le colisée
 var clicks := 0.0                        # secondes passées à marcher, appelée d'un clic
 var keys := 0.0                          # …et au clavier
 var visited := PackedByteArray()         # brouillard de la carte, 16 x 9
@@ -262,7 +263,7 @@ func _add_win(d: Dictionary, zone: int) -> void:
 
 ## Le jeu commence, ou recommence.
 func begin() -> void:
-	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; clicks = 0; keys = 0
+	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; duels = 0; clicks = 0; keys = 0
 	over = false; modal = false; gone = 0; awake = false; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
@@ -430,7 +431,7 @@ func in_light(p: Vector2) -> bool: return lamps.any(func(l: Lamp) -> bool: retur
 func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
 ## Leur regard s'arrête aux clôtures : dans un puzzle ou dans une cache, seules les lampes fixes la menacent.
-func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms[0][0].has_point(p)      # la première pièce est la cache
+func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms and rooms[0][0].has_point(p)      # la première pièce est la cache
 
 func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
 	var d := p.distance_to(from)
@@ -781,6 +782,9 @@ func _reach_out() -> void:
 		doubt = 0; wait = .12; burst = .7
 		noise.emit(&"passage"); jumped.emit()
 
+## Le monde dont on raconte le voyage à la fin : celui-ci, ou la forêt, vue du colisée.
+func trip() -> World: return self
+
 ## Le « glitched process » accumulé : les ressources des programmes arrêtés.
 func process() -> float: return PROCESS * programs.filter(func(q: Program) -> bool: return q.dead).size()
 
@@ -944,6 +948,10 @@ func resume(f: Fight, how: StringName) -> void:
 func _free(p: Vector2) -> Vector2:
 	var c := _near(p, 30)
 	return p if dark(p) or c.x < 0 else (Vector2(c) + Vector2(.5, .5)) * CELL
+
+## Partie par un menu au milieu d'un combat : on la retrouve là où elle était, ou devant la porte.
+func rest() -> void:
+	_arrive(_free(Vector2(exit.position.x - 130, exit.get_center().y) if exit.grow(40).has_point(at) else at)); dazed = maxf(dazed, 4)
 
 func leave() -> void: over = true; burst = 1; noise.emit(&"swallow")
 
