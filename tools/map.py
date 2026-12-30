@@ -65,6 +65,7 @@ def ok(x,y,r):
         for m in k["mouths"]:
             if seg(x,y,m[:2],m[2:])<r+130: return False
     return math.hypot(max(exit_[0]-x,0),max(exit_[1]-y,y-exit_[1]-exit_[3],0))>r+140
+arena=[4090,430,4560,860]                # devant la sortie : de la place pour le mini-boss, enleve apres coup pour ne pas deplacer le reste
 n0=len(props)
 for r0,n in [(150,3),(130,8),(110,10),(90,12),(66,10),(54,10),(46,10)]:
     done=0
@@ -72,6 +73,7 @@ for r0,n in [(150,3),(130,8),(110,10),(90,12),(66,10),(54,10),(46,10)]:
         if done>=n: break
         r=r0+random.randint(-6,6); x,y=random.randint(0,4800),random.randint(0,2700)
         if ok(x,y,r): props.append({"kind":"tree" if r>80 else random.choice(["cap","coil","cap"]),"x":x,"y":y,"r":r}); done+=1
+props=[p for i,p in enumerate(props) if i<n0 or math.hypot(max(arena[0]-p["x"],p["x"]-arena[2],0),max(arena[1]-p["y"],p["y"]-arena[3],0))>p["r"]]
 d={"size":[4800,2700],"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":rooms,"exit":exit_,"eye":{"nodes":nodes,"roads":roads}}
 s=json.dumps(d); 
 out="{\n"+",\n".join('"%s":%s'%(k,("[\n"+",\n".join(json.dumps(e,separators=(",",":")) for e in v)+"\n]") if isinstance(v,list) and v and isinstance(v[0],dict) else json.dumps(v,separators=(",",":"))) for k,v in d.items())+"\n}\n"

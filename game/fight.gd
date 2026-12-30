@@ -7,6 +7,7 @@ class_name Fight extends RefCounted
 ## il arrête sa charge. Les Sentinelles se placent exprès à l'opposé de la lampe.
 
 signal noise(sound: StringName)
+signal cue(name: String, under: String, seconds: float)      # bandeau
 signal spoken(text: String)
 signal spark(at: Vector2, dir: Vector2, kind: int, count: int)      # kind : 0 encre, 1 métal, 2 éclat de fenêtre, 3 impact d'épée
 
@@ -131,7 +132,31 @@ const TRUNK := -8.0                      # on entre un peu sous le feuillage, pa
 const TAKE := 2.2                        # elle brandit l'objet
 # une poursuite sur la grande carte : une vague de plus en plus fournie, puis le calme
 const HUNTS := [[[2, 2, 1, 1, .42, .75, 0]], [[3, 2, 2, 1, .46, .80, 0]], [[4, 3, 2, 1, .50, .85, 0]], [[4, 3, 2, 2, .54, .90, 0]]]
-const GATE := [[3, 2, 2, 1, .48, .85, 0], [4, 3, 2, 2, .54, .95, 1]]      # la sortie est gardée
+# la sortie : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
+# il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
+const GATE := [[0, 3, 2, 1, .46, .85, 0]]
+const BOSS := 2.9                        # taille
+const BOSS_HP := 180
+const BOSS_LOCKS := 3
+const BOSS_GAIN := 25.0                  # vie rendue quand un cadenas saute
+const BOSS_POISE := 6.0                  # assommé une fois, il ne l'est plus avant ce temps
+const BOSS_GIRTH := 48.0                 # devant un arbre ou une clôture : plus fin que sa fenêtre
+const BOSS_SPEED := 150.0
+const BOSS_CALL := 2                     # Sentinelles appelées à chaque cadenas brisé
+const BOSS_REST := 1.3                   # après une attaque ratée ou bloquée, il ne répond plus : c'est le moment de frapper
+const BOSS_AGAIN := .5                   # si elle a porté, il repart aussitôt
+const BOSS_FROZEN := 3                   # les coups comptent alors triple
+# « maximize » : il s'agrandit d'un coup. Un cadre montre jusqu'où
+const MAX_NEAR := 290.0
+const MAX_SIZE := 6.9
+const MAX_WARN := 1.0
+const MAX_TIME := .16
+const MAX_HIT := 28.0
+const MAX_SHIELD := 70.0                 # le bouclier l'arrête, mais y laisse beaucoup
+# « minimize » : il disparaît, son cadre la suit, puis il retombe dessus
+const AIR := 1.15
+const AIR_LOCK := .5                     # le cadre ne bouge plus : en courant tout droit, on en sort de justesse
+const LAND_SIZE := 4.2
 const ORBITS := [Vector2(715, 350), Vector2(640, 315)]      # le tour de la lampe : arène, grande carte (la caméra bouge un peu)
 const GATE_TRAP := 3.4                   # à la sortie, le temps de tout voir arriver avant de se battre
 const HUNT_REACH := 1250.0               # l'œil éclaire plus loin qu'en patrouille, mais jamais toute la carte
@@ -141,7 +166,7 @@ const HUNT_DRAIN := 15.0                 # l'œil y brûle moins que dans l'arè
 const LOSE := 3.2                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
 const UNSEEN := .25                      # au-delà, elles la cherchent là où elles l'ont vue
 
-enum { ARRIVE, STALK, AIM, CHARGE, REST, STUNNED }
+enum { ARRIVE, STALK, AIM, CHARGE, REST, STUNNED, SWELL, BLOW, AWAY }      # les trois derniers : le mini-boss seulement
 
 class Pane:                              # fenêtre : un abri qu'on peut pousser
 	var box: Rect2
@@ -160,6 +185,17 @@ class Foe:
 	var v := Vector2.ZERO
 	var hp := FOE_HP
 	var big := false
+	var boss := false                    # le Gatekeeper ; il est aussi « big »
+	var grown := 1.0                     # taille à l'écran, et celle de son ombre
+	var stage := 0                       # cadenas brisés
+	var spot := Vector2.ZERO             # là où il va retomber
+	var last := STALK                    # sa dernière attaque
+	var hits := false                    # ce coup a déjà touché
+	var small := 1.0                     # « maximize » : taille au départ, et à l'arrivée
+	var wide := 1.0
+	func there() -> bool: return state != ARRIVE and state != AWAY
+	func frozen() -> bool: return boss and state in [REST, STUNNED] and not landed      # « Not Responding » : l'épée lui fait plus mal
+	var landed := false                  # …sauf si sa dernière attaque l'a blessée
 	var k := 1.0                         # taille
 	var state := ARRIVE
 	var clock := .9
@@ -314,7 +350,7 @@ func ambush(s: Logic.Situation, door: Logic.Door, from: Vector2) -> void:
 func hunt(w: World, plan: Array, closed := false) -> void:
 	waves = plan; hunting = true; sealed = closed; _world = w; light_reach = World.EYE_REACH; drain = HUNT_DRAIN
 	field = Rect2(Vector2.ZERO, w.size); at = w.at; home = w.at; middle = _framed(w.at); known = w.at; orbit = ORBITS[1]
-	full = INK + World.TRACE_INK * w.found.size()
+	full = INK + w.process()
 	layout = []
 	for i in w.wins.size():
 		var b := w.wins[i]
@@ -332,7 +368,7 @@ func hunt(w: World, plan: Array, closed := false) -> void:
 		spark.emit.call_deferred(lamp, Vector2.ZERO, 2, 18)
 	beam = (at - lamp).angle()
 	for q in w.patrols:                  # celles qui étaient là entrent dans le combat, là où elles sont
-		if joined.size() >= waves[0][1] or q != w.caller and not (w.looking(q) and q.at.distance_to(at) < 620): continue
+		if closed or joined.size() >= waves[0][1] or q != w.caller and not (w.looking(q) and q.at.distance_to(at) < 620): continue
 		joined.append(q); to_come -= 1
 		var f := Foe.new()
 		f.at = _clear(q.at, FOE + 2); f.dir = Vector2.from_angle(q.dir); f.state = STALK; f.clock = .45; f.carry = q.carry
@@ -340,7 +376,7 @@ func hunt(w: World, plan: Array, closed := false) -> void:
 	dropped = at
 	if not closed: return
 	trap = GATE_TRAP; lamp_off = GATE_TRAP - TRAP_LIGHT; safe_for = 0; burst = 1      # la sortie se referme et la repousse ; on voit tout arriver
-	home = _clear(Vector2(w.exit.position.x - 270, w.exit.get_center().y + 40), BODY + 4)
+	home = _clear(Vector2(w.exit.position.x - 320, w.exit.get_center().y + 190), BODY + 4)
 	noise.emit(&"trap")
 
 ## Le milieu de ce que montre la caméra quand elle suit p : au bord de la carte, l'écran s'arrête.
@@ -358,7 +394,7 @@ func _watch(dt: float) -> void:
 	_near_t -= dt
 	if _near_t <= 0: _gather()
 	var far := SIGHT_UNDER if covered() else SIGHT
-	if light > 0 or rampage > 0 or foes.any(func(f: Foe) -> bool: return f.state != ARRIVE and f.at.distance_to(at) < far * (1.15 if f.big else 1.0) and _sight(f.at, at)):
+	if sealed or light > 0 or rampage > 0 or foes.any(func(f: Foe) -> bool: return f.there() and f.at.distance_to(at) < far * (1.15 if f.big else 1.0) and _sight(f.at, at)):
 		known = at; lost = maxf(0, lost - dt * 4)
 		return
 	lost += dt
@@ -476,7 +512,7 @@ func _cast() -> void:
 	for w in panes:
 		if w.shown > .5 and not (hunting and w.box.grow(20).has_point(lamp)): shades.append(shadow_of(lamp, _corners(w.box.get_center(), w.box.size / 2), PANE_T))
 	for f in foes:
-		if f.state != ARRIVE: shades.append(shadow_of(lamp, _corners(f.at, FOE_BOX * f.k), FOE_T))
+		if f.there(): shades.append(shadow_of(lamp, _corners(f.at, FOE_BOX * f.grown), FOE_T))
 	if guarding: shades.append(shadow_of(lamp, _corners(shield_center(), SHIELD, aim.angle()), SHIELD_T))
 
 func shield_center() -> Vector2: return at + aim * SHIELD_AT
@@ -552,11 +588,13 @@ func _trapped(dt: float) -> void:
 	at = _clear(at.lerp(home, 1 - exp(-dt * 5)), BODY)
 	if hunting:
 		pause -= dt
-		if trap < 2.5 and pause <= 0 and to_come > 0 and foes.size() < waves[0][1]: _summon(); pause = .3
+		if trap < 2.6 and foes.is_empty(): _call_boss()
 		for f in foes: f.clock = maxf(.05, f.clock - dt)
 	if aim_at.distance_to(at) > 4: aim = at.direction_to(aim_at)
 	_drag_trail(dt)
-	if trap <= 0: safe_for = 1; pause = 1; noise.emit(&"wave"); spoken.emit(Texts.TRAP_HELP)
+	if trap <= 0:
+		safe_for = 1; pause = 1; noise.emit(&"wave"); spoken.emit(Texts.TRAP_HELP)
+		if hunting: cue.emit(Texts.BOSS, Texts.BOSS_CUES[0], 2.6)
 
 ## La dernière est tombée : la nuit revient, l'objet luit par terre. Elle va le prendre, puis la faille s'ouvre.
 func _collect(dt: float) -> void:
@@ -617,7 +655,7 @@ func _summon() -> void:
 	var f := Foe.new()
 	var total: int = waves[wave][0]
 	if to_come in ([1] if prize and waves[wave][6] else [[], [total / 2], [total * 2 / 3, 1]][waves[wave][6]]):      # au milieu de la vague, le second pour finir
-		f.big = true; f.k = BIG; f.hp = BIG_HP; f.clock = 1.3
+		f.big = true; f.k = BIG; f.grown = BIG; f.hp = BIG_HP; f.clock = 1.3
 	var a := (at - middle).angle() + PI + randf_range(-1.1, 1.1)      # loin d'elle
 	f.at = _landing(FOE * f.k) if hunting else _clear((middle + Vector2(cos(a) * 690, sin(a) * 340)).clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), FOE * f.k)
 	_place += 1; f.place = _place % PLACES.size()
@@ -633,6 +671,99 @@ func _landing(r: float) -> Vector2:
 		if Rect2(middle - Vector2(430, 400), Vector2(860, 230)).has_point(p): continue      # le bandeau la cacherait
 		if field.grow(-70).has_point(p) and not _blocked(p, r + 6): return p
 	return _clear(p.clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), r)
+
+# ---------- le mini-boss ----------
+
+## Il sort de la porte elle-même.
+func _call_boss() -> void:
+	var f := Foe.new()
+	f.boss = true; f.big = true; f.k = BOSS; f.grown = BOSS; f.hp = BOSS_HP; f.clock = 1.2
+	f.at = _clear(Vector2(exit_at().x - 175, exit_at().y - 10), BOSS_GIRTH); f.dir = Vector2.LEFT
+	foes.append(f); burst = maxf(burst, .7); noise.emit(&"big")
+
+func exit_at() -> Vector2: return _world.exit.get_center()
+
+func boss() -> Foe:
+	for f in foes: if f.boss: return f
+	return null
+
+## Ses attaques. Vrai : il est occupé, le reste de _move_foe ne le concerne pas.
+func _command(f: Foe, dt: float) -> bool:
+	if f.state not in [SWELL, BLOW, AWAY]: f.grown = lerpf(f.grown, f.k, 1 - exp(-dt * 9))
+	match f.state:
+		STALK:
+			if f.clock > 0 or at.distance_to(known) > 60: return false
+			var far := f.at.distance_to(at)
+			var free := _open_way(f.at, at)
+			if far < MAX_NEAR and (f.last != SWELL or f.stage == 0): _swell(f, MAX_WARN)
+			elif f.last != AWAY and (f.stage > 0 or not free) or not free: _vanish(f, 1 if f.stage == 2 else 0)
+			elif far < 620 or f.patience > 2.5: f.last = CHARGE; f.patience = 0; f.chain = f.stage; f.landed = false; _aim(f, BIG_WARN * (.8 if f.stage == 2 else 1.0))
+			else: return false
+			return true
+		SWELL:
+			f.v = Vector2.ZERO
+			if f.clock <= 0: _blow(f, MAX_SIZE)
+			return true
+		BLOW:
+			f.v = Vector2.ZERO; f.left -= dt
+			f.grown = lerpf(f.small, f.wide, ease(clampf(1 - f.left / MAX_TIME, 0, 1), .4))
+			_crush(f)
+			if f.left > -.10: return true
+			if f.chain > 0 and f.last == AWAY: _vanish(f, f.chain - 1)
+			else: f.state = REST; f.clock = BOSS_AGAIN if f.landed else BOSS_REST
+			return true
+		AWAY:
+			f.v = Vector2.ZERO
+			f.grown = lerpf(.35, f.k, clampf((f.clock - AIR + .2) / .2, 0, 1))
+			if f.clock > AIR_LOCK: f.spot = f.spot.lerp(_clear(at + v * .18, BOSS_GIRTH), 1 - exp(-dt * 9))
+			if f.clock > 0: return true
+			f.at = f.spot; f.grown = LAND_SIZE * .7
+			_blow(f, LAND_SIZE)
+			return true
+	return false
+
+func _swell(f: Foe, seconds: float) -> void:
+	f.landed = false; f.state = SWELL; f.last = SWELL; f.warn = seconds; f.clock = seconds; f.patience = 0; f.chain = 0; f.spot = f.at; noise.emit(&"big_warn")
+
+func _vanish(f: Foe, again: int) -> void:
+	f.landed = false; f.state = AWAY; f.last = AWAY; f.warn = AIR; f.clock = AIR; f.patience = 0; f.chain = again; f.spot = f.at.lerp(at, .5); noise.emit(&"leap")
+
+func _blow(f: Foe, size: float) -> void:
+	f.state = BLOW; f.left = MAX_TIME; f.small = f.grown; f.wide = size; f.hits = false
+	burst = maxf(burst, .55); noise.emit(&"crash"); noise.emit(&"smash")
+	for i in 10: spark.emit(f.at + Vector2.from_angle(i * TAU / 10) * FOE_BOX * size * .8, Vector2.from_angle(i * TAU / 10), 2, 3)
+
+## Le cadre d'une attaque : tout ce qu'il contient est touché. L'écran montre exactement ce rectangle.
+static func frame_of(p: Vector2, size: float) -> Rect2: return Rect2(p - FOE_BOX * size, FOE_BOX * size * 2)
+
+func _crush(f: Foe) -> void:
+	var box := frame_of(f.at, f.grown)
+	for w in panes:
+		if w.struck.has(f) or not w.box.intersects(box): continue
+		_shove(w, (w.box.get_center() - f.at).normalized(), 700, false); w.struck = [f]
+		if not w.fixed: w.hp -= 1.5
+	for o in foes: if o != f and o.there() and box.has_point(o.at): o.v = (o.at - f.at).normalized() * 700
+	if f.hits or not box.grow(BODY * .4).has_point(at) or rushing > 0 or safe_for > 0: return
+	f.hits = true
+	var out := (at - f.at).normalized() if at != f.at else Vector2.DOWN
+	if guarding and aim.dot(-out) > .3:
+		var perfect := guard_for < PERFECT
+		v = out * (260 if perfect else 760); burst = maxf(burst, .5)
+		noise.emit(&"parry_perfect" if perfect else &"parry"); spark.emit(shield_center(), aim, 1, 24)
+		if perfect: parries += 1; lamp_off = 1.8; _charge_fury(FURY_PARRY); f.left = -1; f.chain = 0; f.state = STUNNED; f.clock = STUN_PARRY * 1.6
+		else: safe_for = .3; _wear(MAX_SHIELD)
+		return
+	f.landed = true; ink -= MAX_HIT; safe_for = .9; v = out * 900
+	burst = maxf(burst, .7); noise.emit(&"hurt"); spark.emit(at, out, 0, 24)
+	if ink <= 0: _die()
+
+## Un cadenas saute : il s'arrête un instant, et appelle.
+func _break_lock(f: Foe) -> void:
+	f.stage += 1; f.landed = false
+	_stagger(f, 1.5); f.last = STALK
+	to_come += BOSS_CALL; pause = .8; ink = minf(full, ink + BOSS_GAIN)
+	burst = 1; noise.emit(&"shield_break"); noise.emit(&"big"); spark.emit(f.at + Vector2(0, FOE_BOX.y * f.k), Vector2.DOWN, 1, 40)
+	cue.emit(Texts.BOSS_CUES[f.stage], "", 1.7)
 
 # ---------- la lampe appartient à l'ennemi ----------
 
@@ -726,7 +857,7 @@ func _move_panes(dt: float) -> void:
 				noise.emit(&"thud")
 		if w.thrown and w.v.length() > 190:
 			for f: Foe in foes.duplicate():
-				if f.state != ARRIVE and f not in w.struck and w.box.grow(FOE * f.k + 8).has_point(f.at):
+				if f.there() and f not in w.struck and w.box.grow(FOE * f.k + 8).has_point(f.at):
 					w.struck.append(f); w.v *= .55
 					_charge_fury(FURY_HIT * 2)
 					_hurt(f, 2, w.v.normalized(), 520); _stun(f, STUN)
@@ -768,7 +899,7 @@ func _move_mia(dt: float) -> void:
 ## La ruée blesse et écarte ce qu'elle traverse, et coupe une annonce tant que la direction n'est pas fixée.
 func _ram() -> void:
 	for f: Foe in foes.duplicate():
-		if f.rush_seen == rush_id or f.state == ARRIVE or f.at.distance_to(at) > FOE * f.k + BODY + 14: continue
+		if f.rush_seen == rush_id or not f.there() or f.at.distance_to(at) > FOE * f.k + BODY + 14: continue
 		f.rush_seen = rush_id
 		var aside := rush_dir.orthogonal() * (1.0 if rush_dir.cross(f.at - at) < 0 else -1.0)
 		_charge_fury(FURY_HIT); spark.emit(f.at, rush_dir, 3, 1); burst = maxf(burst, .18)
@@ -784,7 +915,7 @@ func _smash(dt: float) -> void:
 	smash -= dt; safe_for = maxf(safe_for, .15)
 	for f: Foe in foes.duplicate():
 		var d := f.at - at
-		if f.smash_seen == smash_id or f.state == ARRIVE or d.length() > SMASH_REACH + FOE * f.k: continue
+		if f.smash_seen == smash_id or not f.there() or d.length() > SMASH_REACH + FOE * f.k: continue
 		f.smash_seen = smash_id
 		_charge_fury(FURY_HIT); spark.emit(f.at - d.normalized() * FOE * f.k * .5, d.normalized(), 3, 2)
 		_hurt(f, SMASH_HIT, d.normalized(), 760); _stun(f, STUN)
@@ -824,7 +955,7 @@ func _rampage(dt: float) -> void:
 		_super_wish = 0; fury = 0; beats = 0; super_at = at; swing = 0; rushing = 0; smash = 0
 		rampage = SUPER_DRAW + SUPER_BEAT * SUPER_HITS + .12
 		safe_for = rampage + .5; lamp_off = maxf(lamp_off, rampage + .6)
-		marked = foes.filter(func(f: Foe) -> bool: return f.state != ARRIVE and Rect2(at - SUPER_BOX, SUPER_BOX * 2).grow(FOE).has_point(f.at))
+		marked = foes.filter(func(f: Foe) -> bool: return f.there() and Rect2(at - SUPER_BOX, SUPER_BOX * 2).grow(FOE).has_point(f.at))
 		noise.emit(&"super"); burst = maxf(burst, .5)
 	rampage -= dt
 	var t := SUPER_DRAW + SUPER_BEAT * SUPER_HITS + .12 - rampage
@@ -856,7 +987,7 @@ func _swing(dt: float) -> void:
 	var heavy := combo == 2
 	var reach := REACH * (1.2 if heavy else 1.0)
 	for f: Foe in foes.duplicate():
-		if f.swing_seen == swing_id or f.state == ARRIVE: continue
+		if f.swing_seen == swing_id or not f.there(): continue
 		var d := f.at - at
 		if d.length() < reach + FOE * f.k and (d.length() < FOE * f.k + BODY or absf(aim.angle_to(d)) < ARC):
 			f.swing_seen = swing_id
@@ -893,11 +1024,14 @@ func _drag_trail(dt: float) -> void:
 # ---------- Sentinelles ----------
 
 func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
-	f.hp -= damage; f.flash = .12
-	if f.state != CHARGE: f.v = dir * push * (.25 if f.big else 1.0)
-	f.hold = HOLD if damage < 2 else HOLD_HEAVY; burst = maxf(burst, .12)
-	noise.emit(&"hit"); spark.emit(f.at, dir, 1, 9)
-	if f.big and not f.raging and f.hp > 0 and f.hp <= BIG_HP * BIG_RAGE:
+	var frozen := f.frozen()
+	f.hp -= damage * (BOSS_FROZEN if frozen else 1); f.flash = .12
+	if f.boss: f.v += dir * push * .08
+	elif f.state != CHARGE: f.v = dir * push * (.25 if f.big else 1.0)
+	f.hold = 0.0 if f.boss else HOLD if damage < 2 else HOLD_HEAVY; burst = maxf(burst, .12)
+	noise.emit(&"hit"); spark.emit(f.at, dir, 1, 22 if frozen else 9)
+	if f.boss and f.hp > 0 and f.stage < BOSS_LOCKS - 1 and f.hp <= BOSS_HP - (f.stage + 1) * BOSS_HP / BOSS_LOCKS: _break_lock(f)
+	if f.big and not f.boss and not f.raging and f.hp > 0 and f.hp <= BIG_HP * BIG_RAGE:
 		f.raging = true; noise.emit(&"big"); burst = maxf(burst, .5)
 	if f.hp > 0:                         # frappée sans être assommée, elle riposte
 		if f.state == STALK: f.clock = minf(f.clock, .12); f.patience = 9
@@ -905,6 +1039,10 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 	foes.erase(f); _last_fall = f.at
 	if f.carry: dropped = f.at
 	_charge_fury(FURY_KILL * (4 if f.big else 1))
+	if f.boss:                           # sans lui, plus personne ne tient la porte
+		for o in foes: o.hp = 0; spark.emit(o.at, Vector2.ZERO, 2, 16)
+		foes.clear(); to_come = 0; burst = 1; noise.emit(&"crash")
+		for i in 4: spark.emit(f.at + Vector2.from_angle(i * TAU / 4) * 60, Vector2.ZERO, 2, 30)
 	if f.big:                            # sans lui, les autres se figent un instant
 		for o in foes: if o.state != ARRIVE: _stun(o, STUN_PARRY)
 		lamp_off = maxf(lamp_off, 1.8); ink = minf(full, ink + 20); spark.emit(f.at, Vector2.ZERO, 2, 40)
@@ -912,8 +1050,9 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 	noise.emit(&"kill"); spark.emit(f.at, dir, 1, 34)
 
 func _stun(f: Foe, seconds: float) -> void:
+	if f.boss and (f.poise > 0 or f.state in [BLOW, AWAY]): return
 	if f.poise > 0: _stagger(f, minf(seconds, STAGGER)); return
-	f.state = STUNNED; f.clock = seconds; f.poise = POISE + seconds; f.snap = false
+	f.landed = false; f.state = STUNNED; f.clock = seconds; f.poise = (BOSS_POISE if f.boss else POISE) + seconds; f.snap = false
 
 ## Repoussée, mais pas assommée : l'épée ne lui fait pas plus mal.
 func _stagger(f: Foe, seconds: float) -> void:
@@ -924,7 +1063,9 @@ func _move_foe(f: Foe, dt: float) -> void:
 	f.flash = maxf(0, f.flash - dt)
 	if f in marked: return
 	if f.hold > 0: f.hold -= dt; return
-	f.clock -= dt; f.poise -= dt; f.slip -= dt; f.slip_rest -= dt
+	f.clock -= dt; f.poise -= dt
+	if f.boss and _command(f, dt): return
+	f.slip -= dt; f.slip_rest -= dt
 	var there := at if not hunting or lost < UNSEEN else known      # hors de vue, elles vont là où elles l'ont vue
 	var to := there - f.at
 	var ahead := to + v.limit_length(SPEED) * LEAD
@@ -935,13 +1076,13 @@ func _move_foe(f: Foe, dt: float) -> void:
 			# elle vise la place opposée à la lampe : MIA se retrouve entre la lumière et le coup
 			# mais si le bouclier est levé, elle passe dans son dos
 			var back := (-aim if guarding else (there - lamp).normalized()).rotated(PLACES[f.place] * (.6 if guarding else 1.0))
-			var spot := _clear((there + back * ((250 if there == at else 90) + 45 * (f.place % 2))).clamp(field.position + Vector2(45, 45), field.end - Vector2(45, 45)), FOE * f.k)
-			var go := f.at.direction_to(spot) * (BIG_SPEED if f.big else FOE_SPEED) * minf(1, f.at.distance_to(spot) / 40)
+			var spot := _clear((there + back * ((250 if there == at else 90) + 45 * (f.place % 2))).clamp(field.position + Vector2(45, 45), field.end - Vector2(45, 45)), _girth(f))
+			var go := f.at.direction_to(spot) * (BOSS_SPEED if f.boss else BIG_SPEED if f.big else FOE_SPEED) * minf(1, f.at.distance_to(spot) / 40)
 			f.look_in -= dt
 			if f.look_in <= 0: f.look_in = .12; f.round = not _open_way(f.at, spot)
 			if f.round:
 				var d := _way_round(f.at)
-				if d: go = d * (BIG_SPEED if f.big else FOE_SPEED)
+				if d: go = d * (BOSS_SPEED if f.boss else BIG_SPEED if f.big else FOE_SPEED)
 			if to.length() < SNAP_NEAR * f.k: go *= .15          # elle tient tête au lieu de fuir
 			for o in foes:
 				if o != f and o.at.distance_to(f.at) < 45 * (f.k + o.k): go += (f.at - o.at).normalized() * 110
@@ -949,13 +1090,14 @@ func _move_foe(f: Foe, dt: float) -> void:
 			f.dir = f.dir.slerp(to.normalized(), minf(1, dt * 8)) if to.length() > 1 else f.dir
 			f.patience += dt
 			f.near_for = f.near_for + dt if to.length() < SNAP_NEAR * f.k else 0.0
+			if f.boss: f.near_for = 0
 			if f.near_for > SNAP_AFTER and covered() == null and there == at:
 				f.near_for = 0; f.snap = true; f.chain = 0
 				_aim(f, SNAP_WARN)
 				return
 			var busy := foes.filter(func(o: Foe) -> bool: return o.state in [AIM, CHARGE]).size()
 			var hidden := covered() != null
-			if there == at and f.clock <= 0 and busy < waves[wave][2] and (to.length() < 470 or f.patience > FED_UP) and (not hidden or f.patience > 1.8):
+			if not f.boss and there == at and f.clock <= 0 and busy < waves[wave][2] and (to.length() < 470 or f.patience > FED_UP) and (not hidden or f.patience > 1.8):
 				f.patience = 0; f.chain = BIG_CHAIN if f.big else waves[wave][3] - 1
 				_aim(f, (BIG_WARN if f.big else WARN) * (.7 if f.raging else 1.0))
 		AIM:
@@ -968,17 +1110,19 @@ func _move_foe(f: Foe, dt: float) -> void:
 			f.left -= speed * dt
 			if f.left <= 0:
 				if f.chain > 0: f.chain -= 1; _aim(f, (BIG_WARN_AGAIN if f.big else WARN_AGAIN) * (.7 if f.raging else 1.0))
-				else: f.state = REST; f.clock = BIG_REST if f.big else RECOVER; f.snap = false
+				else: f.state = REST; f.clock = BOSS_AGAIN if f.landed else BIG_REST if f.big else RECOVER; f.snap = false
 		REST, STUNNED:
 			f.v *= exp(-dt * 6)
 			if f.clock <= 0: f.state = STALK; f.clock = randf_range(.15, .55)
 	f.at += f.v * dt
-	var kept := f.at.clamp(field.position + Vector2(FOE, FOE) * f.k, field.end - Vector2(FOE, FOE) * f.k)
+	var kept := f.at.clamp(field.position + Vector2.ONE * _girth(f), field.end - Vector2.ONE * _girth(f))
 	if kept != f.at and f.state == CHARGE: _stagger(f, STAGGER * (2 if f.big else 1)); f.v = -f.dir * 200; noise.emit(&"thud"); burst = maxf(burst, .1)
 	f.at = kept
 	_bump_solid(f)
 	_bump_panes(f)
 	if f.state == CHARGE: _charge_contacts(f)
+
+func _girth(f: Foe) -> float: return BOSS_GIRTH if f.boss else FOE * f.k
 
 ## Rien entre a et b ? Un regard tous les 30 px.
 func _open_way(a: Vector2, b: Vector2) -> bool:
@@ -1030,8 +1174,8 @@ static func reach_of(f: Foe) -> float: return SNAP_LENGTH if f.snap else BIG_LEN
 
 ## Un tronc ou un rocher : une charge s'y écrase, même celle du super-sbire ; sinon elle le contourne.
 func _bump_solid(f: Foe) -> void:
-	if f.state == ARRIVE or solid.is_empty() and ducts.is_empty(): return
-	var free := _clear(f.at, FOE * f.k)
+	if not f.there() or solid.is_empty() and ducts.is_empty(): return
+	var free := _clear(f.at, _girth(f))
 	if free == f.at: return
 	var n := (free - f.at).normalized()
 	f.at = free
@@ -1043,10 +1187,13 @@ func _bump_solid(f: Foe) -> void:
 func _bump_panes(f: Foe) -> void:
 	var size := FOE * f.k
 	for w in panes:
-		if w.shown < .5 or f.state == ARRIVE: continue
+		if w.shown < .5 or not f.there(): continue
 		var near := f.at.clamp(w.box.position, w.box.end)
 		var d := f.at - near
 		if d.length() >= size: continue
+		if f.boss and f.state != CHARGE:     # il écarte les fenêtres en marchant
+			if w.v.length() < 200 and not w.fixed: _shove(w, (w.box.get_center() - f.at).normalized(), 300, false)
+			continue
 		if f.state == CHARGE and f.big and not w.fixed:      # le super-sbire passe à travers
 			if f in w.struck: continue
 			_shove(w, f.dir, 760, false); w.struck = [f]
@@ -1068,7 +1215,7 @@ func _bump_panes(f: Foe) -> void:
 
 func _charge_contacts(f: Foe) -> void:
 	for o in foes:                       # une charge mal placée renverse aussi ses semblables
-		if o != f and o.state not in [ARRIVE, CHARGE] and o.at.distance_to(f.at) < FOE * (f.k + o.k):
+		if o != f and o.there() and not o.boss and o.state != CHARGE and o.at.distance_to(f.at) < FOE * (f.k + o.k):
 			_hurt(o, 1, f.dir, 420)
 			if not o.big: _stagger(o, STAGGER)
 			if f.big: continue
@@ -1078,7 +1225,7 @@ func _charge_contacts(f: Foe) -> void:
 	if guarding and d.length() < SHIELD_AT + FOE * f.k + 14 and absf(aim.angle_to(d)) < GUARD_ANGLE:
 		var perfect := guard_for < PERFECT
 		if perfect: _stun(f, STUN_PARRY)
-		else: _stagger(f, STAGGER)
+		else: _stagger(f, BOSS_REST if f.boss else STAGGER)
 		f.v = d.normalized() * (560 if perfect else 380)
 		v -= d.normalized() * (160 if perfect else 420)
 		f.hold = HOLD_HEAVY if perfect else HOLD; burst = maxf(burst, .4 if perfect else .15)
@@ -1087,7 +1234,7 @@ func _charge_contacts(f: Foe) -> void:
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and covered() == null:
-		ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
+		f.landed = true; ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
 		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)
 		if ink <= 0: _die()

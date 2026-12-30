@@ -4,7 +4,10 @@ extends Node2D
 
 const Windows := preload("res://windows.gd")
 const TITLE := preload("res://fonts/Jersey10.woff2")
-const POINTER := [Vector2(0, 0), Vector2(0, 17), Vector2(4, 13), Vector2(7, 20), Vector2(10, 19), Vector2(7, 12), Vector2(12, 12)]
+## Son épée, d'après le dessin de Moussa : un curseur au bord ébréché, et sa garde.
+const POINTER := [Vector2(0, 0), Vector2(0, 3), Vector2(1.3, 4), Vector2(0, 5.2), Vector2(0, 7.6), Vector2(1.3, 8.6), Vector2(0, 9.8), Vector2(0, 12.2), Vector2(1.3, 13.2), Vector2(0, 14.4), Vector2(0, 17),
+	Vector2(4, 13), Vector2(7, 20), Vector2(10, 19), Vector2(7, 12), Vector2(12, 12)]
+const HILT := [Vector2(9, 16.6), Vector2(14, 13.4), Vector2(19, 12), Vector2(15.4, 15.6), Vector2(9.8, 18.4)]
 const GLITCH := [Color("#d91a4d"), Color("#1a8cbf"), Color("#8c33d9")]      # les couleurs des failles
 const SPARKS := [Color("#6a3aa8"), Color("#ffe2b0"), Color("#6bf2d1")]
 const GONE := Vector4(-9000, -9000, 1, 1)
@@ -103,9 +106,10 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		if f in fight.marked: k = 0.0
 		elif f.state == Fight.AIM: k = clampf(1 - f.clock / f.warn, .01, 1)
 		elif f.state == Fight.CHARGE: k = 2
+		elif f.state == Fight.SWELL: k = -clampf(1 - f.clock / f.warn, .01, 1)      # négatif : il tremble, sans chemin de charge
 		foe[i] = Vector4(f.at.x - shift.x, f.at.y - shift.y, f.dir.angle(), k)
-		size[i] = Vector2(f.k, Fight.reach_of(f))
-		state[i] = Vector4(float(f.hp) / (Fight.BIG_HP if f.big else Fight.FOE_HP), clampf(1 - f.clock / .9, 0, 1) if f.state == Fight.ARRIVE else 1.0,
+		size[i] = Vector2(f.grown, Fight.reach_of(f))
+		state[i] = Vector4(float(f.hp) / (Fight.BOSS_HP if f.boss else Fight.BIG_HP if f.big else Fight.FOE_HP), clampf(1 - f.clock / .9, 0, 1) if f.state == Fight.ARRIVE else clampf((f.clock - Fight.AIR + .2) / .2, 0, 1) if f.state == Fight.AWAY else 1.0,
 			1.0 if f.state == Fight.STUNNED else 0.0, 1.0 if f.flash > 0 else 0.0)
 	var c := fight.shield_center() - shift
 	var body := PackedVector2Array(fight.trail)
@@ -114,7 +118,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	if fight.dead > 0: alive = maxf(0, fight.dead / 1.3 - .25)
 	elif fight.safe_for > 0 and not still and int(_t * 18) % 2 == 0: alive *= .75
 	var t := 0.0 if still else _t
-	var values := {box = box, info = info, gives = gives, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
+	var values := {process = 0.0, box = box, info = info, gives = gives, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
 		foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE), foe_big = size, evil = 1 - fight.dusk,
 		beam = Vector3(fight.beam, fight.cone, glow() * heart(still)), shield_worn = 1 - fight.shield / Fight.SHIELD_HP, shield_size = Fight.SHIELD,
 		shield = Vector4(c.x, c.y, fight.aim.angle(), (2 if fight.guard_for < Fight.PERFECT else 1) if fight.guarding else 0),
@@ -143,8 +147,10 @@ static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y
 
 func _draw() -> void:
 	if fight == null: return
+	for f in fight.foes: if f.boss: _frame_of(f)
 	_draw_bits()
 	for b in _stars: _star(b)
+	for f in fight.foes: if f.boss and f.there(): _locks(f)
 	if fight.dead > 0 or fight.won or fight.trap > 0: return
 	if fight.prize_at != Vector2.INF: _prize()
 	if fight.taken > 0: return
@@ -173,9 +179,38 @@ func _bar(y: float, k: float, c: Color) -> float:
 	draw_rect(Rect2(p + Vector2(1.5, 1.5), Vector2(59 * clampf(k, 0, 1), 4)), c)
 	return y + 9
 
+## Jusqu'où va l'attaque du mini-boss : le cadre exact de Fight.frame_of, qui se remplit, puis vire au jaune.
+func _frame_of(f: Fight.Foe) -> void:
+	if f.state != Fight.SWELL and f.state != Fight.AWAY: return
+	var air := f.state == Fight.AWAY
+	var k := clampf(1 - f.clock / f.warn, 0, 1)
+	var r := Fight.frame_of(f.spot if air else f.at, Fight.LAND_SIZE if air else Fight.MAX_SIZE)
+	var set_ := f.clock < (Fight.AIR_LOCK if air else .25)
+	var c := Color("#ffcc42") if set_ else Color("#6bf2d1")
+	draw_rect(r, Color(c, .10 if not set_ else .20))
+	draw_rect(Rect2(r.get_center() - r.size / 2 * k, r.size * k), Color(c, .16))
+	var corner := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	for i in 4:
+		var a: Vector2 = corner[i]
+		var d := a.direction_to(corner[(i + 1) % 4])
+		var length := a.distance_to(corner[(i + 1) % 4])
+		var at := fmod(_t * 90, 28) - 14
+		while at < length: draw_line(a + d * maxf(at, 0), a + d * minf(at + 14, length), c, 4); at += 28
+		draw_line(a, a + d * 34, c, 8); draw_line(corner[(i + 1) % 4], corner[(i + 1) % 4] - d * 34, c, 8)
+
+## Les cadenas de la porte pendent sous lui.
+func _locks(f: Fight.Foe) -> void:
+	if f.state == Fight.ARRIVE or f.grown > f.k * 1.3: return
+	for i in Fight.BOSS_LOCKS - f.stage:
+		var p := f.at + Vector2((i - 1) * 46, Fight.FOE_BOX.y * f.grown + 16 + 3 * sin(_t * 3 + i))
+		draw_line(p - Vector2(0, 22), p - Vector2(0, 8), Color("#1a0f16"), 5)
+		Windows.padlock(self, p, 3, Color("#fff3c4") if f.flash > 0 and i == Fight.BOSS_LOCKS - f.stage - 1 else Color("#e8b04a"))
+
 ## Le super-sbire porte son nom dans sa barre de titre.
 func _name(f: Fight.Foe) -> void:
-	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.k + 38, -Fight.FOE_BOX.y * f.k + 12.5), Texts.T_ROGUE if fight.hunting else Texts.T_ANTI, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
+	if f.state == Fight.AWAY: return
+	if f.frozen(): draw_rect(Rect2(f.at - Fight.FOE_BOX * f.grown, Fight.FOE_BOX * f.grown * 2), Color(1, .97, .93, .42))      # la fenêtre pâlit, comme un programme planté
+	draw_string(TITLE, f.at + Vector2(-Fight.FOE_BOX.x * f.grown + 38, -Fight.FOE_BOX.y * f.grown + 12.5), Texts.BOSS_FROZEN if f.frozen() else Texts.BOSS if f.boss else Texts.T_ROGUE if fight.hunting else Texts.T_ANTI, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#efe6da"))
 
 ## Le super-combo : le rectangle de sélection du bureau s'étire, puis les curseurs frappent tout ce qu'il contient.
 func _selection() -> void:
@@ -228,6 +263,9 @@ func _pointer(a: float, tip: float, alpha: float) -> void: _arrow(fight.at + Vec
 
 func _arrow(at: Vector2, a: float, alpha: float) -> void:
 	var turn := a - Vector2(-.4, -.917).angle()
+	var hilt: PackedVector2Array = []
+	for p: Vector2 in HILT: hilt.append(at + (p * 2.1).rotated(turn))
+	draw_colored_polygon(hilt, Color(Color("#fff8ee"), alpha))
 	var shape: PackedVector2Array = []
 	for p: Vector2 in POINTER: shape.append(at + (p * 2.1).rotated(turn))
 	draw_colored_polygon(shape, Color(Color("#fff8ee"), alpha))

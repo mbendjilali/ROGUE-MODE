@@ -10,7 +10,11 @@ const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume",
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const MAP := Rect2(160, 84, 1280, 734)
-const DOC := Rect2(500, 230, 600, 372)   # une trace ouverte
+const REGION := Rect2(50, 66, 1500, 738) # la carte de la région, plus grande : une colonne dit ce qu'il reste à faire
+const DOC := Rect2(470, 190, 660, 474)   # une trace ouverte
+const AMBER := Color("#ffc65a")
+const PAGE := Color("#cfdcff")
+const PAGES := 1010.0                    # les traces, dans la barre du haut : une feuille chacune, qu'on peut rouvrir
 const PAPER := Color("#f2e6dc")
 const DUSK := Color("#2b1b30")            # fond de la carte : une page blanche éblouirait
 const MUTED := Color("#b59fb0")
@@ -19,6 +23,7 @@ const CELL_W := 14.0
 var open := &""                          # "", "menu", "map", "read"
 var page := ""                           # la trace qu'elle lit
 var _read_for := 0.0
+var _pulse := 0.0
 var menu := 0
 var full := false
 var volume := .7
@@ -38,6 +43,8 @@ var _banner_for := 2.6
 var _tint := Color.WHITE
 
 func advance(dt: float) -> void:
+	_pulse += dt
+	if world and (open == &"map" or fight and fight.sealed): queue_redraw()
 	var tint := Color(.86, .82, .80).lerp(Color(.62, .66, .80), night)      # la barre pâlit la nuit : ce qu'on y pose aussi
 	if tint != _tint: _tint = tint; queue_redraw()
 	if _shake > 0: _shake -= dt; queue_redraw()
@@ -71,7 +78,7 @@ func idle() -> bool: return _banner_t <= 0 and open == &""
 
 ## Ce que la carte cache, lampe comprise.
 func over_lamp() -> Vector4:
-	var r := MAP if open == &"map" else DOC if open == &"read" else Rect2()
+	var r := _map_box() if open == &"map" else DOC if open == &"read" else Rect2()
 	return Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
 
 # ---------- souris et clavier ----------
@@ -84,7 +91,7 @@ func takes(kind: String, p: Vector2) -> bool:
 	return open != &"" or p.y < BAR and p.y >= 0
 
 func over_something() -> bool:
-	if FULL.has_point(_at) or _title_at(_at) >= 0: return true
+	if FULL.has_point(_at) or _title_at(_at) >= 0 or _page_at(_at) >= 0 and world.found.has(_page_id(_page_at(_at))): return true
 	if open == &"menu": return _item_at(_at) >= 0
 	if world: return open == &"map" and _close_box().has_point(_at)
 	return open == &"map" and (_tile_at(_at) >= 0 or _close_box().has_point(_at) or _go_box().has_point(_at))
@@ -100,6 +107,9 @@ func _press(p: Vector2) -> bool:
 		if open == &"menu": close()
 		else: open = &"menu"; menu = t; queue_redraw()
 		return true
+	if _page_at(p) >= 0:
+		if world.found.has(_page_id(_page_at(p))): show_trace(_page_id(_page_at(p)))
+		return true
 	if open == &"menu":
 		var i := _item_at(p)
 		var what: StringName = ITEMS[menu][i] if i >= 0 else &""
@@ -109,7 +119,7 @@ func _press(p: Vector2) -> bool:
 		return true
 	if open == &"read": _done_reading(); return true
 	if open == &"map" and world:
-		if not MAP.has_point(p) or _close_box().has_point(p): close()
+		if not REGION.has_point(p) or _close_box().has_point(p): close()
 		return true
 	if open == &"map":
 		if _tile_at(p) >= 0: _go(_tile_at(p))
@@ -123,6 +133,7 @@ func _go(i: int) -> void: close(); chosen.emit(&"go", i)
 ## Vrai si la touche a servi à l'interface.
 func key(k: int) -> bool:
 	if open == &"": return false
+	if open == &"read" and k in [KEY_LEFT, KEY_RIGHT]: _turn_page(1 if k == KEY_RIGHT else -1); return true
 	if open == &"read": _done_reading(); return true
 	if k == KEY_ESCAPE: close(); return true
 	if open != &"map": return false
@@ -150,6 +161,20 @@ func _pick(d: Vector2) -> void:
 	picked = best
 	chosen.emit(&"read", best); queue_redraw()
 
+## Les feuilles de la barre du haut, dans l'ordre de l'histoire.
+func _page_id(i: int) -> String: return Texts.TRACES.keys()[i]
+
+func _page_at(p: Vector2) -> int:
+	if world == null or fight or p.y >= BAR or p.y < 0: return -1
+	var i := floori((p.x - PAGES + 2) / 20)
+	return i if i >= 0 and i < Texts.TRACES.size() else -1
+
+func _turn_page(way: int) -> void:
+	var i := Texts.TRACES.keys().find(page)
+	for n in Texts.TRACES.size():
+		i = posmod(i + way, Texts.TRACES.size())
+		if world.found.has(_page_id(i)): show_trace(_page_id(i)); return
+
 func _title_at(p: Vector2) -> int:
 	if p.y >= BAR or p.y < 0: return -1
 	for i in 3: if p.x > MENU_X[i] - 10 and p.x < MENU_X[i] + _wide(Texts.MENU[i], 22) + 10: return i
@@ -161,7 +186,8 @@ func _item_at(p: Vector2) -> int:
 	var r := _panel()
 	return clampi(int((p.y - r.position.y - 6) / ROW), 0, ITEMS[menu].size() - 1) if r.has_point(p) else -1
 
-func _close_box() -> Rect2: return Rect2(MAP.position, Vector2(34, 30))
+func _map_box() -> Rect2: return REGION if world else MAP
+func _close_box() -> Rect2: return Rect2(_map_box().position, Vector2(34, 30))
 func _go_box() -> Rect2: return Rect2(MAP.position + Vector2(926, 544), Vector2(156, 32))
 
 static func _wide(t: String, size: int, font: Font = TITLE) -> float: return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
@@ -173,11 +199,13 @@ func _draw() -> void:
 	_k = 1.0; _o = Vector2.ZERO
 	for r in game.s.locked if not world and (not fight or fight.prize) else []: padlock(self, r.get_center().clamp(Vector2(30, 80), Vector2(1570, 860)), 4, Color("#e8b04a"))
 	if _banner_t > 0 and open == &"": _draw_banner()
+	if fight and world and fight.sealed and open == &"": _draw_boss()
 	_draw_bar()
 	if open == &"menu": _draw_menu()
 	if open == &"read": _draw_trace()
 	if open == &"map" and world: _draw_region()
 	elif open == &"map": _draw_map()
+	if _page_at(_at) >= 0 and open != &"menu": _tip(_page_at(_at))
 
 func _draw_bar() -> void:
 	if world and bar: draw_texture_rect_region(bar, Rect2(0, 0, 1600, BAR), Rect2(0, 0, bar.get_width(), bar.get_height() * BAR / 900), Color(.42, .46, .62))
@@ -198,13 +226,15 @@ func _draw_bar() -> void:
 ## La batterie du jeu, ou l'encre de MIA en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:
 	if world and not fight:              # les traces, puis les moitiés d'adresse
-		_rect(1016, 7, 16, 21, Color("#cfdcff") * _tint if world.found else Color("#4a4740"))
-		for n in 3: _rect(1019, 12 + n * 5, 10, 2, Color("#1c1a17"))
-		_text("%d/%d" % [world.found.size(), world.trace_count()], 1040, 19, 22, (PAPER if world.found else Color("#8d877c")) * _tint, TITLE)
+		for i in Texts.TRACES.size():
+			var id := _page_id(i)
+			var has := world.found.has(id)
+			var hot := has and (_page_at(_at) == i or open == &"read" and page == id)
+			_page_icon(PAGES + i * 20, 6 if hot else 8, (ORANGE if hot else PAGE) * _tint if has else Color("#4a4740"))
 		for i in world.total():
 			var on := i < world.pieces.size()
-			_rect(1118 + i * 40, 8, 34, 20, Color("#ffc65a") * _tint if on else Color("#1c1a17"))
-			for n in 3: _rect(1123 + i * 40 + n * 9, 14, 6, 8, Color("#5a3410") if on else Color("#4a4740"))
+			_rect(1122 + i * 40, 8, 34, 20, AMBER * _tint if on else Color("#1c1a17"))
+			for n in 3: _rect(1127 + i * 40 + n * 9, 14, 6, 8, Color("#5a3410") if on else Color("#4a4740"))
 	elif not world and game.items.has("root"): root_key(self, Vector2(1160, 18), 2, Color("#ffc65a") * _tint)
 	if _total <= 0: return
 	var w := _total * CELL_W + 8
@@ -246,53 +276,153 @@ func _draw_banner() -> void:
 	_text(_banner, 800, y + 42, 64, Color(PAPER, a), TITLE, 0, 1)
 	_text(_under, 800, y + 86, 24, Color(.95, .72, .45, a), MONO, 0, 1)
 
-## Une trace : le document, en grand. Tout s'arrête pendant qu'on lit.
+func _page_icon(x: float, y: float, c: Color) -> void:
+	_rect(x, y, 15, 20, c)
+	for n in 3: _rect(x + 3, y + 5 + n * 5, 9, 2, Color("#1c1a17"))
+
+## Sous la barre : quelle trace c'est.
+func _tip(i: int) -> void:
+	var t: String = Texts.TRACES[_page_id(i)][1] if world.found.has(_page_id(i)) else Texts.NOT_YET
+	var w := _wide(t, 22, MONO) + 20
+	_rect(PAGES + i * 20 - 4, BAR + 6, w, 28, Color(.05, .03, .07, .92)); _rect(PAGES + i * 20 - 4, BAR + 6, w, 2, ORANGE)
+	_text(t, PAGES + i * 20 + 6, BAR + 21, 22, PAPER, MONO)
+
+## MODE 4 en petit : une boule bleue et sa couronne.
+func _her(p: Vector2, k: float) -> void:
+	for f: Array in [[-10, -7, -13, -24], [-3, -11, -5, -23], [4, -11, 7, -29], [11, -7, 14, -20]]:
+		draw_colored_polygon([p + Vector2(f[0] - 5.5, f[1] + 3) * k, p + Vector2(f[2], f[3]) * k, p + Vector2(f[0] + 5.5, f[1] + 3) * k], Color("#4048cc"))
+	draw_circle(p, 16 * k, Color("#4048cc")); draw_circle(p, 12.6 * k, Color("#12a6ea"))
+	for s: float in [-4.4, 4.4]: _rect(p.x + (s - 1.5) * k, p.y - 6 * k, 3 * k, 8 * k, Color.WHITE)
+
+## Une trace : le document, en grand, et ce qu'elle en pense. Tout s'arrête pendant qu'on lit.
 func _draw_trace() -> void:
 	var f: Array = Texts.TRACES[page]
 	var k := ease(clampf(_read_for / .16, 0, 1), .4)
 	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55 * k))
 	_o = DOC.position + Vector2(0, 26 * (1 - k))
-	_rect(9, 11, DOC.size.x, DOC.size.y, Color(0, 0, 0, .4))
-	_frame(DOC.size.x, DOC.size.y, f[1], false)
-	_page(DOC.size.x, DOC.size.y - 40, f, 27, 34)
-	_rect(0, DOC.size.y - 40, DOC.size.x, 40, Color("#3a3732"))
-	_text(Texts.trace_help(world.found.size(), world.trace_count()), 18, DOC.size.y - 20, 22, Color("#cfdcff"), MONO)
-	_text("click", DOC.size.x - 18, DOC.size.y - 20, 20, Color("#a89f92"), MONO, 0, 2)
+	var w := DOC.size.x
+	var h := DOC.size.y
+	_rect(9, 11, w, h, Color(0, 0, 0, .4))
+	_frame(w, h, f[1], false)
+	_page(w, h - 104, f, 27, 34)
+	_rect(0, h - 104, w, 64, Color("#141b33"))
+	_text(f[3], 72, h - 72, 27, Color("#bfe6ff"), MONO, w - 90)
+	_rect(0, h - 40, w, 40, Color("#3a3732"))
+	_text(Texts.trace_help(Texts.TRACES.keys().find(page) + 1, world.trace_count()), 18, h - 20, 22, PAGE, MONO)
+	if world.found.size() > 1: _text(Texts.OTHERS, w / 2, h - 20, 20, Color("#cfc6b8"), MONO, 0, 1)
+	_text(Texts.CLOSE_PAGE, w - 18, h - 20, 20, Color("#a89f92"), MONO, 0, 2)
+	var o := _o
 	_o = Vector2.ZERO
+	_her(o + Vector2(38, h - 67), 1.15)
+
+## Le mini-boss : son nom, et ses trois cadenas.
+func _draw_boss() -> void:
+	var b := fight.boss()
+	if fight.trap > 0 or b == null and not fight.won: return
+	var n := Fight.BOSS_LOCKS
+	var hp := float(b.hp) if b else 0.0
+	var part := float(Fight.BOSS_HP) / n
+	_rect(480, 48, 640, 50, Color(.05, .03, .07, .74))
+	_text(Texts.BOSS, 800, 61, 26, PAPER, TITLE, 0, 1)
+	for i in n:                          # le dernier cadenas à gauche : la barre se vide vers lui
+		var k := clampf((hp - i * part) / part, 0, 1)
+		var x := 500 + i * 204.0
+		_rect(x, 76, 192, 14, Color("#1a0f16")); _rect(x + 2, 78, 188 * k, 10, Color("#ec6a33") if b and b.flash <= 0 else PAPER)
+		padlock(self, Vector2(x + 96, 84), 1.7, Color("#e8b04a") if k > 0 else Color("#5d4a44"))
 
 # ---------- carte de la forêt ----------
 
+func _badge(p: Vector2, n: int, c: Color, done := false) -> void:
+	draw_circle(p, 17, Color("#140a10")); draw_circle(p, 14, c)
+	if done: draw_line(p + Vector2(-6, 0), p + Vector2(-2, 5), Color("#140a10"), 4); draw_line(p + Vector2(-2, 5), p + Vector2(7, -6), Color("#140a10"), 4)
+	else: _text(str(n), p.x, p.y + 1, 26, Color("#140a10"), TITLE, 0, 1)
+
+## Un but, sur la carte : un anneau qui bat, un numéro, un nom. Par-dessus le brouillard : on doit savoir où aller.
+func _goal(p: Vector2, n: int, name: String, c: Color, done: bool, side := 0.0) -> void:
+	if not done:
+		var k := fmod(_pulse * .7, 1)
+		draw_circle(p, 34, Color(c, .16)); draw_arc(p, lerpf(18, 46, k), 0, TAU, 32, Color(c, .9 * (1 - k)), 4)
+	_badge(p, n, c, done)
+	var w := _wide(name, 24) + 16
+	var x := minf(p.x - w / 2 + side, REGION.position.x + 1218 - w)
+	_rect(x, p.y - 49, w, 26, Color(.05, .03, .07, .88)); _rect(x, p.y - 25, w, 3, c)
+	_text(name, x + w / 2, p.y - 36, 24, PAPER if not done else MUTED, TITLE, 0, 1)
+
 func _draw_region() -> void:
-	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .45))
-	_o = MAP.position
-	_rect(8, 10, MAP.size.x, MAP.size.y, Color(0, 0, 0, .35))
-	_frame(MAP.size.x, MAP.size.y, Texts.THREADS, false)
-	_rect(0, 28, MAP.size.x, MAP.size.y - 28, Color("#0b1016"))
-	_text(Texts.MAP_CLOSE, MAP.size.x - 16, 15, 20, Color("#a89f92"), MONO, 0, 2)
+	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55))
+	_o = REGION.position
+	_rect(8, 10, REGION.size.x, REGION.size.y, Color(0, 0, 0, .35))
+	_frame(REGION.size.x, REGION.size.y, Texts.THREADS, false)
+	_rect(0, 28, REGION.size.x, REGION.size.y - 28, Color("#0b1016"))
+	_text(Texts.MAP_CLOSE, REGION.size.x - 16, 15, 20, Color("#a89f92"), MONO, 0, 2)
 	_o = Vector2.ZERO
-	var r := Rect2(MAP.position + Vector2(40, 42), Vector2(1200, 675))
+	var r := Rect2(REGION.position + Vector2(18, 45), Vector2(1200, 675))
 	var k := r.size.x / world.size.x
-	draw_texture_rect(board, r, false, Color(.92, .98, 1.0))
-	for l in world.lamps: draw_circle(r.position + l.at * k, l.r * k, Color(1, .72, .36, .20)); draw_circle(r.position + l.at * k, 5, Color("#ffd28a"))
+	draw_texture_rect(board, r, false, Color(.46, .52, .62))      # assombri : les buts doivent sauter aux yeux
+	for l in world.lamps: draw_circle(r.position + l.at * k, l.r * k, Color(1, .72, .36, .14)); draw_circle(r.position + l.at * k, 4, Color("#c99a5c"))
 	for j in 9:                          # brouillard : ce qu'elle n'a pas vu
 		for i in 16:
 			if not world.visited[j * 16 + i]: draw_rect(Rect2(r.position + Vector2(i, j) * 75, Vector2(75, 75)), Color(.035, .05, .07, .90))
-	for i in world.saves.size(): if world.visited[int(world.saves[i].y / 300) * 16 + int(world.saves[i].x / 300)]: draw_circle(r.position + world.saves[i] * k, 6, Color("#8fb4ff") if i == world.save else Color("#5a6f94"))
 	var seen := func(p: Vector2) -> bool: return world.visited[int(p.y / 300) * 16 + int(p.x / 300)] == 1
-	for p in world.links: if seen.call(p): _rect(r.position.x + p.x * k - 7, r.position.y + p.y * k - 5, 14, 10, ORANGE); _rect(r.position.x + p.x * k - 7, r.position.y + p.y * k - 8, 7, 4, ORANGE)
-	for t in world.traces: if seen.call(t.at): _rect(r.position.x + t.at.x * k - 5, r.position.y + t.at.y * k - 7, 10, 13, Color("#cfdcff"))
-	for q in world.programs: if not q.dead and seen.call(q.at): _text(q.name, r.position.x + q.at.x * k, r.position.y + q.at.y * k, 18, Color("#e8f4ea"), TITLE, 0, 1)
-	_text(Texts.traces(world.found.size(), world.trace_count()), MAP.end.x - 170, MAP.position.y + 15, 20, Color("#cfdcff"), MONO, 0, 2)
-	for z in world.zones:
-		if z.piece == "" or world.pieces.has(z.piece): continue
-		var p := r.position + z.goal * k
-		_rect(p.x - 13, p.y - 8, 26, 16, Color("#ffc65a")); for n in 3: _rect(p.x - 9 + n * 7, p.y - 3, 4, 6, Color("#5a3410"))
+	for i in world.saves.size(): if seen.call(world.saves[i]): _save_icon(r.position + world.saves[i] * k, i == world.save)
+	for p in world.links: if seen.call(p): _folder_icon(r.position + p * k)
+	for t in world.traces: if seen.call(t.at): _page_icon(r.position.x + t.at.x * k - 7, r.position.y + t.at.y * k - 10, PAGE)
+	for q in world.programs: if not q.dead and seen.call(q.at): _text(q.name, r.position.x + q.at.x * k, r.position.y + q.at.y * k, 18, Color("#a9bdb0"), TITLE, 0, 1)
+	# les buts : d'abord le contour de chaque puzzle et son entrée, puis les numéros
+	var n := 0
+	var x := REGION.position.x + 1240
+	var y := REGION.position.y + 58
+	_text(Texts.TO_DO, x, y, 32, PAPER, TITLE); y += 44
+	for i in world.zones.size():
+		var z := world.zones[i]
+		if z.piece == "": continue
+		n += 1
+		var done := world.pieces.has(z.piece)
+		var c := Color("#6f7fa6") if done else AMBER
+		var box := Rect2(r.position + z.box.position * k, z.box.size * k).intersection(r).grow(-3)
+		draw_rect(box, Color(c, .30 if done else .85), false, 3)
+		var m := world.mouths[i - 1]
+		var a := r.position + Vector2(m[0], m[1]) * k
+		var b := r.position + Vector2(m[2], m[3]) * k
+		if not done:
+			draw_line(a, b, Color("#140a10"), 11); draw_line(a, b, Color("#fff3c4"), 6)
+			var out := (a + b) / 2 + ((a + b) / 2 - box.get_center()).normalized() * 24
+			var way := Vector2.LEFT if absf(a.x - b.x) < 1 else Vector2.UP      # par où l'on entre
+			if box.get_center().x > a.x and absf(a.x - b.x) < 1: way = Vector2.RIGHT
+			var tip := (a + b) / 2 - way * 9
+			draw_colored_polygon([tip, tip - way * 17 + way.orthogonal() * 11, tip - way * 17 - way.orthogonal() * 11], Color("#fff3c4"))
+			_text(Texts.WAY_IN, out.x - way.x * 16, out.y - way.y * 16, 20, Color("#fff3c4"), TITLE, 0, 1)
+		_goal(r.position + z.goal * k, n, Texts.GOALS[z.name], c, done)
+		y = _task(x, y, n, Texts.GOALS[z.name], [Texts.GOAL_DONE] if done else Texts.GOAL_PIECE, c, done)
+	var ready := world.pieces.size() >= world.total()
+	var c := AMBER if ready else Color("#a8842f")
 	var out := r.position + world.exit.get_center() * k
-	if world.pieces.size() < world.total(): padlock(self, out, 2.4, Color("#e8b04a"))
-	else: _rect(out.x - 6, out.y - 22, 12, 44, Color("#c9a6e8"))
-	var me := r.position + (fight.at if fight else world.at) * k      # deux yeux dans l'encre : elle est ici
-	draw_circle(me, 15, Color("#8fb4ff")); draw_circle(me, 13, Color("#0a060c"))
-	for s: float in [-4, 4]: _rect(me.x + s - 1.5, me.y - 5, 3, 7, Color("#ffe9c8"))
+	_goal(out + Vector2(-14, 0), n + 1, Texts.GOALS.gate, c, false, -10)
+	y = _task(x, y, n + 1, Texts.GOALS.gate, Texts.GOAL_READY if ready else Texts.GOAL_GATE, c, false)
+	_her(r.position + (fight.at if fight else world.at) * k, 1.0)
+	# ce qu'elle a, puis les signes
+	_rect(x, y, 236, 2, Color("#2c3640")); y += 24
+	_text(Texts.traces(world.found.size(), world.trace_count()), x, y, 22, PAGE, MONO); y += 26
+	_text(Texts.PROCESS % int(world.process()), x, y, 22, Color("#8fe0ff"), MONO); y += 24
+	_rect(x, y, 236, 2, Color("#2c3640")); y += 34
+	for what: String in Texts.LEGEND:
+		var p := Vector2(x + 16, y)
+		match what:
+			"me": _her(p + Vector2(0, 5), .7)
+			"save": _save_icon(p, true)
+			"trace": _page_icon(p.x - 7, p.y - 10, PAGE)
+			"folder": _folder_icon(p)
+		_text(Texts.LEGEND[what], x + 42, y + 1, 21, Color("#a9b4c4"), MONO); y += 32
+
+func _save_icon(p: Vector2, on: bool) -> void: draw_circle(p, 7, Color("#140a10")); draw_circle(p, 5.5, Color("#8fb4ff") if on else Color("#5a6f94"))
+func _folder_icon(p: Vector2) -> void: _rect(p.x - 8, p.y - 9, 8, 4, ORANGE); _rect(p.x - 8, p.y - 6, 16, 12, ORANGE)
+
+## Une ligne de la colonne. Rend la hauteur suivante.
+func _task(x: float, y: float, n: int, name: String, lines: Array, c: Color, done: bool) -> float:
+	_badge(Vector2(x + 16, y), n, c, done)
+	_text(name, x + 42, y, 28, MUTED if done else PAPER, TITLE)
+	for i in lines.size(): _text(lines[i], x + 42, y + 24 + i * 20, 20, Color("#a9b4c4"), MONO, 200)
+	return y + 48 + lines.size() * 20
 
 # ---------- carte ----------
 
@@ -368,10 +498,9 @@ func _draw_tile(i: int) -> void:
 		if not o.get("secret", false) or game.secrets.has("%d%s" % [i, d]): put.call(o.x, o.y, o.w, o.h, Color("#0a060c"))
 		if o.has("lock") and not game.items.has(o.lock): padlock(self, r.position + (Vector2(o.x + o.w / 2, o.y + o.h / 2) * k).max(Vector2(8, 12)), 1.4, Color("#e8b04a"))
 	_disc(r.position.x + l.lamp.x * k, r.position.y + l.lamp.y * k, 5, Color("#ffcf8a"))
-	if here:                             # deux yeux dans l'encre : elle est ici
+	if here:                             # elle est ici
 		var c := r.get_center()
-		_disc(c.x, c.y, 13, Color("#0a060c"))
-		for s: float in [-4, 4]: _rect(c.x + s - 1.5, c.y - 5, 3, 7, Color("#ffe9c8"))
+		_her(c, .9)
 	if not forest: _text(str(i + 1), r.position.x, r.end.y + 16, 24, PAPER, TITLE)
 	else: _text(Texts.PLACES[i - game.desks], r.position.x, r.end.y + 16, 24, PAPER, TITLE, r.size.x - 40)
 	var m: int = game.merit(i)

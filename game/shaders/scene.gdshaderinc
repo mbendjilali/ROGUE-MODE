@@ -11,6 +11,7 @@ uniform float wink;                     // ouverture des yeux
 uniform float gone;                     // aspirée par la sortie
 uniform float alive;
 uniform float burst;
+uniform float process = 0.;             // 0 à 1 : les ressources qu'elle a prises. Ses flammes grandissent, ses pixels dérapent
 uniform int nb;
 uniform vec4 box[8];                    // fenêtres : x, y, largeur, hauteur
 uniform vec4 info[8];                   // hauteur t (0 : ombre dans edge), emplacement dans l'atlas, survol, 2 = antivirus ou 0 à 1 = abîmée
@@ -404,10 +405,11 @@ void fragment() {
 		vec2 h = foe_size.xy * big;
 		vec4 b = vec4(foe[i].xy - h, h * 2.), st = foe_is[i];
 		vec2 f = P - b.xy;
+		if (foe[i].w < 0.) { f += (vec2(h1(vec2(floor(time * 30.), 1.)), h1(vec2(floor(time * 30.), 2.))) - .5) * -14. * foe[i].w; }
 		if (foe[i].w > 0.) { f.x += (h1(vec2(floor(f.y / 6.), floor(time * 20.))) - .5) * (foe[i].w > 1. ? 26. : 12.) * step(.55, h1(vec2(floor(f.y / 6.), floor(time * 20.) + 5.))); }
 		float q = sb(f, vec4(0., 0., h * 2.), 6.);
 		if (q > 70.) { continue; }
-		float here = step(h1(floor(f / vec2(13., 7.)) + floor(time * 14.)), st.y), hot = foe[i].w > 1. ? 1. : step(.68, foe[i].w);
+		float here = step(h1(floor(f / vec2(13., 7.)) + floor(time * 14.)), st.y), hot = foe[i].w > 1. ? 1. : step(.68, abs(foe[i].w));
 		vec3 glow = mix(TEAL, HOT, hot) * (1. - st.z);
 		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q) * st.y;
 		c += glow * .22 * exp(-max(q, 0.) / 16.) * step(0., q) * st.y;
@@ -461,32 +463,50 @@ void fragment() {
 	c = mix(c, vo, r1);
 
 #endif
-	// MIA : une fumée d'encre, découpée par le balayage de l'écran
+	// MODE 4, d'après le dessin de Moussa (docs/dessins) : une boule bleue au contour indigo, une couronne de flammes, des yeux blancs
 	float row = floor(P.y / 7.), jit = step(.90 - .35 * danger - .5 * burst, h1(vec2(row, floor(time * 11.))));
 	vec2 B = P + vec2((h1(vec2(row, floor(time * 11.) + 5.)) - .5) * jit * (24. + 40. * (danger + burst)), 0.);
 	float m = 1e5, wob = fbm(B * .042 + vec2(time * .5, time * .9));
 	for (int i = 0; i < 7; i++) {
-		float r = (25. - float(i) * 2.9) * alive * (1. - gone), q = length((B - body[i]) * vec2(1., .92)) - r, h = clamp(.5 + .5 * (q - m) / 16., 0., 1.);
+		float r = (24. - float(i) * 3.) * alive * (1. - gone), q = length((B - body[i]) * vec2(1., .92)) - r, h = clamp(.5 + .5 * (q - m) / 16., 0., 1.);
 		m = mix(q, m, h) - 16. * h * (1. - h);
 	}
-	m += (wob - .5) * (17. + 14. * danger);
+	m += (wob - .5) * (5. + 16. * danger) * smoothstep(0., 26., length(B - body[0]));
+	// la couronne : quatre flammes, qui penchent à l'opposé de la marche
+	vec2 H = B - body[0], lean = clamp((body[3] - body[0]) * .45, vec2(-17.), vec2(17.));
+	float big = alive * (1. - gone), fire = 1e5, tipward = 0.;
+	for (int i = 0; i < 4; i++) {
+		float fi = float(i), side = (fi - 1.5) / 1.5;
+		vec2 root = vec2(side * 17.5, -10. - 8. * (1. - side * side)) * big;
+		vec2 way = vec2(side * 9. + 2.5 * sin(time * 2.3 + fi * 1.9), -(i == 2 ? 37. : (i == 0 ? 31. : 25.)) * (.92 + .12 * sin(time * (3.1 + fi) + fi * 2.)) * (1. + .45 * process)) * big + lean;
+		vec2 v = H - root;
+		float h = clamp(dot(v, way) / max(dot(way, way), 1.), 0., 1.);
+		v -= way * h + vec2(sin(h * 3.4 + time * 4.6 + fi) * 3. * h, 0.);
+		float q = length(v) - mix(9.5, 1.2, h) * big;
+		if (q < fire) { fire = q; tipward = h; }
+	}
+	float ball = m, join = clamp(.5 + .5 * (fire - m) / 5., 0., 1.);
+	m = mix(fire, m, join) - 5. * join * (1. - join);
 	float over = 0.;
 	for (int i = 0; i < nb; i++) { if (sb(body[0], box[i], 8.) < -4.) { over = 1.; } }
 	for (int i = 0; i < np; i++) { if (length(body[0] - prop[i].xy) < prop[i].z - 4.) { over = 1.; } }
 	float a = smoothstep(3., -6., m) * mix(1., .80, over);
-	c = mix(c, mix(vec3(.016, .008, .022), vec3(.42, .08, .03), danger * .7), a * step(.02, alive));
+	vec3 skin = mix(vec3(0., .55, .86), vec3(.05, .74, 1.), smoothstep(-26., 14., -H.y - abs(H.x) * .4));      // plus claire en haut
+	skin = mix(skin, vec3(.30, .84, 1.), .75 * smoothstep(-13., -9., ball) * smoothstep(-5., -8., ball) * smoothstep(-4., 10., -H.y + H.x * .3));      // le reflet, en arc
+	skin = mix(skin, vec3(.90, .98, 1.), .8 * step(.35, tipward) * step(tipward, .86) * smoothstep(-3.4, -4.4, fire) * step(fire, ball));      // et un trait blanc dans chaque flamme
+	skin = mix(skin, vec3(.20, .22, .74), smoothstep(-4.4, -3., m));      // le contour
+	float slip_ = step(.988 - .05 * process, h1(floor(B / vec2(11., 4.)) + floor(time * 9.)));      // le « glitched process » : quelques pixels d'ailleurs
+	skin = mix(skin, h1(floor(B / vec2(11., 4.)) + 3.) < .5 ? vec3(.85, .10, .45) : vec3(.55, .25, 1.), slip_ * .85);
+	skin = mix(skin, vec3(1., .62, .52), danger * .20 * (.5 + .5 * sin(time * 26.)));      // elle brûle, mais reste bleue : dans la lumière rouge, on doit la voir
+	c = mix(c, skin, smoothstep(1., -1.2, m) * mix(1., .86, over) * step(.02, alive));
 	float rim = exp(-pow((m - 1.) / 3., 2.)) * alive * (1. - gone);
-#ifdef WORLD
-	c += mix(vec3(.30, .46, 1.), vec3(1., .34, .08), danger) * (rim * .75 + .10 * exp(-max(m, 0.) / 26.) * step(0., m) * alive);      // un reste de l'orbe bleue
-#else
-	c += mix(mix(vec3(.34, .17, .52), vec3(.40, .36, .92), night), vec3(1., .34, .08), danger) * rim * (.30 + .25 * over + .30 * night);
-#endif
-	c += vec3(1., .40, .12) * danger * .45 * exp(-max(m, 0.) / 16.) * step(0., m) * alive;
+	c += mix(vec3(.16, .36, 1.), vec3(.55, .50, 1.), danger) * (rim * .22 + .20 * exp(-max(m, 0.) / 20.) * step(0., m) * alive * (1. - gone));
+	c += vec3(1., .40, .12) * danger * .22 * exp(-max(m - 5., 0.) / 12.) * step(5., m) * alive;
 	vec2 eye = body[0] + look * 7. + vec2(0., -4.);
 	for (int s = -1; s <= 1; s += 2) {
 		vec2 v = B - eye - vec2(float(s) * 7.5, 0.);
-		float q = length(v / vec2(2.3, max(4.6 * wink, .6)));
-		c += (vec3(1., .90, .76) * smoothstep(1.25, .6, q) * 1.1 + vec3(.9, .6, .45) * .22 * exp(-length(v) / 5.)) * alive * (1. - gone);
+		float q = length(v / vec2(3., max(6.6 * wink, .7)));
+		c = mix(c, vec3(1.), smoothstep(1.2, .8, q) * step(.02, alive) * (1. - gone));
 	}
 
 	// le bouclier : une petite fenêtre tenue de profil, sa barre de titre vers l'ennemi
@@ -495,10 +515,10 @@ void fragment() {
 		float q = sb(v, vec4(-shield_size, shield_size * 2.), 4.);
 		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q);
 		if (q < .8) {
-			vec3 t = v.x < 1. ? vec3(.965, .945, .918) * (.90 + .10 * step(.4, fract(v.y / 7.))) : mix(vec3(.357, .341, .310), vec3(.227, .216, .196), v.x / shield_size.x);
-			for (int j = 0; j < 3; j++) {
-				t = mix(t, j == 0 ? vec3(.925, .416, .200) : vec3(.553, .529, .486), smoothstep(.6, -.6, length(v - vec2(5.5, -shield_size.y + 9. + float(j) * 10.)) - 3.));
-			}
+			vec3 t = v.x < 0. ? vec3(.725, .478, .341) : vec3(1., .50, .14);
+			t = mix(t, vec3(1.), step(abs(v.x + 5.), 1.) * step(abs(v.y + 6.), 30.));
+			for (int j = 0; j < 3; j++) { t = mix(t, vec3(1.), smoothstep(.6, -.6, length(v - vec2(4.5, -shield_size.y + 10. + float(j) * 9.)) - 2.6)); }
+			t = mix(t, vec3(1.), step(-2.2, q));
 			vec3 k = t * (vec3(.62, .58, .60) + pale * .66 * beam.z / (1. + pow(length(w) / 600., 2.)));
 			k += vec3(1., .42, .18) * .6 * exp(-pow((q + 1.4) / 1.8, 2.));
 			float gap = step(h1(floor((v + 60.) / vec2(5., 7.)) + floor(time * 9.) * .01), shield_worn * shield_worn * .75);

@@ -51,7 +51,7 @@ const STUCK := 7.0                       # une fenêtre posée sur elle l'aveugl
 # ce qu'on trouve
 const HOLD := .9                         # bouton maintenu sur un programme : il s'arrête
 const FUSE := 6.0                        # un fusible éteint sa lampe pendant ce temps
-const TRACE_INK := 10.0                  # encre en plus, au combat, par trace trouvée
+const PROCESS := 10.0                    # ce qu'elle prend à un programme arrêté : autant de vie en plus au combat
 const POST := Vector2(4130, 560)         # l'adresse complète, l'œil va l'attendre ici, fermé
 
 class Lamp:
@@ -775,6 +775,9 @@ func _reach_out() -> void:
 		_port = links[i ^ 1]; at = _port; v = Vector2.ZERO; tail.fill(at); target = Vector2.INF; _path.clear()
 		doubt = 0; wait = .12; burst = .7
 		noise.emit(&"passage"); jumped.emit()
+
+## Le « glitched process » accumulé : les ressources des programmes arrêtés.
+func process() -> float: return PROCESS * programs.filter(func(q: Program) -> bool: return q.dead).size()
 
 func trace_count() -> int: return _things.traces.size() + _things.patrols.filter(func(k: Dictionary) -> bool: return k.has("carry")).size()
 

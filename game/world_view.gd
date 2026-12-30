@@ -19,6 +19,9 @@ var _eye_shown := 0.0
 var _look := Vector2.RIGHT
 var _mark := 0.0                         # depuis le dernier appel
 var _last := Vector2.INF
+var _told := {}                          # fenêtres dont elle a déjà parlé
+var _says := ""
+var _says_t := 0.0
 
 ## La caméra suit MODE 4 ; dans un nœud, elle cadre tout le puzzle.
 func follow(dt: float, pointer: Vector2, now := false) -> void:
@@ -44,13 +47,22 @@ func step(dt: float) -> void:
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
 	_mark += dt
 	if world.target != _last: _last = world.target; _mark = 0
+	_says_t -= dt
+	if _says_t < -1.2 and world.worry() == 0: _remark()
 	queue_redraw()
+
+## Près d'une fenêtre qu'elle n'a pas encore vue, elle en dit un mot : le joueur sait ce qu'elle en a compris.
+func _remark() -> void:
+	for b in world.wins:
+		if _told.has(b.kind) or not Texts.SAYS.has(b.kind) or not Rect2(b.x, b.y, b.w, b.h).grow(60).has_point(world.at): continue
+		_told[b.kind] = true; _says = Texts.SAYS[b.kind]; _says_t = 4.2
+		return
 
 func eye_at() -> Vector2: return fight.lamp if fight else world.eye
 func eye_dir() -> float: return fight.beam if fight else world.gaze
 
 func send_world(m: ShaderMaterial, still: bool) -> void:
-	if fight: send(m, still)
+	if fight: send(m, still); m.set_shader_parameter("process", power())
 	else: _send_calm(m, still)
 	# décor proche : les composants jusqu'à 350 px hors de l'écran peuvent y jeter leur ombre
 	var mid := cam + Vector2(800, 450)
@@ -81,6 +93,9 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	light.resize(10); about.resize(10)
 	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_gives", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam]]:
 		m.set_shader_parameter(k[0], k[1])
+
+## Le « glitched process » qu'elle a pris, de 0 à 1.
+func power() -> float: return world.process() / (World.PROCESS * world.programs.size())
 
 func _near(p: Vector2, r: float) -> bool: return Rect2(cam, World.SCREEN).grow(r).has_point(p)
 
@@ -114,6 +129,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone, ghost = Vector3.ZERO, scan = Vector3(-999, 0, 0), nc = 0,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
+	m.set_shader_parameter("process", power())
 
 # ---------- par-dessus la scène ----------
 
@@ -137,6 +153,7 @@ func _draw() -> void:
 	for q in world.patrols: if q.away <= 0 and _near(q.at, 90) and world.awake: _patrol(q)
 	_path()
 	if world.worry() > .02: _doubting()
+	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 
 ## Un point d'arrêt, au sens du débogueur : elle revient ici si elle fond.
 func _breakpoint(p: Vector2, on: bool) -> void:
@@ -197,6 +214,11 @@ func _program(q: World.Program) -> void:
 				var h := hash(i * 91 + int(q.since * 24) * 7)
 				var p := q.at + Vector2.from_angle(h % 628 / 100.0) * q.r * (h / 628 % 100 / 100.0)
 				draw_rect(Rect2(p, Vector2(14 + h % 60, 8)), Color(VOID if i % 3 else GLITCH[h % 3], 1 - q.since * 1.6))
+		if q.since < 2.6:                # ce qu'elle lui a pris monte vers elle
+			var k := ease(clampf((q.since - .3) / .7, 0, 1), -2)
+			var at := q.at.lerp(world.at + Vector2(0, -84), k)
+			for i in 7: draw_rect(Rect2(q.at.lerp(world.at, clampf(k * 1.5 - i * .08, 0, 1)) + Vector2(sin(_t * 9 + i * 2) * 13, cos(_t * 7 + i) * 9), Vector2(12, 5)), Color(GLITCH[i % 3], (1 - k) * .9))
+			draw_string(TITLE, at + Vector2(-58, 0), Texts.TAKEN % int(World.PROCESS), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(Color("#8fe0ff"), clampf((2.6 - q.since) * 2, 0, 1)))
 		if q.since < 4.5: _bubble(q.at + Vector2(0, -34), [says[2] % count if "%d" in says[2] else says[2]], clampf(4.5 - q.since, 0, 1))
 		return
 	var hot := world.hover_program == q or world.grip == q

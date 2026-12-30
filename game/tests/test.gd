@@ -620,7 +620,8 @@ func world() -> void:
 	check(f != null and f.sealed and f.waves == Fight.GATE, "avec elle, ROGUE l'attend a la sortie")
 	for i in 230: main._process(DT); if f.trap <= 0: break
 	var sight := Rect2(main.realm.cam + Vector2(0, 36), Vector2(1600, 864))
-	check(f.trap <= 0 and f.time < .05 and f.lamp_off <= 0 and sight.has_point(f.lamp) and f.foes.size() == 2 and f.foes.all(func(o: Fight.Foe) -> bool: return sight.has_point(o.at)), "a la sortie, tout est a l'ecran avant que le combat commence")
+	check(f.trap <= 0 and f.time < .05 and f.lamp_off <= 0 and sight.has_point(f.lamp) and f.foes.size() == 1 and f.boss() != null and f.foes.all(func(o: Fight.Foe) -> bool: return sight.has_point(o.at)), "a la sortie, tout est a l'ecran avant que le combat commence")
+	_gatekeeper()
 	f.foes.clear(); f.to_come = 0; f.wave = f.waves.size() - 1; f.pause = 0
 	for i in 400:
 		main._process(DT)
@@ -644,6 +645,23 @@ func world() -> void:
 	for i in 30: main._process(DT)
 	check(main.world == w and w.pieces.has("host") and w.save == 2, "et on retrouve la foret ou on l'a laissee")
 	main.queue_free()
+
+## Le mini-boss de la sortie, hors de l'ecran.
+func _gatekeeper() -> void:
+	var w := World.new(); w.awake = true; w._arrive(w.exit.get_center() - Vector2(60, 0)); w.eye = World.POST
+	var f := Fight.new(); f.hunt(w, Fight.GATE, true)
+	for i in 400: f.frame(DT); if f.trap <= 0: break
+	var o := f.boss(); var box := Fight.frame_of(o.at, Fight.MAX_SIZE)
+	var blow := func(x: float) -> float:
+		f.lamp_off = 99; f.safe_for = 0; f.ink = f.full; f.at = Vector2(x, o.at.y); f.v = Vector2.ZERO; f._swell(o, .03)
+		for i in 20: f.frame(DT)
+		return f.full - f.ink
+	check(blow.call(box.position.x - 20) == 0 and o.frozen(), "hors du cadre, rien ne la touche, et le mini-boss se fige")
+	var hp := o.hp; f._hurt(o, 1, Vector2.RIGHT, 0); check(hp - o.hp == Fight.BOSS_FROZEN, "fige, il prend triple")
+	check(blow.call(box.position.x + 30) > Fight.MAX_HIT - 1 and not o.frozen(), "dans le cadre, elle est touchee, et il ne se fige pas")
+	o.hp = Fight.BOSS_HP * 2 / 3 + 1; f.to_come = 0; f._hurt(o, 1, Vector2.RIGHT, 0)
+	check(o.stage == 1 and o.frozen() and f.to_come == Fight.BOSS_CALL, "un cadenas saute : il se fige et appelle deux Sentinelles")
+	o.hp = 1; f._hurt(o, 1, Vector2.RIGHT, 0); check(f.foes.is_empty() and f.to_come == 0, "lui detruit, il ne reste personne")
 
 func _pump(main: Control, seconds: float) -> void:
 	for i in int(seconds / DT): main._process(DT)
@@ -677,6 +695,12 @@ func _treasures(main: Control) -> void:
 	check(w.found.has("todo") and w.fuses[0].lamp.off > 2.2, "elle a le temps d'aller lire, et de revenir")
 	_walk(main, w.fuses[0].at + Vector2(80, 0), 4); _pump(main, 4)
 	check(w.fuses[0].lamp.off == 0 and not w.lamps[-1].cells.is_empty() and w.life == 1, "la lampe se rallume")
+	# relire, depuis la barre du haut
+	var tab := func(id: String) -> Vector2: return Vector2(main.hud.PAGES + Texts.TRACES.keys().find(id) * 20 + 6, 18)
+	_button(main, tab.call("card"), true); _button(main, tab.call("card"), false); check(main.hud.open == &"", "une page pas encore trouvee ne s'ouvre pas")
+	_button(main, tab.call("mode1"), true); _button(main, tab.call("mode1"), false); check(main.hud.open == &"read" and main.hud.page == "mode1", "un clic dans la barre du haut rouvre une page")
+	main.hud.key(KEY_RIGHT); check(main.hud.page == "todo", "la fleche passe a la page suivante"); main.hud.key(KEY_RIGHT); check(main.hud.page == "mode1", "et revient a la premiere")
+	main.hud.close()
 	# un programme
 	var lock: World.Program = w.programs.filter(func(q: World.Program) -> bool: return q.name == "lock_4")[0]
 	w._arrive(Vector2(4050, 2400)); main.realm.follow(0, Vector2.ZERO, true); _pump(main, .7)
@@ -705,7 +729,7 @@ func _treasures(main: Control) -> void:
 	main._process(.05)
 	var f: Fight = main.fight
 	check(f != null and w.fights == 1 and f.foes.size() == 1 and f.foes[0].carry == "session" and f.foes[0].at.distance_to(q.at) < 40, "sure d'elle, elle donne l'alerte et entre dans le combat")
-	check(f.full == Fight.INK + 40 and f.ink == f.full, "quatre traces : quarante d'encre en plus")
+	check(w.process() == World.PROCESS and f.full == Fight.INK + World.PROCESS and f.ink == f.full, "un programme arrete : dix de vie en plus au combat")
 	f.pause = 99; f.to_come = 0; f._hurt(f.foes[0], 9, Vector2.RIGHT, 0); f.pause = 0
 	for i in 200:
 		main._process(DT)

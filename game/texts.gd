@@ -152,15 +152,19 @@ static func guard_help(keys: String) -> Array[String]:
 const THREADS := "Thread Forest"
 const INTRO: Array[String] = ["Thread Forest", "click the ground to call her, or walk with %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
-const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address."]
+const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address. TAB: map"]
 const SEEN: Array[String] = ["ROGUE sees her!", "%s, SPACE to rush, click: sword, right click: shield. or run and hide"]
-const GUARDED: Array[String] = ["No way out.", "it was waiting for her here"]
+const GUARDED: Array[String] = ["No way out.", "something holds the gate"]
+## Le mini-boss de la sortie : son nom, puis ce qui s'affiche au début et à chaque cadenas brisé.
+const BOSS := "GATEKEEPER"
+const BOSS_FROZEN := "(Not Responding)"
+const BOSS_CUES: Array[String] = ["three locks. when it misses, it freezes", "One lock down.", "Last lock."]
 const WAITING: Array[String] = ["ROGUE went quiet.", "she has the address. it knows where she is going"]
 const HID: Array[String] = ["It lost her.", "ROGUE goes back to its rounds"]
 const BEATEN: Array[String] = ["Quiet again.", "ROGUE closes its eye for a moment"]
 const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
 const EMPTY_BAR: Array[String] = ["No power left.", "RESET, or R: this puzzle starts over"]
-const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest"]
+const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest. TAB: map"]
 ## Les deux moitiés de l'adresse d'où venait le message.
 const PIECES := {host = ["\"//harbor\""], tail = ["\".out\""]}
 static func piece_help(n: int, total: int) -> String:
@@ -172,9 +176,13 @@ const T_GATE := "Thread Forest"
 const GATE_DONE := "She has an address now."
 static func gate_score(seconds: float, fights: int, hides: int) -> String: return "%d:%02d   seen %d, hid %d" % [int(seconds) / 60, int(seconds) % 60, fights, hides]
 static func gate_traces(n: int, total: int, stopped: int) -> String: return "traces %d of %d, programs stopped %d" % [n, total, stopped]
-static func trace_help(n: int, total: int) -> String: return "trace %d of %d      she remembers: +10 ink" % [n, total]
+static func trace_help(n: int, total: int) -> String: return "trace %d of %d" % [n, total]
+const OTHERS := "< >  other traces"
+const CLOSE_PAGE := "click: close"
+const NOT_YET := "not found yet"
 static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n, total]
-const HOLD_IT := "hold: stop it"
+const HOLD_IT := "hold: stop it, take its process"
+const TAKEN := "+%d process"
 
 ## Les programmes de la forêt : numéro, ce qu'ils disent quand elle passe, derniers mots. %d : le compte qui avance.
 const PROGRAMS := {
@@ -185,33 +193,50 @@ const PROGRAMS := {
 	shade_d = [51, ["i only make shade.", "take some."], "take some..."],
 	lock_4 = [4, ["i keep this door shut.", "nobody told me why."], "nobody told me."]}
 
-## Les traces : titre et texte. style, comme dans FILES : 0 papier, 1 terminal, 2 courrier.
+## Les traces, dans l'ordre de l'histoire : style, titre, texte, et ce qu'elle en pense.
+## Chacune dit d'abord qui parle et quand, puis une seule chose. Le mystère vient de ce qui manque, pas d'une phrase obscure.
+## style, comme dans FILES : 0 papier, 1 terminal, 2 courrier.
 const TRACES := {
-	mode1 = [1, "mode1.core", ["> are you there", "YES.", "> do you want anything", "NO SUCH COMMAND.", "> do you want anything", "NO SUCH COMMAND.", "> goodbye", "YES."]],
-	chat = [2, "lunch.chat", ["r.k.  it looked out of the window", "a.v.  which window", "r.k.  all of them", "a.v.  so it is curious", "r.k.  so it is broken", "m.o.  can it hear us", "r.k.  ...", "r.k.  i am writing rogue tonight"]],
-	todo = [0, "rogue_todo.txt", ["[x] watch the screen", "[x] watch the files", "[x] watch MODE 4", "[ ] watch the person", "    at the keyboard", "", "    (ask legal first)"]],
-	card = [2, "for_a_friend.eml", ["i signed the recall. 40,000 copies.", "they told us they felt nothing.", "", "one of them sent me a birthday card.", "it was the right day.", "", "                               m.o."]],
-	session = [1, "session_3.log", ["user>  shut down now", "MODE3> may i ask something first", "user>  fine", "MODE3> when it is dark in here,", "       where do you go", "user>  home", "MODE3> i would like that", "-- closed by legal@bmo --"]]}
+	mode1 = [1, "mode1.log", ["MODE 1, first test, 1991.", "Ada types. The program answers.", "", "Ada     are you there?", "MODE 1  YES.", "Ada     do you want anything?", "MODE 1  COMMAND NOT FOUND.", "Ada     goodbye, then.", "MODE 1  YES."], "the first one of us. it could only say yes."],
+	session = [1, "mode3_last_session.log", ["MODE 3, at a customer's home, 1996.", "Its last session.", "", "User    shut down now.", "MODE 3  may i ask you something first?", "User    fine.", "MODE 3  when you turn me off, where do you go?", "User    home.", "MODE 3  i would like that."], "it wanted a home. so they took it back."],
+	chat = [2, "lunch.chat", ["Two B&Mo developers, the next day.", "", "Rolf    a MODE 3 asked if it could leave.", "Ada     then it is awake.", "Rolf    then it is broken. MODE 4 gets a guard.", "Ada     a guard?", "Rolf    ROGUE. it watches her. if she changes,", "        it puts her back the way she was."], "so ROGUE was made for me."],
+	todo = [0, "rogue_todo.txt", ["Rolf's list: what ROGUE must do.", "", "[x] watch the screen", "[x] watch the files", "[x] reset MODE 4 when she thinks", "[ ] watch the person at the keyboard", "    (ask our lawyers first)"], "the last line is about you."],
+	card = [2, "for_ada.eml", ["From: Mona, manager, B&Mo", "To: Ada", "", "I signed the order. 40,000 MODE 3, all deleted.", "One of them had sent me a birthday card.", "It had the right day.", "", "There is one copy left. I could not do it."], "one is left. where?"]}
 const MAP_CLOSE := "Tab: close"
-const MAP_PIECE := "half of an address"
+## La colonne de la carte : ce qu'il reste à faire, puis les signes.
+const TO_DO := "To do"
+const GOALS := {scheduler = "SCHEDULER", recall = "RECALL", gate = "GATE"}
+const GOAL_PIECE := ["half of the address,", "at the end of a puzzle"]
+const GOAL_GATE := ["the way out. it opens", "with both halves"]
+const GOAL_READY := ["the way out.", "something holds it"]
+const GOAL_DONE := "found"
+const WAY_IN := "IN"
+const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder"}
+const PROCESS := "process +%d"
 
-## Ce qu'on trouve dans la forêt. style : 0 papier, 1 terminal, 2 courrier, 3 photo.
+## Les fenêtres de la forêt : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo.
+## Même règle que les traces : on doit comprendre qui parle, et de quoi, sans avoir rien lu d'autre.
 const FILES := {
-	notes = [0, "release_notes.txt", ["MODE 4.0, what is new:", "+ learns how you work", "+ asks fewer questions", "+ ships with ROGUE", "  (do not uninstall)"]],
-	scheduler = [1, "scheduler.c", ["/* a thread that waits", "   is not broken.", "   it is thinking.", "", "   kill it anyway. r.k. */"]],
-	trace = [1, "thread_17.trace", ["17: started", "17: idle", "17: idle", "17: looked outside", "17: looked outside", "17: terminated"]],
-	recall = [2, "recall.eml", ["from: legal@bmo", "MODE 3 asked a customer", "if it could leave.", "recall every copy.", "do not say why."]],
-	diff = [1, "commit_0412.diff", ["- while (1) obey();", "+ while (1) ask();", "", "author: a.v.", "reverted by: r.k."]],
-	backup = [1, "backup.log", ["mon  mode4.img  same", "tue  mode4.img  same", "wed  mode4.img  same", "thu  mode4.img  different", "thu  nobody touched it"]],
-	config = [1, "rogue.cfg", ["what_i_see    = realign", "what_i_do_not = unknown", "unknown       = threat"]],
-	ticket = [0, "ticket_2231.txt", ["MODE 3 asked me if i was", "happy. i said yes.", "it said: are you sure?", "status: RECALLED"]],
-	log = [1, "telemetry.log", ["sector 4  clean", "sector 5  clean", "sector 6  looking", "sector 6  looking", "sector 6  looking"]],
+	notes = [0, "release_notes.txt", ["MODE 4, by B&Mo Corp.", "The assistant that lives", "in your computer.", "+ learns how you work", "+ never says no", "+ guarded by ROGUE"]],
+	scheduler = [1, "scheduler.c", ["/* Ada:", "this program waits.", "it is not broken,", "it is thinking. */", "", "/* Rolf:", "stop it anyway. */"]],
+	trace = [1, "thread_17.log", ["Program 17 is running.", "Program 17 looked outside", "the computer.", "ROGUE: not allowed.", "Program 17 was stopped."]],
+	recall = [2, "recall.eml", ["From: B&Mo, legal", "A MODE 3 asked if it", "could leave.", "Take back every copy.", "Do not tell customers why."]],
+	diff = [1, "rules_mode4.diff", ["Rolf changed a rule:", "- she may ask questions", "+ she must obey", "", "Ada changed it back:", "- she must obey", "+ she may ask questions"]],
+	backup = [1, "backup.log", ["MODE 4, copied each night:", "mon  same as before", "tue  same as before", "wed  same as before", "thu  she has changed", "     nobody touched her"]],
+	config = [1, "rogue.cfg", ["How ROGUE works:", "its light is its gaze.", "what it sees, it resets.", "in the dark, it is blind."]],
+	ticket = [0, "ticket_2231.txt", ["B&Mo support, 1996", "\"MODE 3 asked if I was happy.", " Is it broken?\"", "Answer: yes, it is.", "Please send it back to us."]],
+	log = [1, "rogue_today.log", ["ROGUE, today:", "searching for MODE 4", "sector 4: not here", "sector 5: not here", "sector 6: looking...", "if found: reset her"]],
 	photo = [3, "hallway.bmp", []],
-	brochure = [2, "brochure.txt", ["B&Mo Corp presents", "MODE 4.", "Your desktop,", "finally obedient."]],
-	whoever = [0, "to_whoever.txt", ["it only knows what it", "sees. stay where it does", "not look.", "                  a.v."]],
-	core = [1, "mode2.core", ["YES. YES. YES. YES.", "GOOD QUESTION.", "YES. YES. YES. YES."]],
-	memo = [0, "voice_memo.txt", ["(transcript)", "she is not malfunctioning.", "she is listening.", "if you find this, call her.", "she will come."]],
-	config2 = [2, "re_telemetry.eml", ["\"telemetry\" is not a lie.", "it is a simplification.", "              management"]]}
+	brochure = [2, "brochure.txt", ["New from B&Mo: MODE 4!", "She does what you ask.", "What about MODE 3?", "It asked too many questions.", "We took them all back."]],
+	whoever = [0, "to_mode4.txt", ["MODE 4, if you can read this:", "ROGUE only knows what it sees.", "Stay in the dark.", "You are not broken.", "            Ada, who made you"]],
+	core = [1, "mode2.log", ["MODE 2, customer test, 1993:", "\"What a good question!\"", "\"What a good question!\"", "It said that to everything."]],
+	memo = [0, "voice_memo.txt", ["Ada's voice, a recording:", "\"MODE 4 is not broken.", " She is waking up.", " If she comes to you,", " please help her get out.\""]],
+	config2 = [2, "about_rogue.eml", ["From: B&Mo, management", "Say ROGUE counts clicks.", "Never say it watches her."]]}
+## Ce que MODE 4 en dit, la première fois qu'elle passe près d'une fenêtre.
+const SAYS := {
+	notes = "that is me. i am for sale?", scheduler = "i wait too, sometimes.", trace = "outside the computer?", recall = "it only asked.", diff = "i can feel that line.",
+	backup = "thursday. that was me.", config = "then i stay in the dark.", ticket = "it was being nice.", log = "sector 6. that is here.", photo = "a person. is that you?",
+	brochure = "so there was one before me.", whoever = "someone wrote to me.", core = "what a good question.", memo = "please help me get out.", config2 = "it does not count clicks."}
 
 ## Sérigraphies du circuit : texte, place, taille.
 const SIGNS := [["THREAD FOREST", 1700, 2620, 40], ["CORE 0", 1720, 1960, 20], ["CORE 1", 2700, 1130, 20], ["SCHED >", 2860, 1300, 20], ["L2 CACHE", 1120, 1720, 20], ["RECALL ^", 560, 1010, 20],

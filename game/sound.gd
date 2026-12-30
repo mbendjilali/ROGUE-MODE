@@ -145,7 +145,7 @@ func follow_fight(f: Fight, dt: float) -> void:
 	_blend(1, dt)
 	_rub_gain = 0; _rub.volume_linear = 0; _hum_gain = 0; _hum.volume_linear = 0
 	var calm := f.won or f.dead > 0
-	var threat := .6 if f.hunting else float(f.wave) / (f.waves.size() - 1)
+	var threat := 1.0 if f.sealed else .6 if f.hunting else float(f.wave) / (f.waves.size() - 1)
 	var big := f.foes.any(func(o: Fight.Foe) -> bool: return o.big)
 	var goal := [.50, .55 + .3 * threat, .40, .42 + .12 * threat, .40 + .25 * threat + (.25 if big else 0.0)]
 	if f.pause > 0: goal[2] = .0001; goal[1] = .25

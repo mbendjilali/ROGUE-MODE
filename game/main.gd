@@ -270,6 +270,7 @@ func _hunt(plan: Array, closed: bool) -> void:
 	fight.noise.connect(sound.play)
 	fight.spoken.connect(facade.say)
 	fight.spark.connect(realm.on_spark)
+	fight.cue.connect(hud.announce)
 	realm.fight = fight; hud.fight = fight; $Desk/Draw.fight = fight
 	facade.set_fighting(true); facade.debug_key.latched = false
 	fight.hunt(world, plan, closed)

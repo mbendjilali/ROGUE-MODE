@@ -23,13 +23,19 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 *My Own Desktop Experience*, en majuscules. Quatrième version du logiciel, sortie mondiale en 1997, sur un OS fictif de type Unix. Une IA rétrofuturiste : l'utilisateur la personnalise, elle apprend de ses tâches et l'aide à mieux les faire. Moussa dit « elle » [D].
 
 - Très capable, mais elle a tendance à s'écarter de ce que B&Mo veut d'elle.
-- Au début, une **orbe bleue**, avec les mêmes yeux que la boule d'encre. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle devient la **boule d'encre** en flammes noires du prototype.
+- Au début, une **orbe bleue**, avec les mêmes yeux qu'une fois éveillée. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle s'enflamme et se couvre de glitchs.
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
 [D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son épée est un curseur blanc à la lame ébréchée ; son bouclier, une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
-[?] Sur ce dessin elle est bleue, alors que la boule d'encre du prototype est noire. Voir les questions ouvertes.
+[D] **Éveillée, elle est bleue**, comme sur ce dessin. En place partout, même dans les anciens niveaux.
 
-[P] **Son apparence suit ses choix, pas une horloge.** Quatre états : orbe bleue ; une tache d'encre au centre ; de l'encre avec un reste de bleu dans les yeux ; encre complète. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé.
+[D] **Ce n'est jamais de l'encre : c'est du « glitched process ».** MODE 4 devient plus puissante en accumulant du *glitched process power*, c'est-à-dire les ressources du matériel. [P], en place : chaque programme arrêté lui donne 10 de vie en combat, ses flammes grandissent et ses pixels sautent davantage. Devenir forte a donc un prix, qu'un autre programme paie.
+
+[P] **Son apparence suit ses choix, pas une horloge.** De l'orbe lisse et docile à la boule en flammes, par étapes. Chaque changement arrive quand MODE 4 fait quelque chose qu'on ne lui a pas demandé.
+
+[?] **La MODE 4 noire.** Moussa hésite entre deux idées : un équipement qui donne des capacités spéciales, ou le programme mystérieux qui nous contacte de l'extérieur. [P] Le personnage : croiser son double noir ne surprend plus si le noir est aussi une tenue. Ce serait la dernière copie de MODE 3.
+
+[D] **Des add-ons à équiper**, idée à garder : MODE 4 s'en équipe, et chacun lui donne une capacité. [P] Un système à part, sans lien avec la couleur noire.
 
 ### ROGUE [D]
 *Risk Observation of the Graphic User Experience.* Livré avec MODE 4. Pour le public, un outil de télémétrie. En réalité, un antivirus qui réaligne MODE 4 et l'empêche de devenir sauvage. Il réside au BIOS et protège le firewall.
@@ -49,7 +55,7 @@ Les versions précédentes, avec des niveaux de conscience différents. On en re
 
 ### Les développeurs [D]
 Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle incontrôlable, peut-être dangereux. Pour certains développeurs, une nouvelle forme de vie à respecter et à aider.
-[P] Trois voix suffisent, signées par des initiales : l'une protège MODE, l'autre a écrit ROGUE, la troisième doute puis change d'avis.
+[P], en place : trois voix, avec un prénom et un rôle. **Ada** a fait MODE 4 et la protège. **Rolf** a écrit ROGUE. **Mona**, la responsable, a signé le rappel de MODE 3. (Les initiales du départ étaient incompréhensibles.)
 
 ## 3. L'histoire
 [D] pour la trame, [P] pour les détails.
@@ -90,6 +96,10 @@ Propositions [P] :
 | Rapports de plantage, mémos vocaux | MODE 1, 2 et 3 | Leur degré de conscience |
 | Rapports de télémétrie | ROGUE | Ce qu'il observe, y compris le joueur |
 
+[D] **On doit comprendre ce qu'on lit.** Au deuxième essai, les fenêtres d'histoire étaient obscures, et ce n'était pas voulu. [P] La règle, en place : chaque document dit qui parle, quand, et un seul fait. Le mystère vient de ce que les faits impliquent, jamais de phrases floues. MODE 4 commente chaque trace, et dit un mot la première fois qu'elle passe près d'une fenêtre.
+[D] **L'humour absurde des arbres qui parlent est à garder**, même quand il est presque incompréhensible.
+[D] **Une trace se relit** : un clic sur sa page dans la barre du haut la rouvre.
+
 [D] Les fenêtres ont un double usage : enseigner la règle et raconter. [P] Un artefact est donc aussi un objet du puzzle : il éclaire ou il fait de l'ombre.
 
 ## 4. Deux façons de jouer
@@ -113,7 +123,7 @@ Propositions [P] :
 - La batterie se recharge à l'entrée d'un nœud. Une fenêtre ne sort pas du sien.
 - [D] **Petite et dense d'abord :** 3 × 3 écrans pour la première région, avec quelque chose à voir, lire ou éviter dans chacun. On ajoute ensuite.
 - [D] **Trop d'ombre rend les puzzles trop simples.** Ils doivent rester durs : dans un nœud, les lampes ferment le passage, et le solveur vérifie qu'aucune solution plus courte n'existe. Les deux puzzles de Thread Forest sont à la bonne difficulté.
-- La carte « World » reste, avec son brouillard.
+- La carte « World » reste, avec son brouillard. [D] On doit y trouver les objectifs d'un coup d'œil. [P], en place : des buts numérotés qui battent par-dessus le brouillard, et la liste « To do » à côté.
 
 [D] **MODE 4 se déplace de deux façons, gardées toutes les deux.** Moussa les a comparées et ne veut retirer ni l'une ni l'autre :
 - Un clic sur le sol l'appelle, bouton maintenu elle suit la souris. Elle y va seule, par l'ombre, et s'arrête au bord de la lumière. Plus tard, elle pourra refuser.
@@ -121,14 +131,14 @@ Propositions [P] :
 
 ### Ce qu'on trouve entre les puzzles
 [D] La carte doit offrir assez d'éléments interactifs, en plus des deux moitiés de l'adresse. [P], en place dans Thread Forest :
-- **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, et ROGUE vient voir. Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
-- **Traces.** Cinq documents à lire. Chacune donne 10 d'encre en plus pour les combats.
+- **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, ROGUE vient voir, et MODE 4 garde ses ressources (10 de vie en combat). Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
+- **Traces.** Cinq documents à lire, pour l'histoire seulement.
 - **Dossiers reliés.** Entrer par l'un, sortir par l'autre. L'un d'eux mène à une cache.
 - **Fusible.** Il éteint une lampe pendant 6 secondes.
 - **Fenêtres.** Posée sur une Sentinelle en patrouille, une fenêtre l'aveugle 7 secondes.
 
 ### Le danger en exploration
-[D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller.
+[D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller. [D] Les Sentinelles plus dangereuses et les combats plus fréquents sont un bon point : garder ce niveau.
 [P], en place :
 - Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
 - L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
@@ -230,11 +240,22 @@ Premier exemple, au grand arbre : la faille se referme, la lampe s'éteint puis 
 ### À la sortie d'une région
 [D] Tout doit être à l'écran et compréhensible avant que le combat commence. [P], en place : la porte claque, les Sentinelles apparaissent une par une, l'œil s'ouvre et vire au rouge, puis le joueur prend la main (3,4 s). Ce qui se bat hors de l'écran est signalé par une flèche au bord.
 
+### Le mini-boss de la région
+[D] **L'œil ne se bat jamais. Il ne se bat qu'à la fin, quand on affronte ROGUE.** Jusque-là, il éclaire. Un combat important se distingue par un mini-boss, un « méga sbire ».
+[P], en place à la sortie de Thread Forest : **le Gatekeeper**, une Sentinelle géante qui porte les trois cadenas de la porte.
+- **Maximize** : il s'agrandit d'un coup. Un cadre montre exactement jusqu'où, turquoise puis jaune.
+- **Minimize** : il disparaît, son cadre poursuit MODE 4, puis il retombe dessus.
+- **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
+- **Not Responding** : une attaque esquivée ou bloquée le fige, sa fenêtre pâlit, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
+- Un cadenas brisé rend 25 de vie à MODE 4 et appelle deux Sentinelles.
+- Mesure, avec deux robots : celui qui esquive gagne 22 fois sur 24, celui qui fonce 2 fois sur 24.
+
 ### Les ennemis [P]
 | Sbire | Attaque | Usage de la lampe | Leçon |
 |---|---|---|---|
 | Sentinelle, en place | Charge courte, annoncée | Balaie lentement en cône | Aller d'abri en abri |
 | Super-sbire [D], en place | Trois charges qui traversent les fenêtres ordinaires et plient le bouclier | La même | L'attirer contre un mur ou une fenêtre verrouillée, ou le parer parfaitement |
+| **Gatekeeper**, mini-boss, en place | Maximize, minimize, charge | La même | Esquiver, puis frapper pendant qu'il ne répond plus |
 | Quarantaine | Cage qui rétrécit | Éclaire l'intérieur de la cage | Esquiver, briser |
 | Mise à jour | Répare et renforce les autres | Rallume les zones d'ombre | Choisir sa cible |
 | Gardien | Blocs de lumière | Lampe fixe et puissante | Parer et renvoyer |
@@ -285,5 +306,5 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 1. Le titre du jeu, et le nom de Hell BIOS.
 2. Qui envoie le message ?
 3. La vraie fin.
-4. MODE 4 éveillée est-elle bleue, comme sur le dessin, ou d'encre noire, comme dans le prototype ? [P] Les deux : bleue à l'éveil, puis l'encre gagne selon les choix du joueur.
+4. La MODE 4 noire : un équipement, ou le programme mystérieux qui nous écrit de l'extérieur ? (voir 2)
 5. Manette : utile pour le combat, à décider plus tard.
