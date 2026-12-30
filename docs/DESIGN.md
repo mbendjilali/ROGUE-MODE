@@ -2,7 +2,7 @@
 
 Repères : **[D]** décidé par Moussa, **[P]** proposé, à confirmer en jouant, **[?]** ouvert.
 
-Refonte du 29 décembre 2026, d'après trois enregistrements de Moussa. Il a accepté la direction dans son ensemble (« le reste de la direction me convient parfaitement ») : les [P] sont donc le plan de travail, et chacun reste à juger en jouant. L'ancien document est dans l'historique git, commit `1aa5232`.
+Refonte du 29 décembre 2026, d'après trois enregistrements de Moussa. Il a accepté la direction dans son ensemble (« le reste de la direction me convient parfaitement ») : les [P] sont donc le plan de travail, et chacun reste à juger en jouant. L'ancien document est dans l'historique git, commit `c0ed00e`.
 
 Le code contient le début du jeu (The Desktop), la première région (Thread Forest) et l'arène de combat de la touche DEBUG. Les anciens niveaux ont été retirés le 30 décembre 2026, à la demande de Moussa (« faire le ménage ») ; ils restent dans l'historique, repère git `anciens-niveaux`.
 
