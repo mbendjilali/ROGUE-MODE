@@ -1,4 +1,4 @@
-# MODE 4 (titre provisoire)
+# ROGUE/MODE
 
 Jeu de puzzle et d'action pour PC. En 1997, un assistant de bureau devient conscient et tente de s'échapper de son ordinateur.
 

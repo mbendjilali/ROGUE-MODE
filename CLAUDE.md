@@ -63,7 +63,7 @@ Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décis
 - `Fight.hunt()` : placer MODE 4 (`at`) avant de faire arriver les Sentinelles, sinon la première tombe dans un arbre.
 - Le regard de ROGUE s'arrête aux clôtures des nœuds et de la cache : `hushed` dans la règle, `hush` dans le shader. Changer l'un oblige à changer l'autre.
 - GDScript : après `if a: if b: …` sur une ligne, le `else` ou `elif` de la ligne suivante se rattache au second `if`. Sans erreur ni avertissement.
-- La sauvegarde est dans le dossier `config/name` de `project.godot` : changer ce nom ferait perdre celle de Moussa.
+- La sauvegarde est dans `custom_user_dir_name` de `project.godot`, resté sur l'ancien nom du jeu, MIA : le changer ferait perdre celle de Moussa.
 - Sur la grande carte, une Sentinelle doit arriver dans le terrain ouvert (`_landing`) : derrière la clôture d'un nœud, personne ne peut l'atteindre et la lumière finit par tuer MODE 4.
 - Appelée à un endroit inaccessible d'un nœud, elle en sortait pour s'en approcher par dehors : ses seuils sont fermés pendant le calcul du chemin (`sill`).
 - Les deux passages de `board.gd` doivent tirer autant de nombres au hasard, sinon les signaux quittent les pistes.

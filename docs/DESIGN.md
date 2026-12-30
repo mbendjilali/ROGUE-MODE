@@ -13,7 +13,7 @@ Le code contient le début du jeu (The Desktop), la première région (Thread Fo
 - [D] Un vrai programme de bureau, sans navigateur web comme base : ni page web, ni Electron, ni Tauri. Moteur choisi : Godot 4.
 - [D] Tout le texte du jeu est en anglais.
 - [D] Priorité au plaisir de jeu et à des mécaniques intéressantes, avec un style graphique mature.
-- [?] Le titre du jeu. « MIA » est mis de côté ; ce nom pourra resservir pour autre chose [D].
+- [D] Le titre du jeu : **ROGUE/MODE**. « MIA » est mis de côté ; ce nom pourra resservir pour autre chose [D].
 
 ## 2. Les personnages
 ### B&Mo Corp [D]
@@ -314,7 +314,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - « 50 à 60 niveaux » : on comptera en régions et en nœuds.
 
 ## 11. Questions ouvertes
-1. Le titre du jeu, et le nom de Hell BIOS.
+1. Le nom de Hell BIOS.
 2. Qui envoie le message ?
 3. La vraie fin.
 4. La MODE 4 noire : un équipement, ou le programme mystérieux qui nous écrit de l'extérieur ? (voir 2)
