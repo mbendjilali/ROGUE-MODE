@@ -6,6 +6,21 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Neuvième essai, Moussa, 31 décembre 2026
+Les combos, le relief de la forêt, et une visite des huit lieux proposés.
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Au démarrage, le thème principal est joué une demi-seconde | Bug | Toutes les musiques partaient à plein volume avant que le jeu sache laquelle jouer. Elles partent muettes | **Corrigé** |
+| Le coup chargé tue une Sentinelle d'un coup, « c'est trop fort » | Réglage | Il lui prend 3 points de vie sur 5 et l'assomme : il faut l'achever. Rien ne change contre le Gatekeeper et les super-sbires | **Corrigé**, à juger |
+| Les Sentinelles « me foncent dessus jusqu'à détruire la fenêtre qui nous sépare » | Réglage | Vrai : 4,6 fenêtres brisées par minute pour qui se cache derrière. Elles font le tour, se placent des deux côtés et renoncent à une charge qui finirait dans une fenêtre. Après : aucune. Si elle reste dessous, elles poussent la fenêtre une fois, puis s'y glissent | **Corrigé**, à juger |
+| Les sons de la foule semblent venir du Gatekeeper ; essayer quelque chose proche de R2D2 | Réglage | De petits robots qui sifflent, gazouillent et râlent, toujours dans l'aigu, à gauche et à droite. Le grave est réservé au Gatekeeper | **Corrigé**, à écouter |
+| Le curseur et le bouclier font tache à côté des nouvelles attaques | Conception | Repeints en gros points, comme elles. Deux boucliers proposés | **Livré**, à juger |
+| Pourquoi l'arène du Gatekeeper n'est pas en 3D ? | Conception | Le relief n'était qu'une démonstration, limitée à la forêt. Il y a deux techniques ; on garde l'une des deux, puis on la met partout | Après la réunion |
+| Les reliefs de la forêt sont « cools » ; il manque des différences de hauteur du sol | Conception | Dans le rework de la forêt, une fois la direction choisie | À venir |
+| Les attaques « déchirent » | | Ne plus y toucher | [D] |
+| Les huit lieux | Conception | Voir `docs/REUNION.md` | En réunion |
+
 ## Huitième essai, Moussa, 30 décembre 2026
 La forêt vivante et les corrections de l'arène.
 

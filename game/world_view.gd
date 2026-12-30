@@ -146,10 +146,10 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	for p in world.tail: body.append(p - cam)
 	var t := 0.0 if still else _t
 	var scared := world.seen > 0 or world.hot
-	var foe := PackedVector4Array(); var foe_is := PackedVector4Array(); var size := PackedVector2Array()
+	var foe := PackedVector4Array(); var foe_is := PackedVector4Array(); var size := PackedVector3Array()
 	for q in world.patrols:              # les patrouilles : les mêmes Sentinelles qu'au combat
 		if q.away > 0 or q.stuck > 0 or not _near(q.at, 90) or not world.awake: continue
-		foe.append(Vector4(q.at.x - cam.x, q.at.y - cam.y + 3 * sin(t * 3 + q.at.x * .02), q.dir, 0)); foe_is.append(Vector4(1, 1, 1 if q.asleep > 0 else 0, 0)); size.append(Vector2(1, 0))
+		foe.append(Vector4(q.at.x - cam.x, q.at.y - cam.y + 3 * sin(t * 3 + q.at.x * .02), q.dir, 0)); foe_is.append(Vector4(1, 1, 1 if q.asleep > 0 else 0, 0)); size.append(Vector3(1, 0, 0))
 	var nf := foe.size()
 	foe.resize(8); foe_is.resize(8); size.resize(8)
 	var values := {box = box, info = info, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),

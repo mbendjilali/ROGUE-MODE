@@ -2,7 +2,7 @@ class_name Strikes
 ## Les attaques, peintes image par image au démarrage, en points de 3 unités, puis posées à chaque coup dans le sens de la frappe. Une
 ## ligne par dessin. Le Gatekeeper : la patte-lame de sa rafale (LANCE), le choc (HIT), la marque qui refroidit au sol (SCAR), son cadre
 ## qui éclate (BOOM, et LAND quand il retombe), l'air qu'il écrase en chargeant (BOW). Elle : le coup dans le dos et la riposte
-## (THRUST), le coup chargé (WAVE).
+## (THRUST), le coup chargé (WAVE). Et son épée, un curseur de souris volé, peinte dans 32 directions et trois tailles (BLADES).
 
 const PT := 3
 const LANCE := Vector2i(96, 26)
@@ -19,18 +19,25 @@ const FAR := [.90, 1.0, .74, .86, .98, .66, .92, .80, 1.0, .70, .94, 1.02]      
 const INK := Color("#1a0f16")
 const HOT := [Color("#fffdf2"), Color("#ffe27a"), Color("#ffab3d"), Color("#e2562f"), Color("#7d2440")]
 const COLD := [Color("#ffffff"), Color("#c9f4ff"), Color("#5cc8ff"), Color("#2b6bff"), Color("#2a2f9c")]      # les siennes
+const POINTER := [Vector2(0, 0), Vector2(0, 17), Vector2(4, 13), Vector2(7, 20), Vector2(10, 19), Vector2(7, 12), Vector2(12, 12)]
+const POINTS_TO := -1.982                # où regarde la pointe de ce dessin
+const TURNS := 32
+const BLADES := [[2.1, 17, 0], [2.85, 23, 34], [3.6, 28, 80]]      # taille, demi-case, début de la ligne
 static var _sheet: ImageTexture
+static var _blades: ImageTexture
+static var _blade_image: Image
 static var _image: Image
 static var _task := -1
 
 ## Dans un fil à part, au lancement : un tiers de seconde.
-static func warm() -> void: if _image == null and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _image = _paint())
+static func warm() -> void: if _image == null and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _blade_image = _forge(); _image = _paint())
 
 static func sheet() -> ImageTexture:
 	if _sheet == null:
 		if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
-		if _image == null: _image = _paint()
+		if _image == null: _blade_image = _forge(); _image = _paint()
 		_sheet = ImageTexture.create_from_image(_image); _image = null
+		_blades = ImageTexture.create_from_image(_blade_image); _blade_image = null
 	return _sheet
 
 static func _paint() -> Image:
@@ -43,6 +50,24 @@ static func _paint() -> Image:
 	for f in 7: _wave(o, Vector2i(f * WAVE.x, ROWS[4]), f, r)
 	for f in 6: _boom(o, Vector2i(f * BOOM.x, ROWS[5]), BOOM, Vector2(78, 71), f, r); _boom(o, Vector2i(f * LAND.x, ROWS[6]), LAND, Vector2(47.5, 43.5), f, r)
 	for f in 3: _bow(o, Vector2i(f * BOW.x, ROWS[7]), f, r)
+	o.resize(o.get_width() * PT, o.get_height() * PT, Image.INTERPOLATE_NEAREST)
+	return o
+
+## L'épée : le contour noir, l'arête blanche du côté qui tranche, le corps bleu pâle, le dos plus sombre.
+static func _forge() -> Image:
+	var o := Image.create_empty(TURNS * 56, 136, false, Image.FORMAT_RGBA8)
+	for b: Array in BLADES:
+		var k: float = b[0] / PT; var half: int = b[1]
+		for n in TURNS:
+			var turn := n * TAU / TURNS - POINTS_TO
+			for y in half * 2: for x in half * 2:
+				var p := (Vector2(x - half + .5, y - half + .5) / k).rotated(-turn); var d := INF; var edge := 0
+				for i in POINTER.size():
+					var e := p.distance_to(Geometry2D.get_closest_point_to_segment(p, POINTER[i], POINTER[(i + 1) % POINTER.size()]))
+					if e < d: d = e; edge = i
+				var inside := Geometry2D.is_point_in_polygon(p, PackedVector2Array(POINTER)); d *= k
+				if not inside and d > .95: continue
+				o.set_pixel(n * half * 2 + x, b[2] + y, INK if not inside else COLD[0] if edge == 0 and d < 1.5 else COLD[2] if p.x > p.y * .42 + 1.5 or edge in [3, 4, 5] else COLD[1])
 	o.resize(o.get_width() * PT, o.get_height() * PT, Image.INTERPOLATE_NEAREST)
 	return o
 
@@ -186,6 +211,17 @@ static func thrust(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t
 static func wave(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t < .245: _lay(on, 4, WAVE, int(t / .035), p, a, Vector2(.08, .5))
 static func boom(on: CanvasItem, p: Vector2, t: float, landing: bool) -> void: if t > .045 and t < .315: _lay(on, 6 if landing else 5, LAND if landing else BOOM, int((t - .045) / .045), p, 0, Vector2(.5, .5))
 static func bow(on: CanvasItem, p: Vector2, a: float, t: float) -> void: _lay(on, 7, BOW, int(t / .05) % 3, p, a, Vector2(.75, .5))
+
+## at : la pointe, exactement ; l'angle, lui, tombe sur la plus proche des 32 images.
+static func blade(on: CanvasItem, at: Vector2, a: float, size: int, tint: Color) -> void:
+	sheet(); var b: Array = BLADES[size]; var side: int = b[1] * 2 * PT
+	on.draw_texture_rect_region(_blades, Rect2(at - Vector2(side, side) / 2, Vector2(side, side)), Rect2(posmod(roundi(a / TAU * TURNS), TURNS) * side, b[2] * PT, side, side), tint)
+
+## Au repos : un reflet remonte l'arête. t : le temps, de 0 à 2 s.
+static func glint(on: CanvasItem, at: Vector2, a: float, t: float) -> void:
+	if t > .20: return
+	var turn := roundf(a / TAU * TURNS) * TAU / TURNS - POINTS_TO; var p := at + (Vector2(1.6, 16 - 14 * floorf(t / .04) / 4) * 2.1).rotated(turn)
+	for q: Vector2 in [Vector2.ZERO, Vector2(PT, 0), Vector2(-PT, 0), Vector2(0, PT), Vector2(0, -PT)]: on.draw_rect(Rect2(p + q * 1.0 - Vector2(1.5, 1.5), Vector2(PT, PT)), COLD[0])
 
 static func hit(on: CanvasItem, p: Vector2, a: float, t: float, k := 1.0) -> void:
 	var f := int((t - .016) / .030)

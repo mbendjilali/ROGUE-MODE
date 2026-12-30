@@ -5,7 +5,6 @@ extends Node2D
 
 const Windows := preload("res://windows.gd")
 const TITLE := preload("res://fonts/Jersey10.woff2")
-const POINTER := [Vector2(0, 0), Vector2(0, 17), Vector2(4, 13), Vector2(7, 20), Vector2(10, 19), Vector2(7, 12), Vector2(12, 12)]
 const GLITCH := [Color("#d91a4d"), Color("#1a8cbf"), Color("#8c33d9")]      # les couleurs des failles
 const SPARKS := [Color("#6a3aa8"), Color("#ffe2b0"), Color("#6bf2d1")]
 
@@ -117,7 +116,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	if shift: for i in most: edge[i].z += edge[i].x * shift.x + edge[i].y * shift.y
 	var foe := PackedVector4Array(); foe.resize(8)
 	var state := PackedVector4Array(); state.resize(8)
-	var size := PackedVector2Array(); size.resize(8)
+	var size := PackedVector3Array(); size.resize(8)
 	for i in fight.foes.size():
 		var f := fight.foes[i]
 		var k := 0.0
@@ -126,7 +125,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		elif f.state == Fight.CHARGE: k = 2
 		elif f.state in [Fight.SWELL, Fight.SHOVE]: k = -clampf(1 - f.clock / f.warn, .01, 1)      # négatif : il tremble, sans chemin de charge
 		foe[i] = Vector4(f.at.x - shift.x, f.at.y - shift.y, f.dir.angle(), k)
-		size[i] = Vector2(f.grown, Fight.reach_of(f))
+		size[i] = Vector3(f.grown, Fight.reach_of(f), 1.0 if f.big or f.under else 0.0)
 		state[i] = Vector4(float(f.hp) / (Fight.BOSS_HP if f.boss else Fight.BIG_HP if f.big else Fight.FOE_HP), clampf(1 - f.clock / .9, 0, 1) if f.state == Fight.ARRIVE else clampf((f.clock - Fight.AIR + .2) / .2, 0, 1) if f.state == Fight.AWAY else 1.0,
 			1.0 if f.state == Fight.STUNNED else 0.0, 1.0 if f.flash > 0 else 0.0)
 	var c := fight.shield_center() - shift
@@ -139,7 +138,7 @@ func send(m: ShaderMaterial, still: bool) -> void:
 	keeper.send(m, fight.boss(), shift); m.set_shader_parameter("keep_at", fight.foes.find(fight.boss()))
 	var values := {process = 0.0, wild = 1.0, mood = 0.0 if fight.trap > 0 else 1.0, box = box, info = info, nb = n, ns = mini(fight.shades.size(), most / 6), edge = edge, foe = foe, foe_is = state, nf = fight.foes.size(),
 		foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE), foe_big = size, evil = 1 - fight.dusk,
-		beam = Vector3(fight.beam, fight.cone, glow() * heart(still)), shield_worn = 1 - fight.shield / Fight.SHIELD_HP, shield_size = Fight.SHIELD,
+		beam = Vector3(fight.beam, fight.cone, glow() * heart(still)), shield_worn = 1 - fight.shield / Fight.SHIELD_HP, shield_up = clampf(fight.guard_for / .07, 0, 1), shield_size = Fight.SHIELD,
 		shield = Vector4(c.x, c.y, fight.aim.angle(), (2 if fight.guard_for < Fight.PERFECT else 1) if fight.guarding else 0),
 		body = body, look = Vector2.ZERO if fight.trap > 0 else fight.aim, danger = _danger, alive = alive, gone = fight.gone,
 		wink = 1.25 if fight.light > 0 or fight.guarding else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
@@ -343,14 +342,9 @@ func _battery() -> void:
 
 func _pointer(a: float, tip: float, alpha: float) -> void: _arrow(fight.at + Vector2.from_angle(a) * tip, a, alpha)
 
-func _arrow(at: Vector2, a: float, alpha: float, size := 2.1) -> void:
-	var turn := a - Vector2(-.4, -.917).angle()
-	var shape: PackedVector2Array = []
-	for p: Vector2 in POINTER: shape.append(at + (p * size).rotated(turn))
-	draw_colored_polygon(shape, Color(Color("#fff8ee") if size < 2.2 else Color("#fff8ee").lerp(Color("#9fe6ff"), .5 + .5 * sin(_t * 30)) if fight.wind >= fight.need else Color("#d6f3ff"), alpha))
-	if alpha < 1: return
-	shape.append(shape[0])
-	draw_polyline(shape, Color(Color("#1a0f16"), alpha), 2.5, true)
+## size : 0, 1 ou 2, les trois lames peintes.
+func _arrow(at: Vector2, a: float, alpha: float, size := 0) -> void:
+	Strikes.blade(self, at, a, size, Color(1, 1, 1, alpha) if size == 0 or fight.wind < fight.need or int(_t * 16) % 2 else Color(.62, .86, 1, alpha))
 
 ## Un curseur de souris volé. Son coup est un grand croissant blanc qui balaie, s'affine et disparaît en un instant,
 ## dans un sens puis dans l'autre ; le troisième est double.
@@ -370,7 +364,7 @@ func _sword() -> void:
 		_arrow(fight.at + fight.aim * 50 + fight.aim.orthogonal() * 66, aim, 1)
 		return
 	if _thrust < .13 or _wave < .13:     # elle est au bout de son coup
-		_arrow(fight.at + Vector2.from_angle(_cut_angle if _thrust < _wave else fight.heavy_dir.angle()) * 104, _cut_angle if _thrust < _wave else fight.heavy_dir.angle(), 1, 2.1 if _thrust < _wave else 3.6)
+		_arrow(fight.at + Vector2.from_angle(_cut_angle if _thrust < _wave else fight.heavy_dir.angle()) * 104, _cut_angle if _thrust < _wave else fight.heavy_dir.angle(), 1, 0 if _thrust < _wave else 2)
 		return
 	if fight.wind > Fight.WIND_SHOWS:    # elle charge : la lame grandit, tirée en arrière, et la lumière s'y rassemble
 		var k := clampf((fight.wind - Fight.WIND_SHOWS) / (fight.need - Fight.WIND_SHOWS), 0, 1); var tip := fight.at + fight.aim * lerpf(66, 92, k) + (Vector2(randf() - .5, randf() - .5) * 5 if k >= 1 else Vector2.ZERO)
@@ -383,12 +377,13 @@ func _sword() -> void:
 				for i in 6: draw_line(fight.at + fight.aim * (96 + i * 28) + fight.aim.orthogonal() * s * Fight.HEAVY_HALF, fight.at + fight.aim * (108 + i * 28) + fight.aim.orthogonal() * s * Fight.HEAVY_HALF, Color(Strikes.COLD[2], .55 - i * .07), 3)
 		_ticks(k)
 		if _gasp > 0: draw_arc(tip, 20 + 50 * (1 - _gasp), 0, TAU, 28, Color(Strikes.COLD[1], _gasp), 5)
-		_arrow(tip, aim, 1, lerpf(2.1, 3.6, ease(k, .6)))
+		_arrow(tip, aim, 1, 0 if k < .3 else 1 if k < 1 else 2)
 		return
 	var size := Fight.REACH * (1.42 if _cut_heavy else 1.2)
 	if _cut >= CUT:                      # elle revient du coup vers la souris
 		var k := ease(clampf((_cut - CUT) / .10, 0, 1), .4)
 		_pointer(lerp_angle(_cut_angle + 1.25 * _cut_side, aim, k), lerpf(size * .80, 68, k), 1)
+		if k >= 1: Strikes.glint(self, fight.at + fight.aim * 68, aim, fmod(_t, 2.0))
 		return
 	if _cut_heavy: _crescent(size * .72, .42, _cut - .03, .55)
 	_crescent(size, .40 if _cut_heavy else .34, _cut, 1)

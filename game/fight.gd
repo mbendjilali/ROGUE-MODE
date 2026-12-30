@@ -57,7 +57,8 @@ const WIND_SPEED := 150.0                # elle est lente, et sans bouclier
 const HEAVY := .16                       # le coup lui-même
 const HEAVY_REACH := 250.0
 const HEAVY_HALF := 52.0
-const HEAVY_HIT := 5
+const HEAVY_HIT := 5                     # le Gatekeeper et les super-sbires
+const HEAVY_SMALL := 3                   # une Sentinelle : assommée, pas morte. Il faut l'achever [D]
 const HEAVY_REST := .36
 const HEAVY_POISE := 5.0                 # le mini-boss, coupé dans son élan, ne l'est plus avant ce temps
 const SHIELD := Vector2(10, 46)          # demi-épaisseur, demi-largeur
@@ -112,11 +113,11 @@ const SLIP_CHANCE := .5
 const PLACES := [0.0, .9, -.9, 1.8, -1.8, 2.6]      # angles d'où elles encerclent MODE 4 ; 0 : à l'opposé de la lampe
 const STEP := 40.0                       # maille du plan qui leur sert à contourner les obstacles
 const FED_UP := 5.0                      # après ce temps sans pouvoir approcher, elle charge de plus loin, ou vient la chercher
-const WALLED := .7                       # rien ne passe depuis ce temps : elle change de côté
 # MODE 4 est sous une fenêtre : la plus proche vient la pousser, les autres attendent autour
 const SHOVE_WARN := .45
 const SHOVE_SPEED := 900.0
-const SHOVE_HURT := 1.5                  # ce qu'y perd la fenêtre : la troisième fois, elle se brise, même verrouillée
+const SHOVE_AGAIN := 2.4                 # entre deux poussées : elles gardent les sorties, au lieu de s'acharner
+const CRAWL := .62                       # poussée une fois, ou verrouillée : elle se glisse dessous. Annonce plus longue, on y voit moins bien
 const PANE_DRAG := 3.0
 const PANE_HP := 4.5                     # une charge en retire 1, celle du super-sbire 1,5
 const LOCKED := [1, 3]                   # fenêtres verrouillées : Task manager et Terminal
@@ -211,7 +212,7 @@ const HUNT_REACH := 1250.0               # l'œil éclaire plus loin qu'en patro
 const SIGHT := 440.0                     # une Sentinelle la voit de là, si rien n'est entre elles
 const SIGHT_UNDER := 130.0               # …ou de là, quand elle est sous une fenêtre
 const HUNT_DRAIN := 15.0                 # l'œil y brûle moins que dans l'arène : l'ombre est plus loin
-const LOSE := 2.7                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
+const LOSE := 2.3                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
 const HUNCH := 50.0                      # vue pour la dernière fois si près d'une fenêtre, elle est dessous
 const UNSEEN := .25                      # au-delà, elles la cherchent là où elles l'ont vue
 
@@ -228,6 +229,7 @@ class Pane:                              # fenêtre : un abri qu'on peut pousser
 	var thrown := false                  # lancée à l'épée : elle blesse
 	var struck := []
 	var shown := 0.0
+	var pushed := 0                      # combien de fois une Sentinelle l'a poussée
 
 class Block:                             # un radiateur du colisée : trois coins, dans le sens des aiguilles d'une montre
 	var shape: PackedVector2Array
@@ -290,9 +292,9 @@ class Foe:
 	var slip_rest := 0.0
 	var raging := false
 	var round := false                   # un obstacle la sépare de sa place : elle le contourne
+	var under := false                   # elle passe sous les fenêtres, le temps d'une morsure
 	var look_in := 0.0                   # temps avant de regarder à nouveau
 	var clear := true                    # rien entre elle et MODE 4
-	var walled := 0.0                    # …ou depuis combien de temps il y a quelque chose
 
 # terrain
 var field := FIELD                       # là où l'on peut aller
@@ -421,6 +423,7 @@ var _lamp_from := Vector2.ZERO           # sur la grande carte, l'œil quitte sa
 var _lamp_in := 1.0
 var _seen := 0.0
 var _place := 0
+var _shoved_at := -9.0
 var _reopen := 0.0
 
 func start() -> void:
@@ -1181,7 +1184,7 @@ func _wind_up(dt: float) -> void:
 		if f.heavy_seen == heavy_id or not f.there() or not _in_heavy(f.at, FOE * f.k): continue
 		f.heavy_seen = heavy_id; _land(&"heavy", heavy_id); _charge_fury(FURY_HIT * _gain); spark.emit(f.at, heavy_dir, 3, 2)
 		var cut := f.state in [SWELL, POINT, AIM] and f.clock > (LOCK if f.state == AIM else STAB_LOCK) or f.state == SHOVE      # tant que l'annonce est turquoise
-		_hurt(f, HEAVY_HIT + (1 if f.state == STUNNED else 0), heavy_dir, 1150)
+		_hurt(f, (HEAVY_HIT if f.big or f.boss else HEAVY_SMALL) + (1 if f.state == STUNNED else 0), heavy_dir, 1150)
 		if f.hp <= 0: continue
 		if not f.boss: _stun(f, STUN)
 		elif cut and f.poise <= 0: f.state = REST; f.clock = BOSS_AGAIN * 2; f.chain = 0; f.poise = HEAVY_POISE; f.open = false; noise.emit(&"parry")
@@ -1350,20 +1353,25 @@ func _move_foe(f: Foe, dt: float) -> void:
 			var roof := null if f.boss else _roof()
 			var first := roof != null and _pusher(roof) == f
 			var back := (-aim if guarding else (there - lamp).normalized()).rotated(PLACES[f.place] * (.6 if guarding else 1.0))
-			var spot := there + back * ((250 if there == at else 90) + 45 * (f.place % 2))
+			var spot := _post(f, there, back, f.place)
 			if first: spot = _edge(roof, f.at, FOE + 8)
 			elif roof: spot = roof.box.get_center() + back * (roof.box.size.length() / 2 + 80)      # les autres attendent à la sortie
 			elif not f.clear and f.patience > FED_UP: spot = there
 			if not first: spot = _clear(_keep(spot, 45), _girth(f))
 			var go := f.at.direction_to(spot) * pace * minf(1, f.at.distance_to(spot) / 40)
 			f.look_in -= dt
-			if f.look_in <= 0: f.look_in = .12; f.round = not _open_way(f.at, spot); f.clear = f.boss or _open_way(f.at, at)
-			f.walled = 0.0 if f.clear or roof else f.walled + dt
-			if f.walled > WALLED: f.walled = 0; f.place = (f.place + 1) % PLACES.size()      # rien ne passe : elle essaie d'un autre côté
+			if f.look_in <= 0:
+				f.look_in = .12; f.clear = f.boss or _open_way(f.at, at)
+				if not f.clear and not roof: _change_place(f, there, back)
+				f.round = not _open_way(f.at, spot)
 			if f.round:
 				var d := _way_round(f.at)
 				if d: go = d * pace
-			if first and f.at.distance_to(spot) < 18 and f.clock <= 0:
+			if first and f.at.distance_to(spot) < 18 and f.clock <= 0 and time - _shoved_at > SHOVE_AGAIN:
+				if roof.fixed or roof.pushed > 0:
+					_shoved_at = time; f.under = true; f.snap = true; f.chain = 0; f.patience = 0
+					_aim(f, CRAWL)
+					return
 				f.state = SHOVE; f.warn = SHOVE_WARN; f.clock = SHOVE_WARN; f.patience = 0; noise.emit(&"warn")
 				return
 			if to.length() < SNAP_NEAR * f.k and not first: go *= .15          # elle tient tête au lieu de fuir
@@ -1392,12 +1400,15 @@ func _move_foe(f: Foe, dt: float) -> void:
 				if f.clock <= 0:
 					_stagger(f, RECOVER)
 					if f.at.distance_to(f.at.clamp(roof.box.position, roof.box.end)) < FOE + 40:
-						_shove(roof, f.dir, SHOVE_SPEED, false); roof.hp -= SHOVE_HURT; burst = maxf(burst, .25)
+						_shoved_at = time; _shove(roof, f.dir, SHOVE_SPEED, false); burst = maxf(burst, .25)
+						roof.pushed += 1
 						noise.emit(&"crash"); spark.emit(f.at + f.dir * FOE, f.dir, 2, 16)
 						for o in foes: if o.state == STALK: o.clock = minf(o.clock, .1); o.look_in = 0
 		AIM:
 			f.v *= exp(-dt * 9)
 			if f.clock > LOCK: f.dir = f.dir.slerp((to if f.snap else ahead).normalized(), minf(1, dt * 18)) if to.length() > 1 else f.dir
+			if not f.big and not f.under and f.clock > LOCK and f.warn - f.clock > .12 and not _open_way(f.at, f.at + f.dir * minf(to.length(), reach_of(f))):      # une fenêtre est passée entre elles : elle renonce, et fait le tour
+				f.state = STALK; f.clock = .15; f.snap = false; f.look_in = 0; f.clear = false; return
 			if f.clock <= 0: f.state = CHARGE; f.left = reach_of(f); noise.emit(&"charge")
 		CHARGE:
 			var speed := BIG_CHARGE if f.big else CHARGE_SPEED
@@ -1417,6 +1428,20 @@ func _move_foe(f: Foe, dt: float) -> void:
 	_bump(f)
 	_bump_panes(f)
 	if f.state == CHARGE: _charge_contacts(f)
+
+## Sa place autour de MODE 4, back : la direction d'où elle voudrait frapper.
+func _post(f: Foe, there: Vector2, back: Vector2, place: int) -> Vector2: return there + back.rotated((PLACES[place] - PLACES[f.place]) * (.6 if guarding else 1.0)) * ((250 if there == at else 90) + 45 * (place % 2))
+
+## Quelque chose la sépare de MODE 4 : elle prend la place la plus proche d'où rien ne la gêne, et que personne n'occupe. À deux, elles font le tour par les deux côtés.
+func _change_place(f: Foe, there: Vector2, back: Vector2) -> void:
+	var best := f.place; var bd := INF
+	for k in PLACES.size():
+		var q := _post(f, there, back, k); var d := f.at.distance_to(q)
+		if _blocked(q, FOE) or _keep(q, 45) != q or not _open_way(q, there): d += 3000
+		for o in foes: if o != f and not o.boss and o.there() and absf((q - there).angle_to(o.at - there)) < 1.1: d += 700      # en tenaille : une fenêtre ne la cache pas des deux côtés
+		if k == f.place: d -= 60
+		if d < bd: bd = d; best = k
+	f.place = best
 
 func _girth(f: Foe) -> float: return BOSS_GIRTH if f.boss else FOE * f.k
 
@@ -1504,6 +1529,9 @@ func _bump(f: Foe) -> void:
 
 func _bump_panes(f: Foe) -> void:
 	var size := FOE * f.k
+	if f.under:
+		if f.state in [AIM, CHARGE, REST] or panes.any(func(w: Pane) -> bool: return w.box.grow(size).has_point(f.at)): return
+		f.under = false
 	for w in panes:
 		if w.shown < .5 or not f.there(): continue
 		var near := f.at.clamp(w.box.position, w.box.end)
@@ -1551,7 +1579,7 @@ func _charge_contacts(f: Foe) -> void:
 		if perfect: parries += 1; lamp_off = 1.8; _charge_fury(FURY_PARRY)      # la lampe vacille : un moment d'ombre pour attaquer
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
-	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and covered() == null:
+	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and (covered() == null or f.under):
 		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
 		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)

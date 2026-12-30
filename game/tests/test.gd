@@ -197,6 +197,9 @@ func _finish(main: Control, w: Desktop) -> bool:
 	return false
 
 func screen() -> void:
+	var quiet: Node = load("res://sound.gd").new(); root.add_child(quiet)
+	check(range(16).all(func(i: int) -> bool: return quiet._mix.get_sync_stream_volume(i) < -60) and range(5).all(func(i: int) -> bool: return quiet._war_mix.get_sync_stream_volume(i) < -60), "au lancement, aucune musique ne part avant qu'on sache laquelle jouer")
+	quiet.free()
 	var main := await _open()
 	var click := func(p: Vector2) -> void: _mouse(main, p); _button(main, p, true); _button(main, p, false)
 	var key := func(k: int) -> void: var e := InputEventKey.new(); e.keycode = k; e.pressed = true; root.push_input(e)
@@ -356,7 +359,8 @@ func fight() -> void:
 	# le coup charge
 	var hold := func(seconds: float, far: float, way := Vector2.ZERO) -> Fight:
 		var g := _duel(Fight.STALK); g.lamp_off = 99; g.foes[0].hp = 99; g.foes[0].clock = 9; g.foes[0].hold = 9; g.foes[0].at = Vector2(800 - far, 450); g.aim_at = Vector2(100, 450); g.steer = way; g.slash(); _run(g, seconds); g.release(); g.steer = Vector2.ZERO; _run(g, .2); return g
-	check(99 - (hold.call(Fight.WIND + .05, 230.0) as Fight).foes[0].hp == Fight.HEAVY_HIT, "clic tenu une demi-seconde, puis relache : un grand coup, de loin")
+	f = hold.call(Fight.WIND + .05, 230.0)
+	check(99 - f.foes[0].hp == Fight.HEAVY_SMALL and Fight.HEAVY_SMALL < Fight.FOE_HP and f.foes[0].state == Fight.STUNNED, "clic tenu une demi-seconde, puis relache : un grand coup, de loin, qui assomme sans tuer")
 	check((hold.call(Fight.WIND - .1, 230.0) as Fight).heavy_id == 0, "relache trop tot : rien de plus que le clic")
 	check(absf((hold.call(1.5, 700.0, Vector2.UP) as Fight).at.y - 450) < Fight.SPEED * 1.5 * .72, "elle est lente tant qu'elle charge")
 	f = _duel(); f.slash(); _run(f, .7); f.guard = true; _run(f, .05); before = f.wind == 0 and f.guarding; f.guard = false; _run(f, .7); f.rush(); _run(f, .05)
@@ -372,10 +376,12 @@ func fight() -> void:
 	for i in 180: f.frame(DT); charged = charged or f.foes[0].state in [Fight.AIM, Fight.CHARGE] and f.covered() != null; shoved = shoved or f.foes[0].state == Fight.SHOVE; if f.covered() == null: break
 	check(shoved and not charged and not f.panes[0].box.has_point(f.at) and f.ink == Fight.INK, "sous une fenetre : elle ne charge pas dedans, elle vient la pousser")
 	f = _duel(Fight.STALK); f.lamp_off = 99; f._open(Vector2(700, 380), 1, Vector2(200, 140)); f.panes[0].shown = 1; f.foes[0].at = Vector2(480, 450); f.foes[0].clock = .1
-	for i in 720:
-		f.frame(DT)
-		if f.panes.is_empty(): break
-	check(f.panes.is_empty(), "une fenetre verrouillee finit par se briser")
+	var crept := false
+	for i in 600: f.frame(DT); crept = crept or f.foes[0].under and f.foes[0].state == Fight.AIM; if f.ink < Fight.INK: break
+	check(crept and f.ink < Fight.INK and f.panes[0].hp == Fight.PANE_HP, "une fenetre verrouillee n'est pas un abri pour toujours : elle passe dessous, sans la casser")
+	f = _duel(Fight.STALK); f.lamp_off = 99; f._open(Vector2(700, 300), 1, Vector2(60, 300)); f.panes[0].shown = 1; f.panes[0].fixed = false; f.at = Vector2(860, 450); f.foes[0].at = Vector2(480, 450); f.foes[0].clock = .1
+	for i in 360: f.frame(DT); if f.foes[0].state == Fight.CHARGE: break
+	check(f.foes[0].state == Fight.CHARGE and f.panes[0].hp == Fight.PANE_HP and f._open_way(f.foes[0].at, f.at), "derriere une fenetre : elle fait le tour avant de charger, sans la toucher")
 	var bad := 0
 	for i in 4000:                       # même ombre que dans les puzzles
 		var l := Vector2(randf_range(0, 1600), randf_range(0, 900))

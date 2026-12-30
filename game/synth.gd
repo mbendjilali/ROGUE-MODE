@@ -231,67 +231,69 @@ static func _echo(b: PackedFloat32Array, gap: float, wet: float) -> PackedFloat3
 	for i in range(d, b.size()): b[i] += b[i - d] * wet
 	return b
 
-## Le public du colisée : des programmes, donc des voix de puce vocale, comme dans les jouets des années 80. Une hauteur fixe qui saute
-## d'un cran, des voyelles qui s'enchaînent sans douceur, 11 kHz. Rien ne tourne en boucle : sound.gd les fait crier au hasard.
-## Un son de parole : trois résonances, voix, souffle, durée. En minuscule, les occlusives : un silence, puis un choc.
-const SPEECH := {
-	"IY": [270, 2290, 3010, 1.0, 0.0, .11], "IH": [390, 1990, 2550, 1.0, 0.0, .08], "EH": [530, 1840, 2480, 1.0, 0.0, .11], "AE": [660, 1720, 2410, 1.0, 0.0, .14],
-	"AO": [570, 840, 2410, 1.0, 0.0, .13], "UW": [300, 870, 2240, 1.0, 0.0, .14], "ER": [490, 1350, 1690, 1.0, 0.0, .20], "W": [300, 610, 2200, .8, 0.0, .05],
-	"L": [380, 880, 2575, .7, 0.0, .06], "R": [420, 1300, 1600, .8, 0.0, .07], "Y": [270, 2200, 3000, .8, 0.0, .05], "N": [250, 1700, 2600, .5, 0.0, .06], "M": [250, 900, 2200, .5, 0.0, .07],
-	"S": [2600, 3700, 4700, 0.0, .5, .09], "Z": [300, 3400, 4600, .5, .25, .07], "F": [1500, 2800, 4200, 0.0, .22, .07], "H": [600, 1400, 2500, 0.0, .25, .05],
-	"t": [1800, 3200, 4600, 0.0, 1.0, .055], "d": [400, 2600, 3600, .3, .7, .045], "k": [900, 1900, 2700, 0.0, 1.0, .065], "b": [250, 700, 2100, .5, .4, .04], " ": [400, 1200, 2400, 0.0, 0.0, .05]}
-## Ce qu'ils crient : contents, mécontents, et entre les deux.
-const SHOUTS := {
-	delete = "d IH L IY IY t", yes = "Y EH EH S", more = "M AO AO R", task = "EH N d   t AE AE S k", all = "Y EH S   t UW   AO AO L",
-	boo = "b UW UW UW UW", no = "N AO AO UW", quit = "F AO R S   k W IH IH t", close = "k L AO UW Z   H ER ER"}
+## Le public du colisée : de petits robots qui sifflent, gazouillent et râlent. Rien sous 420 Hz, le grave est au Gatekeeper.
+## Chacun : sa hauteur en hertz, sa part de nasillard, la vitesse de son tremblement.
+const DROIDS := [[1500.0, .0, 17.0], [980.0, .18, 11.0], [2050.0, .0, 26.0], [720.0, .50, 8.0], [1250.0, .30, 21.0], [1750.0, .10, 13.0]]
+## Leurs syllabes : durée, hauteur au début, à la fin, tremblement, saut d'une trille, râpe.
+const CHIRPS := {
+	u = [.10, .80, 1.70, .0, .0, .0], d = [.12, 1.60, .75, .0, .0, .0], b = [.05, 1.0, 1.02, .0, .0, .0], w = [.24, 1.05, 1.35, .20, .0, .0],
+	t = [.20, 1.10, 1.25, .0, 1.34, .0], r = [.24, .80, .58, .0, .0, 1.0], s = [.60, 1.35, .50, .05, .0, .0], z = [.28, .60, 2.10, .03, .0, .0]}
+## Ce qu'ils ont à dire : contents, fâchés, ou pour se moquer d'elle. bits : des bribes, pour qu'on sente la salle respirer.
+const MOBS := {
+	yay = ["zbz", "bbbz", "tuz", "ubuz", "wuz", "uuuz"], boo = ["rr", "drs", "rds", "brs", "ddr"],
+	tease = ["bub", "wbd", "tdb", "ubdr", "rbu", "bbdt", "udu", "bwu"], bits = ["b", "u", "w", "bb", "d", "ub", "t", "bu", "db", "bub"]}
 
-## many voix disent ces mots ensemble, à peu près. low : la plus grave, en hertz ; way : de combien la hauteur saute à la fin.
-static func say(words: String, many := 1, low := 95.0, way := .8, long := 1.0, loose := .035) -> PackedFloat32Array:
-	const SLOW := RATE / 4
-	var parts := Array(words.replace("   ", " _ ").split(" ", false)).map(func(k: String) -> Array: return SPEECH[" " if k == "_" else k])
-	var seconds := 0.0
-	for q: Array in parts: seconds += q[5] * long
-	var out := PackedFloat32Array(); out.resize(int((seconds + loose * 2 + .06) * SLOW))
-	var chop := randf_range(30, 58) / SLOW      # le même pour tous : un groupe reste une machine, pas un souffle
-	for voice in many:
-		var f: float = low * [1.0, 1.5, 2.0, 1.0, 3.0, 1.5][voice % 6] * randf_range(.996, 1.004); var at := int(randf() * loose * SLOW); var p := randf(); var width := randf_range(.12, .40)
-		var y := PackedFloat32Array([0, 0, 0, 0, 0, 0]); var loud := randf_range(.6, 1) / sqrt(many)
-		var last := 0.0; var x1 := 0.0; var x2 := 0.0
-		for k in parts.size():
-			var q: Array = parts[k]; var n := int(q[5] * long * randf_range(.94, 1.06) * SLOW); var stop: bool = q[4] >= .4 and q[5] < .07
-			var step: float = f * (1.0 if k < parts.size() * .6 else way) / SLOW
-			var a: Array[float] = []; var b: Array[float] = []
-			for r in 3: var w := TAU * float(q[r]) / SLOW; var tight: float = [.968, .962, .95][r]; a.append(2 * tight * cos(w)); b.append(-tight * tight)
-			for i in n:
-				if at >= out.size(): break
-				p += step
-				if p > 1: p -= 1
-				var x: float = ((1.0 if p < width else -.35) * q[3] + (randf() * 2 - 1) * q[4] * .22)
-				if stop: x = 0.0 if i < n * .6 else x * 1.8
-				var bright := x - .82 * last; last = x; var sum := 0.0      # sans ce qui monte dans l'aigu, on n'entend qu'une note : plus de voyelles
-				for r in 3:
-					var now := bright - x2 + a[r] * y[r * 2] + b[r] * y[r * 2 + 1]
-					y[r * 2 + 1] = y[r * 2]; y[r * 2] = now; sum += now * [.036, .038, .030][r]
-				x2 = x1; x1 = bright; var turn := fposmod(at * chop, 1.0)
-				out[at] += roundf(sum * loud * (1.0 if turn < .5 else .45) * 48) / 48; at += 1      # haché, et peu de niveaux : une machine, pas une gorge
-	for i in range(62, out.size()): out[i] += out[i - 62] * .42      # sa petite boîte en fer
+## Une phrase d'un robot, à 22 kHz, sans écho. long : pour étirer une plainte.
+static func droid(who: int, words: String, long := 1.0) -> PackedFloat32Array:
+	const SLOW := RATE / 2
+	var me: Array = DROIDS[who % DROIDS.size()]; var out := PackedFloat32Array(); var p := 0.0; var gap := int(.012 * SLOW)
+	for k in words:
+		var q: Array = CHIRPS[k]; var n := int(q[0] * long * randf_range(.8, 1.25) * SLOW); var base: float = me[0] * [.75, .89, 1.0, 1.19, 1.33][randi() % 5]; var o := out.size(); out.resize(o + n + gap)
+		var rasp := randf_range(52, 78) / SLOW; var step := 1.0 / SLOW
+		for i in n:
+			var t := float(i) / n; var f: float = base * q[1] * pow(q[2] / q[1], t if k != "z" else minf(1, t * 1.6) - maxf(0, t - .62) * .35)
+			if q[3]: f *= 1 + q[3] * sin(TAU * me[2] * i * step)
+			if q[4] and int(i * step * 34) % 2: f *= q[4]
+			p = fposmod(p + clampf(f, 420, 4200) * step, 1.0); var turn := TAU * p
+			var x: float = sin(turn + .35 * sin(turn)) + me[1] * .5 * sin(turn * 3)
+			if q[5]: x *= 1.0 if fposmod(i * rasp, 1.0) < .55 else .12
+			out[o + i] = x * minf(1, minf(i / 90.0, (n - i) / 200.0))
 	return out
 
-## De 11 à 44 kHz, sans lisser : le grésillement fait partie de la voix.
-static func _raw(b: PackedFloat32Array, peak: float) -> AudioStreamWAV:
+## Le même robot, plus loin, plus haut ou plus bas : k, sa vitesse.
+static func _among(out: PackedFloat32Array, one: PackedFloat32Array, at: float, k: float, g: float) -> void:
+	var o := int(at * RATE / 2)
+	for i in mini(int((one.size() - 2) / k), out.size() - o): var x := i * k; var j := int(x); out[o + i] += lerpf(one[j], one[j + 1], x - j) * g
+
+## La réponse des gradins, trois échos de plus en plus sourds, puis de 22 à 44 kHz.
+static func _stands(b: PackedFloat32Array, peak: float) -> AudioStreamWAV:
+	var wet := b.duplicate(); wet.resize(b.size() + int(.34 * RATE / 2)); var soft := 0.0
+	for i in wet.size():
+		var x := 0.0
+		for tap: Array in [[1830, .30], [3290, .22], [5150, .14]]: if i >= tap[0] and i - tap[0] < b.size(): x += b[i - tap[0]] * tap[1]
+		soft += (x - soft) * .45; wet[i] += soft
 	var top := .001
-	for x in b: top = maxf(top, absf(x))
-	var o := PackedFloat32Array(); o.resize(b.size() * 4)
-	for i in o.size(): o[i] = b[i / 4] * peak / top * minf(1, (o.size() - i) / 400.0)
+	for x in wet: top = maxf(top, absf(x))
+	var o := PackedFloat32Array(); o.resize(wet.size() * 2)
+	for i in wet.size(): var x := wet[i] * peak / top * minf(1, (wet.size() - i) / 900.0); o[i * 2] = x; o[i * 2 + 1] = x if i + 1 >= wet.size() else (x + wet[i + 1] * peak / top) / 2
 	return to_stream(o)
 
-## Chaque cri, seul puis en groupe ; trois clameurs ; des bribes, pour qu'on sente la salle respirer.
+## Tout ce que le public sait dire, une clameur quand elle prend un coup, une déception quand c'est lui.
 static func mob() -> Dictionary:
-	var o := {}
-	for k: String in SHOUTS: o[k] = [_raw(say(SHOUTS[k], 1, 84.0), .30), _raw(say(SHOUTS[k], 1, 168.0, 1.19), .24), _raw(say(SHOUTS[k], 6, 92.0, .8, 1.0, .02), .42)]
-	o.roar = [_raw(say("Y EH AE AE AE AE AE", 6, 110.0, 1.335, 1.5, .10), .55), _raw(say("W AO AO AO UW UW", 6, 98.0, 1.335, 1.6, .12), .55), _raw(say("d IH L IY IY IY IY t", 6, 104.0, 1.189, 1.4, .06), .55)]
-	o.groan = [_raw(say("b UW UW UW UW UW UW", 6, 92.0, .75, 1.5, .10), .50), _raw(say("N AO AO AO AO UW", 6, 98.0, .667, 1.6, .10), .50)]
-	o.bits = ["IH t", "AO", "d EH", "UW", "k AE", "Y AO", "N IH", "b ER", "t IY", "M"].map(func(w: String) -> AudioStreamWAV: return _raw(say(w, 1, 110.0, 1.12), .16))
+	var o := {}; var glad: Array[PackedFloat32Array] = []; var sad: Array[PackedFloat32Array] = []
+	for k: String in MOBS:
+		o[k] = []
+		for i in MOBS[k].size():
+			var one := droid(i * 5 + k.length(), MOBS[k][i]); o[k].append(_stands(one, {yay = .26, boo = .24, tease = .20, bits = .11}[k]))
+			if k == "yay": glad.append(one)
+	for i in 5: glad.append(droid(i, "z", 2.2)); sad.append(droid(i, "s", 1.5))
+	o.roar = []; o.groan = []
+	for n in 4:
+		var b := PackedFloat32Array(); b.resize(int(1.7 * RATE / 2))
+		for i in 18: _among(b, glad[i % glad.size()], pow(randf(), 1.6) * .8, randf_range(.78, 1.3), randf_range(.35, 1))
+		o.roar.append(_stands(b, .42)); b = PackedFloat32Array(); b.resize(int(1.8 * RATE / 2))
+		for i in 11: _among(b, sad[i % sad.size()], pow(randf(), 1.6) * .5, randf_range(.72, 1.15), randf_range(.35, 1))
+		o.groan.append(_stands(b, .36))
 	return o
 
 ## Une grosse pièce d'acier qu'on frappe : ses résonances ne sont pas des notes, et les plus aiguës meurent d'abord.

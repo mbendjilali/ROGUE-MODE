@@ -13,6 +13,7 @@ description: Fiche de poste du level designer de ROGUE/MODE. À charger avant de
 3. **L'écran :** ce qu'on voit en arrivant. Un repère, une menace, un chemin évident, un autre qui intrigue.
 
 ## Règles
+- [D] **Le concept dicte l'image, ce n'est pas un thème qu'on habille.** On voyage dans le logiciel d'une machine. « Cette ville est une représentation de là où logent, vivent, se déplacent les milliers de programmes. Au premier coup d'œil, c'est pigé. » Si le lieu pouvait sortir d'un autre jeu en changeant deux enseignes, le refaire. Partir de ce que la machine fait (une file, une case, une lecture), jamais d'un décor connu (far west, enfer, fond marin).
 - **Labyrinthe, pas couloir :** plusieurs chemins qui se recroisent, jamais un seul fil ni un quadrillage. Un cul-de-sac contient toujours quelque chose.
 - **On se perd, on ne tourne pas en rond :** un repère haut et unique est visible de presque partout, et chaque quartier se reconnaît en vignette.
 - **On descend.** Le jeu reste en 2D : un étage est une carte plate, avec ses règles inchangées. Le relief est une illusion, au service du chemin : ce qu'on voit en bas est un endroit où l'on ira, ce qu'on voit en haut, d'où l'on vient.

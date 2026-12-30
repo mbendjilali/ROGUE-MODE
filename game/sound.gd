@@ -7,6 +7,7 @@ const STEMS := ["bass", "arp", "lead", "hat"]
 const MOODS := ["", "night/", "forest/", "desk/"]
 const FIGHT_STEMS := ["bass", "arp", "lead", "hat", "dread"]      # écrites par tools/fight_music.gd
 const PULSE := 8 * 5906.0 / 44100        # le cœur : deux coups toutes les deux noires, comme la grosse caisse
+const SILENT := -80.0
 const LEAD_AFTER := 10.0                 # la mélodie attend quatre mesures
 
 var volume := .7: set = set_volume
@@ -30,7 +31,7 @@ var _rub_target := 0.0
 var _voices: Array[AudioStreamPlayer] = []      # le public du colisée : huit voix à la fois, jamais une boucle
 var _mob := {}                           # ce qu'ils savent crier (Synth.mob)
 var _turn := 0
-var _said := ""                          # le dernier cri : jamais deux fois de suite le même
+var _said: AudioStreamWAV                # le dernier cri
 var _shout := 1.0                        # temps avant le prochain cri, et avant la prochaine bribe
 var _bit := 0.0
 var _feet := AudioStreamPlayer.new()     # les petits programmes de la forêt
@@ -46,19 +47,22 @@ func _ready() -> void:
 	_filter.cutoff_hz = _cut
 	_filter.resonance = 1.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("Music"), _filter)
+	for side in 2:                       # les deux gradins du colisée
+		AudioServer.add_bus(); var k := AudioServer.bus_count - 1; var pan := AudioEffectPanner.new(); pan.pan = [-.75, .75][side]
+		AudioServer.set_bus_name(k, ["Left", "Right"][side]); AudioServer.set_bus_send(k, &"Effects"); AudioServer.add_bus_effect(k, pan)
 	set_volume(volume)
 	_mix.stream_count = 16
 	for m in 4:
-		for i in 4: _mix.set_sync_stream(m * 4 + i, load("res://music/%s%s.wav" % [MOODS[m], STEMS[i]]))
+		for i in 4: _mix.set_sync_stream(m * 4 + i, load("res://music/%s%s.wav" % [MOODS[m], STEMS[i]])); _mix.set_sync_stream_volume(m * 4 + i, SILENT)      # sinon les quatre musiques s'entendent, le temps d'une image
 	_music.stream = _mix
 	_music.bus = &"Music"
 	add_child(_music)
 	_war_mix.stream_count = 5
-	for i in 5: _war_mix.set_sync_stream(i, load("res://music/fight/%s.wav" % FIGHT_STEMS[i]))
+	for i in 5: _war_mix.set_sync_stream(i, load("res://music/fight/%s.wav" % FIGHT_STEMS[i])); _war_mix.set_sync_stream_volume(i, SILENT)
 	_war.stream = _war_mix
 	_war.bus = &"Music"
 	add_child(_war)
-	for i in 8: _voices.append(AudioStreamPlayer.new()); _voices[i].bus = &"Effects"; add_child(_voices[i])
+	for i in 8: _voices.append(AudioStreamPlayer.new()); _voices[i].bus = [&"Left", &"Right"][i % 2]; add_child(_voices[i])
 	for p: AudioStreamPlayer in [_rub, _feet]: p.bus = &"Effects"; p.volume_linear = 0; add_child(p)
 	_making = WorkerThreadPool.add_task(func() -> void: _install.call_deferred(Synth.all(), Synth.rub(), Synth.mob(), Synth.patter()))
 	_music.play()
@@ -92,26 +96,29 @@ func enter_fight() -> void:
 	_war_gain.fill(.0001)
 	_war.play()
 
-## La foule. Des bribes de voix, tout le temps, chacune à sa hauteur ; un cri de temps en temps ; et une clameur quand elle prend un coup,
-## ou un grondement quand c'est lui. Quand il est vaincu, plus un bruit.
+## La foule : de petits robots, dans les gradins de gauche et de droite. Des gazouillis, une phrase de temps en temps ; une clameur des deux
+## côtés quand elle prend un coup, une déception quand c'est lui. Quand il est vaincu, plus un bruit.
 func _crowd(f: Fight, dt: float) -> void:
 	if _mob.is_empty(): return
 	var b := f.boss(); var start := f.trap_long - f.trap if f.trap > 0 else 9.0
 	if f.won or b == null or start < .9: f.roar = 0; return
-	if f.roar: _cry("roar" if f.roar > 0 else "groan", .95); _shout = randf_range(1.4, 2.6); f.roar = 0; return
+	if f.roar:
+		for side in 2: _cry("roar" if f.roar > 0 else "groan", .95, randf_range(.95, 1.05))
+		_shout = randf_range(1.4, 2.6); f.roar = 0; return
 	if b.state == Fight.ARRIVE and Fight.waking(b) > 0: return      # il se réveille : elle retient son souffle
 	_bit -= dt; _shout -= dt
-	if _bit <= 0: _bit = randf_range(.05, .38) / (1 + f.cheer); _cry("bits", randf_range(.18, .5), randf_range(.7, 1.6))
+	if _bit <= 0: _bit = randf_range(.15, .9) / (1 + f.cheer); _cry("bits", randf_range(.4, 1), randf_range(.85, 1.2))
 	if _shout > 0: return
-	_shout = randf_range(1.6, 4.2) / (1 + f.cheer)
-	var happy := f.ink < f.full * .55 and not b.frozen(); var all: Array = ["delete", "yes", "task", "close", "more"] if happy else ["boo", "no", "quit"] if b.frozen() else ["delete", "task", "close", "quit", "all", "more"]
-	_cry(all.pick_random(), randf_range(.45, .8), randf_range(.92, 1.1))
+	_shout = randf_range(1.2, 3.4) / (1 + f.cheer)
+	_cry("boo" if b.frozen() else "yay" if f.ink < f.full * .55 else "tease", randf_range(.6, 1), randf_range(.9, 1.12))
 
+## Un gradin puis l'autre, et jamais deux fois de suite la même phrase.
 func _cry(what: String, loud: float, pitch := 1.0) -> void:
-	if what == _said and what != "bits": return
-	_said = what; _turn = (_turn + 1) % _voices.size()
+	var all: Array = _mob[what]; var one: AudioStreamWAV = all.pick_random()
+	if one == _said: one = all[(all.find(one) + 1) % all.size()]
+	_said = one; _turn = (_turn + 1) % _voices.size()
 	var p := _voices[_turn]
-	p.stream = _mob[what].pick_random(); p.pitch_scale = pitch; p.volume_linear = loud; p.play()
+	p.stream = one; p.pitch_scale = pitch; p.volume_linear = loud; p.play()
 
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 
