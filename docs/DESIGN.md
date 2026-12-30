@@ -26,8 +26,15 @@ Le code contient le prototype de la grande carte (Thread Forest) et, derrière l
 - Au début, une **orbe bleue**, avec les mêmes yeux qu'une fois éveillée. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle s'enflamme et se couvre de glitchs.
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
-[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son épée est un curseur blanc à la lame ébréchée ; son bouclier, une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
+[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
 [D] **Éveillée, elle est bleue**, comme sur ce dessin. En place partout, même dans les anciens niveaux.
+[D] Du dessin, on garde **le bleu et le bouclier**. On abandonne la couronne de flammes, le curseur dentelé et sa petite traînée blanche : son épée est le curseur d'origine. Le personnage doit être plus « péchu », plus cool.
+
+[?] **Quatre propositions, à départager en jouant** (touche C, ou menu System ; `docs/dessins/propositions-mode4.png`). Toutes ont des yeux ronds au calme, plissés au combat, et grandissent avec le *glitched process* :
+1. **Wisp** : la fumée du prototype, en feu bleu, avec un cœur de nuit.
+2. **Runaway** : lisse et masquée, avec une écharpe de glitch magenta qui suit ses mouvements. [P] La préférée de Claude : une silhouette nette, et une écharpe qui s'allonge à mesure qu'elle devient puissante.
+3. **Bitmap** : une flamme en gros pixels qui s'envolent ; ses yeux sont deux curseurs de texte.
+4. **Imp** : deux cornes, une queue en pointe de curseur, un sourire quand elle se bat.
 
 [D] **Ce n'est jamais de l'encre : c'est du « glitched process ».** MODE 4 devient plus puissante en accumulant du *glitched process power*, c'est-à-dire les ressources du matériel. [P], en place : chaque programme arrêté lui donne 10 de vie en combat, ses flammes grandissent et ses pixels sautent davantage. Devenir forte a donc un prix, qu'un autre programme paie.
 
@@ -96,7 +103,8 @@ Propositions [P] :
 | Rapports de plantage, mémos vocaux | MODE 1, 2 et 3 | Leur degré de conscience |
 | Rapports de télémétrie | ROGUE | Ce qu'il observe, y compris le joueur |
 
-[D] **On doit comprendre ce qu'on lit.** Au deuxième essai, les fenêtres d'histoire étaient obscures, et ce n'était pas voulu. [P] La règle, en place : chaque document dit qui parle, quand, et un seul fait. Le mystère vient de ce que les faits impliquent, jamais de phrases floues. MODE 4 commente chaque trace, et dit un mot la première fois qu'elle passe près d'une fenêtre.
+[D] **On doit comprendre ce qu'on lit.** Au deuxième essai, les fenêtres d'histoire étaient obscures, et ce n'était pas voulu. [D] **Mais il faut doser les révélations** : la version suivante en disait trop. [P] La règle, en place : on sait qui parle et quand, on assiste à une petite scène, et personne ne donne la conclusion. MODE 4 réagit à chaque document sans jamais l'expliquer.
+[P] À la fin de Thread Forest, le joueur peut avoir compris : il y a eu d'autres MODE, on a retiré le dernier, et ROGUE fait plus que compter des clics. Il doit encore se demander : pourquoi ce retrait, ce que ROGUE ferait à MODE 4, ce que Mona a gardé, et qui écrit. Les réponses attendent la Data Mine.
 [D] **L'humour absurde des arbres qui parlent est à garder**, même quand il est presque incompréhensible.
 [D] **Une trace se relit** : un clic sur sa page dans la barre du haut la rouvre.
 
@@ -242,12 +250,14 @@ Premier exemple, au grand arbre : la faille se referme, la lampe s'éteint puis 
 
 ### Le mini-boss de la région
 [D] **L'œil ne se bat jamais. Il ne se bat qu'à la fin, quand on affronte ROGUE.** Jusque-là, il éclaire. Un combat important se distingue par un mini-boss, un « méga sbire ».
-[P], en place à la sortie de Thread Forest : **le Gatekeeper**, une Sentinelle géante qui porte les trois cadenas de la porte.
-- **Maximize** : il s'agrandit d'un coup. Un cadre montre exactement jusqu'où, turquoise puis jaune.
+[D] Sa difficulté plaît : il faut s'y reprendre à plusieurs fois. Musique et bruits plaisent aussi. Ne pas y toucher.
+[D] **Les sbires et les super-sbires sont des fenêtres. Ce qui compte davantage doit avoir son propre dessin, original**, jamais une fenêtre plus grosse.
+[P], en place à la sortie de Thread Forest : **le Gatekeeper**, une puce géante de la forêt matérielle, dressée comme un crabe sur huit pattes-broches dorées. Son blindage est une porte à deux volets, fermée par trois cadenas. La lumière qui bouge dans la fente est son regard.
+- **Maximize** : ses quatre coins de blindage jaillissent, et tout ce qui est entre eux est foudroyé. Un cadre montre exactement jusqu'où, turquoise puis jaune.
 - **Minimize** : il disparaît, son cadre poursuit MODE 4, puis il retombe dessus.
 - **Charge**, comme le super-sbire, une fois de plus à chaque cadenas brisé.
-- **Not Responding** : une attaque esquivée ou bloquée le fige, sa fenêtre pâlit, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
-- Un cadenas brisé rend 25 de vie à MODE 4 et appelle deux Sentinelles.
+- **Not Responding** : une attaque esquivée ou bloquée le fige. Ses volets s'ouvrent, son cœur est à nu avec la roue d'un programme planté, et l'épée fait alors triple dégât. S'il touche, il ne se fige pas. Lire ses attaques paie, frapper au hasard non.
+- Un cadenas brisé laisse un trou qui rougeoie, fend sa coque, rend 25 de vie à MODE 4 et appelle deux Sentinelles.
 - Mesure, avec deux robots : celui qui esquive gagne 22 fois sur 24, celui qui fonce 2 fois sur 24.
 
 ### Les ennemis [P]

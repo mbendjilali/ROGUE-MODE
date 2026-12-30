@@ -6,7 +6,7 @@ signal chosen(what: StringName, value: float)
 
 const BAR := 36.0
 const MENU_X := [44.0, 150.0, 222.0]
-const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume", &"reset", &"quit"]]
+const ITEMS := [[&"debug"], [&"world", &"threads", &"old"], [&"full", &"volume", &"person", &"reset", &"quit"]]
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const MAP := Rect2(160, 84, 1280, 734)
@@ -20,6 +20,7 @@ const DUSK := Color("#2b1b30")            # fond de la carte : une page blanche 
 const MUTED := Color("#b59fb0")
 const CELL_W := 14.0
 
+var person := 1                          # le dessin de MODE 4
 var open := &""                          # "", "menu", "map", "read"
 var page := ""                           # la trace qu'elle lit
 var _read_for := 0.0
@@ -287,12 +288,22 @@ func _tip(i: int) -> void:
 	_rect(PAGES + i * 20 - 4, BAR + 6, w, 28, Color(.05, .03, .07, .92)); _rect(PAGES + i * 20 - 4, BAR + 6, w, 2, ORANGE)
 	_text(t, PAGES + i * 20 + 6, BAR + 21, 22, PAPER, MONO)
 
-## MODE 4 en petit : une boule bleue et sa couronne.
+## MODE 4 en petit, selon son dessin : feu follet, masquée, en pixels ou cornue.
 func _her(p: Vector2, k: float) -> void:
-	for f: Array in [[-10, -7, -13, -24], [-3, -11, -5, -23], [4, -11, 7, -29], [11, -7, 14, -20]]:
-		draw_colored_polygon([p + Vector2(f[0] - 5.5, f[1] + 3) * k, p + Vector2(f[2], f[3]) * k, p + Vector2(f[0] + 5.5, f[1] + 3) * k], Color("#4048cc"))
-	draw_circle(p, 16 * k, Color("#4048cc")); draw_circle(p, 12.6 * k, Color("#12a6ea"))
-	for s: float in [-4.4, 4.4]: _rect(p.x + (s - 1.5) * k, p.y - 6 * k, 3 * k, 8 * k, Color.WHITE)
+	var dark := Color("#0b0e3c"); var blue := Color("#0f66fa"); var light := Color("#28b9ff")
+	var spike := func(a: Vector2, tip: Vector2, wide: float, c: Color) -> void: draw_colored_polygon([p + (a - Vector2(wide, 0)) * k, p + tip * k, p + (a + Vector2(wide, 0)) * k], c)
+	match person:
+		0: spike.call(Vector2(-2, -9), Vector2(-7, -26), 9, light); spike.call(Vector2(5, -9), Vector2(8, -21), 7, light); draw_circle(p, 16 * k, light); draw_circle(p, 13.4 * k, blue); draw_circle(p, 10.6 * k, dark)
+		1:
+			for q: Array in [[Vector2(-26, 1), Vector2(-24, 7)], [Vector2(-25, 10), Vector2(-20, 14)]]: draw_colored_polygon([p + Vector2(-8, 5) * k, p + q[0] * k, p + q[1] * k, p + Vector2(-6, 12) * k], Color("#e0269a"))
+			spike.call(Vector2(-1, -10), Vector2(7, -26), 9, dark); draw_circle(p, 16 * k, dark); draw_circle(p, 13.2 * k, blue); draw_circle(p + Vector2(0, -3) * k, 10 * k, light); spike.call(Vector2(-1, -10), Vector2(5.5, -21), 5.5, light)
+			_rect(p.x - 13 * k, p.y - 7 * k, 26 * k, 10 * k, dark)
+		2:
+			for r: Array in [[-6, -24, 6, 6], [-9, -18, 15, 6], [-15, -12, 30, 24], [-9, 12, 18, 5]]: _rect(p.x + r[0] * k, p.y + r[1] * k, r[2] * k, r[3] * k, blue)
+			_rect(p.x - 10 * k, p.y - 9 * k, 20 * k, 17 * k, light)
+		_: for s: float in [-1, 1]: spike.call(Vector2(9 * s, -7), Vector2(17 * s, -25), 6.5, dark)
+	if person == 3: draw_circle(p, 16 * k, dark); draw_circle(p, 13.2 * k, light); for s: float in [-1, 1]: spike.call(Vector2(9 * s, -8), Vector2(15.5 * s, -20), 3.6, light)
+	for s: float in [-4.6, 4.6]: _rect(p.x + (s - 1.6) * k, p.y - 6 * k, 3.2 * k, 8 * k, Color.WHITE)
 
 ## Une trace : le document, en grand, et ce qu'elle en pense. Tout s'arrête pendant qu'on lit.
 func _draw_trace() -> void:
@@ -304,7 +315,7 @@ func _draw_trace() -> void:
 	var h := DOC.size.y
 	_rect(9, 11, w, h, Color(0, 0, 0, .4))
 	_frame(w, h, f[1], false)
-	_page(w, h - 104, f, 27, 34)
+	_page(w, h - 104, f, 27, 34 if f[2].size() < 9 else 31)
 	_rect(0, h - 104, w, 64, Color("#141b33"))
 	_text(f[3], 72, h - 72, 27, Color("#bfe6ff"), MONO, w - 90)
 	_rect(0, h - 40, w, 40, Color("#3a3732"))

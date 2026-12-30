@@ -22,6 +22,9 @@ uniform sampler2D desk : filter_linear, repeat_disable;
 uniform sampler2D reach : filter_linear, repeat_disable;
 uniform vec2 body[7];
 uniform vec2 look;
+uniform vec2 drift;                     // ce qui traîne derrière elle : son écharpe, ses cornes
+uniform float mood;                     // 1 : elle se bat, ses yeux se plissent
+uniform int person = 1;                 // lequel de ses dessins, voir mode4.gdshaderinc
 uniform vec4 ga;                        // faille d'entrée
 uniform vec4 gate[4];                   // failles de sortie
 uniform float gate_k[4];                // leur ouverture ; -1 : aucune ; -.5 : cachée, elle grésille de temps en temps
@@ -174,6 +177,12 @@ float rift(vec2 P, vec4 r, float k, out float fr) {
 	fr = step(deep, lim + .10 + .35 * step(.86, b1)) * step(along, 1.45) * step(0., deep);
 	return step(deep, lim) * step(along, 1.35) * step(0., deep);
 }
+
+#include "res://shaders/mode4.gdshaderinc"
+#ifdef WORLD
+#include "res://shaders/gatekeeper.gdshaderinc"
+uniform int keep_at = -1;               // sa place parmi les Sentinelles : lui n'est pas une fenêtre
+#endif
 
 void fragment() {
 	vec2 P = UV * vec2(1600., 900.);
@@ -400,7 +409,13 @@ void fragment() {
 	}
 
 	// Sentinelles : de petites fenêtres de l'antivirus, avec un œil. Leur barre est leur vie.
+#ifdef WORLD
+	if (keep.w > 0.) { c = keeper(c, P, vec3(.62, .60, .66) + pale * (.18 * beam.z + .42 * beam.z / (1. + pow(length(lamp - P) / 600., 2.)))); }
+#endif
 	for (int i = 0; i < nf; i++) {
+#ifdef WORLD
+		if (i == keep_at) { continue; }
+#endif
 		float big = foe_big[i].x;
 		vec2 h = foe_size.xy * big;
 		vec4 b = vec4(foe[i].xy - h, h * 2.), st = foe_is[i];
@@ -463,51 +478,11 @@ void fragment() {
 	c = mix(c, vo, r1);
 
 #endif
-	// MODE 4, d'après le dessin de Moussa (docs/dessins) : une boule bleue au contour indigo, une couronne de flammes, des yeux blancs
-	float row = floor(P.y / 7.), jit = step(.90 - .35 * danger - .5 * burst, h1(vec2(row, floor(time * 11.))));
-	vec2 B = P + vec2((h1(vec2(row, floor(time * 11.) + 5.)) - .5) * jit * (24. + 40. * (danger + burst)), 0.);
-	float m = 1e5, wob = fbm(B * .042 + vec2(time * .5, time * .9));
-	for (int i = 0; i < 7; i++) {
-		float r = (24. - float(i) * 3.) * alive * (1. - gone), q = length((B - body[i]) * vec2(1., .92)) - r, h = clamp(.5 + .5 * (q - m) / 16., 0., 1.);
-		m = mix(q, m, h) - 16. * h * (1. - h);
-	}
-	m += (wob - .5) * (5. + 16. * danger) * smoothstep(0., 26., length(B - body[0]));
-	// la couronne : quatre flammes, qui penchent à l'opposé de la marche
-	vec2 H = B - body[0], lean = clamp((body[3] - body[0]) * .45, vec2(-17.), vec2(17.));
-	float big = alive * (1. - gone), fire = 1e5, tipward = 0.;
-	for (int i = 0; i < 4; i++) {
-		float fi = float(i), side = (fi - 1.5) / 1.5;
-		vec2 root = vec2(side * 17.5, -10. - 8. * (1. - side * side)) * big;
-		vec2 way = vec2(side * 9. + 2.5 * sin(time * 2.3 + fi * 1.9), -(i == 2 ? 37. : (i == 0 ? 31. : 25.)) * (.92 + .12 * sin(time * (3.1 + fi) + fi * 2.)) * (1. + .45 * process)) * big + lean;
-		vec2 v = H - root;
-		float h = clamp(dot(v, way) / max(dot(way, way), 1.), 0., 1.);
-		v -= way * h + vec2(sin(h * 3.4 + time * 4.6 + fi) * 3. * h, 0.);
-		float q = length(v) - mix(9.5, 1.2, h) * big;
-		if (q < fire) { fire = q; tipward = h; }
-	}
-	float ball = m, join = clamp(.5 + .5 * (fire - m) / 5., 0., 1.);
-	m = mix(fire, m, join) - 5. * join * (1. - join);
+	// MODE 4 : voir mode4.gdshaderinc
 	float over = 0.;
 	for (int i = 0; i < nb; i++) { if (sb(body[0], box[i], 8.) < -4.) { over = 1.; } }
 	for (int i = 0; i < np; i++) { if (length(body[0] - prop[i].xy) < prop[i].z - 4.) { over = 1.; } }
-	float a = smoothstep(3., -6., m) * mix(1., .80, over);
-	vec3 skin = mix(vec3(0., .55, .86), vec3(.05, .74, 1.), smoothstep(-26., 14., -H.y - abs(H.x) * .4));      // plus claire en haut
-	skin = mix(skin, vec3(.30, .84, 1.), .75 * smoothstep(-13., -9., ball) * smoothstep(-5., -8., ball) * smoothstep(-4., 10., -H.y + H.x * .3));      // le reflet, en arc
-	skin = mix(skin, vec3(.90, .98, 1.), .8 * step(.35, tipward) * step(tipward, .86) * smoothstep(-3.4, -4.4, fire) * step(fire, ball));      // et un trait blanc dans chaque flamme
-	skin = mix(skin, vec3(.20, .22, .74), smoothstep(-4.4, -3., m));      // le contour
-	float slip_ = step(.988 - .05 * process, h1(floor(B / vec2(11., 4.)) + floor(time * 9.)));      // le « glitched process » : quelques pixels d'ailleurs
-	skin = mix(skin, h1(floor(B / vec2(11., 4.)) + 3.) < .5 ? vec3(.85, .10, .45) : vec3(.55, .25, 1.), slip_ * .85);
-	skin = mix(skin, vec3(1., .62, .52), danger * .20 * (.5 + .5 * sin(time * 26.)));      // elle brûle, mais reste bleue : dans la lumière rouge, on doit la voir
-	c = mix(c, skin, smoothstep(1., -1.2, m) * mix(1., .86, over) * step(.02, alive));
-	float rim = exp(-pow((m - 1.) / 3., 2.)) * alive * (1. - gone);
-	c += mix(vec3(.16, .36, 1.), vec3(.55, .50, 1.), danger) * (rim * .22 + .20 * exp(-max(m, 0.) / 20.) * step(0., m) * alive * (1. - gone));
-	c += vec3(1., .40, .12) * danger * .22 * exp(-max(m - 5., 0.) / 12.) * step(5., m) * alive;
-	vec2 eye = body[0] + look * 7. + vec2(0., -4.);
-	for (int s = -1; s <= 1; s += 2) {
-		vec2 v = B - eye - vec2(float(s) * 7.5, 0.);
-		float q = length(v / vec2(3., max(6.6 * wink, .7)));
-		c = mix(c, vec3(1.), smoothstep(1.2, .8, q) * step(.02, alive) * (1. - gone));
-	}
+	c = her(c, P, over, person);
 
 	// le bouclier : une petite fenêtre tenue de profil, sa barre de titre vers l'ennemi
 	if (shield.w > 0.) {

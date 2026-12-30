@@ -45,6 +45,7 @@ func step(dt: float) -> void:
 	var me := world.at
 	var want := world.v if world.v.length() > 20 else (world.eye - me if world.seen > 0 else world.target - me if world.target != Vector2.INF else _look)
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
+	drift = blown(drift, world.tail, dt); keeper = Keeper.new() if keeper.shown() else keeper
 	_mark += dt
 	if world.target != _last: _last = world.target; _mark = 0
 	_says_t -= dt
@@ -125,7 +126,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	var nf := foe.size()
 	foe.resize(8); foe_is.resize(8); size.resize(8)
 	var values := {box = box, info = info, gives = gives, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
-		 shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
+		 keep = Vector4.ZERO, drift = drift, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
 		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone, ghost = Vector3.ZERO, scan = Vector3(-999, 0, 0), nc = 0,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])

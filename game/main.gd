@@ -40,6 +40,8 @@ var _cheered := false                    # l'objet gagné a été annoncé
 var _flat: ShaderMaterial               # matière des anciens niveaux ; scene est celle qui sert
 var _wide: ShaderMaterial               # …et celle de la grande carte
 var _kept := {}
+var person := 1                          # lequel de ses dessins, touche C : à comparer en jouant, voir mode4.gdshaderinc
+var _drift := Vector2(-16, 4)
 var _down := false                      # bouton gauche tenu après un appel : elle suit la souris
 var _point := Vector2(-1, -1)           # dernière place de la souris dans l'écran
 var _tips: Array = []                   # bandeaux en attente
@@ -80,6 +82,7 @@ func _ready() -> void:
 	game.shake.connect(hud.shake)
 	game.score_changed.connect(_on_score)
 	resized.connect(_layout)
+	set_person(int(kept.get("person", 1)))
 	facade.volume.value = kept.get("volume", 70)
 	if kept.get("full", false): set_full(true)
 	_layout()
@@ -98,11 +101,21 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"full": set_full(not facade.full)
 		&"volume": facade.volume.value = value * 100
 		&"reset": _reset()
+		&"person": next_person()
 		&"quit": _save_records(); get_tree().quit()
 
 func show_map() -> void:
 	hud.show_map(hud.open != &"map")
 	get_viewport().gui_release_focus()
+
+func set_person(i: int) -> void:
+	person = posmod(i, Texts.PERSONS.size()); hud.person = person; hud.queue_redraw()
+	for m: ShaderMaterial in [_flat, _wide]: m.set_shader_parameter("person", person)
+
+func next_person() -> void:
+	set_person(person + 1); _tips.clear()
+	hud.announce(Texts.PERSONS[person], Texts.person_help(person), 2.6)
+	_save_records()
 
 ## Plein écran : l'image remplit l'écran, le moniteur disparaît.
 func set_full(on: bool) -> void:
@@ -425,6 +438,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	match e.keycode:
 		KEY_R: _reset()
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
+		KEY_C: next_person()
 		KEY_F11: set_full(not facade.full)
 		KEY_ESCAPE when facade.full: set_full(false)
 		KEY_N when not fight and not world: game.toggle()
@@ -522,6 +536,7 @@ func render(t: float, ease_k: float) -> void:
 		cel[i] = Vector4(s.cells[i].x, s.cells[i].y, cells_shown[i], 0)
 	var body := PackedVector2Array()
 	for i in Game.TAIL: body.append(Vector2(game.tail_x[i], game.tail_y[i]))
+	_drift = preload("res://arena.gd").blown(_drift, body, minf(.05, ease_k * .16))
 	open_shown = lerpf(open_shown, 1.0 if s.open else 0.0, minf(1, ease_k * 1.2))
 
 	# où ira-t-elle ? visible seulement quand on tient un objet
@@ -567,7 +582,7 @@ func render(t: float, ease_k: float) -> void:
 	for m: ShaderMaterial in [scene, post]:
 		_send(m, {res = Vector2(view.size), lamp = lamp, time = still, burst = game.burst, ga = ga, gate = gate, gate_k = gate_k, night = night_shown})
 	_send(scene, {gives = gives, peek = _peek, danger = maxf(0, 1 - game.life), wink = wink, gone = game.gone, alive = game.born,
-		nb = n, box = box, info = info, nc = s.cells.size(), cel = cel, body = body, look = look, ghost = ghost,
+		nb = n, box = box, info = info, nc = s.cells.size(), cel = cel, body = body, look = look, drift = _drift, ghost = ghost,
 		scan = Vector3(game.scan_x, 1 if game.scan_on else 0, game.scan_p)})
 	_send(post, {power = power, seed = 1.0 if calm else float(int(t * 12) % 97), flick = _flicker(t) * (1 - night_shown),
 		held = 1.0 if (s.can_move_lamp or s.can_night) and (game.held == Game.LAMP or game.hover == Game.LAMP) else 0.0})
@@ -595,4 +610,4 @@ func _load_records() -> Dictionary:
 func _save_records() -> void:
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, items = game.items, full = facade.full, volume = facade.volume.value, threads = realm.world.memo() if realm.world else _kept.get("threads", {})})))
+	if f: f.store_string(JSON.stringify(game.records.merged({seen = game.seen, secrets = game.secrets, items = game.items, full = facade.full, person = person, volume = facade.volume.value, threads = realm.world.memo() if realm.world else _kept.get("threads", {})})))

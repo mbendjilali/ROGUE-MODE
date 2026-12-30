@@ -638,6 +638,11 @@ func world() -> void:
 	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
 	check(other.pieces.has("host") and other.at == w.saves[2], "la partie est retrouvee")
 	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 3 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
+	# ses dessins, a comparer en jouant
+	var first: int = main.person; var e := InputEventKey.new(); e.keycode = KEY_C; e.pressed = true
+	main._unhandled_key_input(e); check(main.person == (first + 1) % 4 and main.scene.get_shader_parameter("person") == main.person and main.hud._banner == Texts.PERSONS[main.person], "C change son dessin et dit lequel")
+	for i in 3: main.next_person()
+	check(main.person == first, "quatre dessins, puis on revient au premier")
 	main._on_chosen(&"old", 0)
 	for i in 30: main._process(DT)
 	check(main.world == null and main.game.level == 0 and main.scene == main._flat and not main.realm.visible, "les anciens niveaux restent la")
@@ -661,6 +666,15 @@ func _gatekeeper() -> void:
 	check(blow.call(box.position.x + 30) > Fight.MAX_HIT - 1 and not o.frozen(), "dans le cadre, elle est touchee, et il ne se fige pas")
 	o.hp = Fight.BOSS_HP * 2 / 3 + 1; f.to_come = 0; f._hurt(o, 1, Vector2.RIGHT, 0)
 	check(o.stage == 1 and o.frozen() and f.to_come == Fight.BOSS_CALL, "un cadenas saute : il se fige et appelle deux Sentinelles")
+	# son dessin : les pieds suivent, deux voisins ne quittent jamais le sol ensemble, puis il reste une carcasse
+	var k := Keeper.new(); var good := true; o.state = Fight.STALK; o.grown = Fight.BOSS
+	for i in 120:
+		o.v = Vector2(150, 60); o.at += o.v * DT; k.advance(o, f.at, DT)
+		for n in 8: good = good and k.foot[n].distance_to(o.at) < 330 and (k._k[n] >= 1 or k._k[k._twin(n)] >= 1 or k.foot[n].distance_to(o.at + k._rest(n)) > 60)
+	check(good, "ses huit pattes marchent")
+	k.advance(null, f.at, DT); check(k.shown() and k.wreck > 2, "detruit, il reste par terre")
+	for i in 160: k.advance(null, f.at, DT)
+	check(not k.shown(), "puis il disparait")
 	o.hp = 1; f._hurt(o, 1, Vector2.RIGHT, 0); check(f.foes.is_empty() and f.to_come == 0, "lui detruit, il ne reste personne")
 
 func _pump(main: Control, seconds: float) -> void:
