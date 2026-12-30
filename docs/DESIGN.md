@@ -188,6 +188,8 @@ Propositions [P] :
 [P] Dans l'ombre, chaque région a sa propre couleur. Pour Thread Forest : bleu nuit et vert de circuit imprimé.
 
 ### Les régions
+[P] Une proposition plus complète attend Moussa : `docs/MONDE.md`. Ce qui suit reste vrai jusque-là.
+
 [D] Des régions apparentées aux parties du matériel, où matériel et logiciel se mélangent.
 
 | Région | Matériel [P] | Effet sur le jeu [P] | Lumière [P] |

@@ -19,6 +19,9 @@ description: Fiche de poste du level designer de ROGUE/MODE. À charger avant de
 - **Une illusion ne ment pas sur les règles :** le joueur distingue un trou où l'on tombe, un trou qu'on survole et un mur. L'ombre reste ce qu'il y a de plus sombre.
 - **Montrer avant de donner :** la porte se voit avant la clé, la région suivante avant sa sortie.
 - Un raccourci fait gagner au moins un écran entier. Revenir quelque part, c'est le retrouver changé.
+- **Un geste par profondeur, et il passe par l'ombre.** Si on ne sait pas dire ce que la nouvelle région fait faire à l'ombre, c'est un décor, pas une région.
+- **Un plan se reconnaît à sa silhouette :** une fleur autour d'un trou, deux rives et deux ponts, une cible, un éventail. Si deux plans se confondent en vignette, en refaire un.
+- **Le centre est vide, ou infranchissable.** Un trou, une tour, un puits au milieu : on voit le but de partout et on doit en faire le tour. C'est ce qui rend labyrinthique sans perdre personne.
 - [D] Pas de jeu salle par salle. Petit et dense d'abord : quelque chose à voir, lire ou éviter dans chaque écran.
 
 ## Livrable
@@ -28,3 +31,12 @@ Le plan, en image, avec une légende ; l'ordre dans lequel on traverse ; un écr
 - Quelqu'un qui regarde le plan sans explication dit où l'on entre, où l'on va et où l'on sort.
 - On va de n'importe quel point à un autre par deux chemins au moins, sauf aux portes voulues.
 - Un robot ou un calcul l'a vérifié : tout est atteignable, longueur des chemins mesurée.
+
+## Outils et leçons (30 décembre 2026)
+- `tools/monde/carte.py` dessine un plan et le mesure d'un même geste : salles, passages, trois étages. `tools/monde/foret.py`, `tools/monde/plans.py` et `tools/monde/coupe.py` fabriquent les images de `docs/MONDE.md`. Un passage déplacé, et les calculs suivent.
+- `game/depths/` : les écrans types. Un lieu est un fichier (`tiles`, `build`, `live`), à regarder avec `Voir les profondeurs.bat`. C'est un visionneur, sans aucune règle du jeu.
+- « Tout est relié » ne suffit pas. Compter aussi les paires de lieux qui ont deux chemins **sans passage commun**, et chercher les salles qui se touchent sans qu'on l'ait voulu.
+- **On voit la profondeur quand le point de fuite est bas dans l'image** (vers 900 à 1200 sur 900) : les façades se montrent. Au milieu de l'écran, on ne voit que des toits.
+- Trois plans au moins par écran : ce qui passe au-dessus d'elle, le sol, ce qui vit en dessous. Un seul objet haut près de l'œil vaut mieux que dix moyens.
+- Ce qui menace a besoin de noir derrière lui : ROGUE rouge devant de la lave ne se voyait pas.
+- Le jeu de caractères Jersey 10 n'est net, en gros pixels, qu'aux tailles 13, 18, 20, 26 et 36.

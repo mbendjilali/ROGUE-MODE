@@ -22,4 +22,6 @@ Une étape à la fois. Moussa joue et valide avant la suivante.
 
 **Avant l'étape 6** [P] : faire jouer l'intro et Thread Forest à deux ou trois personnes qui ne connaissent pas le jeu, sans rien leur expliquer. Moussa connaît déjà l'histoire, Claude aussi : ni l'un ni l'autre ne peut plus la découvrir. C'est ce qu'un studio appelle une « tranche verticale » : un petit morceau fini, à la qualité finale, avant de construire le reste.
 
+**La carte du monde** [P] : `docs/MONDE.md` propose la forme de tout le monde, un foyer, Metrocity, et une forêt de 15 écrans. Rien n'est commencé, cinq décisions attendent Moussa. Si elle est acceptée, elle change les étapes 5 à 8.
+
 À placer quand Moussa le voudra : les **vagues infinies** du mode DEBUG, et les **add-ons** à équiper.

@@ -15,7 +15,7 @@ La forêt vivante et les corrections de l'arène.
 | Le son est répété en boucle, « ce qui est immédiatement lassant » | Conception | Il n'y a plus de boucle. La foule crie quand il se passe quelque chose, gronde quand le Gatekeeper est touché, et se tait entre deux | **Corrigé**, à écouter |
 | La rafale est cool, le Gatekeeper fait bien son poids | | Ne plus y toucher | [D] |
 | Rendre les cartes plus intéressantes, avec une fausse 3D et un effet de parallaxe, « un peu comme une ville à la Blade Runner » | Conception | Une démonstration dans la forêt, touche P pour comparer | **Livrée**, à juger |
-| Un monde labyrinthique, à trois échelles, qui nous emmène plus profond | Conception | Un nouveau poste, `level-designer`, et une proposition de carte du monde | **Proposition en cours** |
+| Un monde labyrinthique, à trois échelles, qui nous emmène plus profond | Conception | Un nouveau poste, `level-designer`, et une proposition : `docs/MONDE.md`, avec huit lieux à visiter | **Cinq décisions à prendre par Moussa** |
 
 ## Pendant le chantier des combos, le testeur, 30 décembre 2026
 
