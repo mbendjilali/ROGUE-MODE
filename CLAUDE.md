@@ -31,12 +31,12 @@ Le détail des commandes, des fichiers, du moteur et des pièges est rangé dans
 
 | Fiche | À lire avant de toucher à |
 |---|---|
-| `carte.md` | `world*`, `swarm*`, `under`, `board`, `threads.json`, `tools/map.py`, `tools/knots.*` : Thread Forest et tous les puzzles, celui du bureau compris |
+| `carte.md` | `world*`, `forest`, `leaves`, `board`, `threads.json`, `tools/map.py`, `tools/knots.*` : Thread Forest et tous les puzzles, celui du bureau compris |
 | `bureau.md` | `desktop*`, `desk_items` : l'ouverture |
 | `combat.md` | `fight`, `arena`, `keeper`, `strikes`, `socket*` : combat, Sentinelles, Gatekeeper, et leurs robots de test |
 | `rendu.md` | `shaders/`, `*_view`, `arena`, `board`, `facade` |
 | `son.md` | `sound`, `synth`, les musiques |
-| `propositions.md` | `depths/`, `tools/monde/`, `tools/volumes/`, `tools/paroxysme/` |
+| `propositions.md` | `depths/`, `tools/monde/`, `tools/paroxysme/` |
 
 Un piège nouveau s'écrit dans la fiche de son sujet ; ici seulement s'il concerne tout le projet.
 

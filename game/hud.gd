@@ -6,7 +6,7 @@ signal chosen(what: StringName, value: float)
 
 const BAR := 36.0
 const MENU_X := [44.0, 150.0, 222.0]
-const ITEMS := [[&"debug"], [&"world", &"desk", &"threads"], [&"full", &"depth", &"volume", &"reset", &"new", &"quit"]]
+const ITEMS := [[&"debug"], [&"world", &"desk", &"threads"], [&"full", &"volume", &"reset", &"new", &"quit"]]
 const ROW := 32.0
 const FULL := Rect2(1558, 5, 32, 26)     # icône plein écran
 const REGION := Rect2(50, 66, 1500, 738) # la carte ; une colonne dit ce qu'il reste à faire
@@ -24,7 +24,6 @@ var _read_for := 0.0
 var _pulse := 0.0
 var menu := 0
 var full := false
-var depth := true
 var volume := .7
 var board: Texture2D                     # le sol de la grande carte
 var bar: Texture2D                       # le bureau, dont on redessine la barre par-dessus la carte qui défile
@@ -227,7 +226,7 @@ func _draw_menu() -> void:
 		var what: StringName = ITEMS[menu][i]
 		var y: float = r.position.y + 6 + i * ROW
 		if i == hot: _rect(r.position.x + 5, y, r.size.x - 10, ROW, ORANGE)
-		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.FLAT if what == &"depth" and depth else Texts.SURE if what == &"new" and _sure else Texts.ITEMS[what][0]
+		var name: String = Texts.WINDOWED if what == &"full" and full else Texts.SURE if what == &"new" and _sure else Texts.ITEMS[what][0]
 		_text(name, r.position.x + 16, y + 17, 23, INK, TITLE)
 		_text(Texts.ITEMS[what][1], r.end.x - 16, y + 17, 20, Color("#5c4852"), MONO, 0, 2)
 		if what == &"volume":
@@ -316,6 +315,22 @@ func _goal(p: Vector2, n: int, name: String, c: Color, done: bool, side := 0.0) 
 	_rect(x, p.y - 49, w, 26, Color(.05, .03, .07, .88)); _rect(x, p.y - 25, w, 3, c)
 	_text(name, x + w / 2, p.y - 36, 24, PAPER if not done else MUTED, TITLE, 0, 1)
 
+## Le terrain, sur la carte : le haut plus clair, le bas plus bleu, la falaise, le trou noir, les escaliers rayés, les ponts jusqu'où ils vont.
+func _relief(r: Rect2, k: float) -> void:
+	var t := Transform2D(0, Vector2(k, k), 0, r.position)
+	var frame := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	for a: Array in world.tiers: for q in Geometry2D.intersect_polygons(t * (a[0] as PackedVector2Array), frame): draw_colored_polygon(q, Color(.75, .95, .7, .16) if a[1] > 0 else Color(.05, .12, .5, .34))
+	for e in world.edges: for q in Geometry2D.intersect_polyline_with_polygon(t * e, frame): draw_polyline(q, Color("#6f9bff"), 4)
+	for h in world.holes: for q in Geometry2D.intersect_polygons(t * h, frame):
+		draw_colored_polygon(q, Color("#020306")); q.append(q[0]); draw_polyline(q, Color("#8a6248"), 3)
+	for a: Array in world.ramps:
+		var b: Rect2 = t * (a[0] as Rect2); draw_rect(b.grow(3), Color("#140a10"))
+		for i in 4: draw_rect(Rect2(b.position + Vector2(0, i * b.size.y / 4), Vector2(b.size.x, b.size.y / 4 - 2)), Color("#dfe6ff"))
+	for a: Array in world.bridges:
+		var b: Rect2 = a[0]; var s := b.size
+		if a[2] < 1: s.x *= a[2]             # inachevé : il s'arrête dans le vide
+		draw_rect(t * Rect2(b.position, s), Color("#a08cc8"))
+
 func _draw_region() -> void:
 	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55))
 	_o = REGION.position
@@ -324,15 +339,21 @@ func _draw_region() -> void:
 	_rect(0, 28, REGION.size.x, REGION.size.y - 28, Color("#0b1016"))
 	_text(Texts.MAP_CLOSE, REGION.size.x - 16, 15, 20, Color("#a89f92"), MONO, 0, 2)
 	_o = Vector2.ZERO
-	var r := Rect2(REGION.position + Vector2(18, 45), Vector2(1200, 675))
-	var k := r.size.x / world.size.x
+	var k := minf(1200 / world.size.x, 675 / world.size.y); var r := Rect2(REGION.position + Vector2(618, 382) - world.size * k / 2, world.size * k)
 	draw_texture_rect(board, r, false, Color(.46, .52, .62))      # assombri : les buts doivent sauter aux yeux
+	_relief(r, k)
 	for l in world.lamps: draw_circle(r.position + l.at * k, l.r * k, Color(1, .72, .36, .14)); draw_circle(r.position + l.at * k, 4, Color("#c99a5c"))
-	for j in 9:                          # brouillard : ce qu'elle n'a pas vu
-		for i in 16:
-			if not world.visited[j * 16 + i]: draw_rect(Rect2(r.position + Vector2(i, j) * 75, Vector2(75, 75)), Color(.035, .05, .07, .90))
-	var seen := func(p: Vector2) -> bool: return world.visited[int(p.y / 300) * 16 + int(p.x / 300)] == 1
+	var plot := World.PLOT * k
+	for j in world.plots.y:              # brouillard : ce qu'elle n'a pas vu
+		for i in world.plots.x:
+			if not world.visited[j * world.plots.x + i]: draw_rect(Rect2(r.position + Vector2(i, j) * plot, Vector2(plot, plot)).intersection(r), Color(.035, .05, .07, .90))
+	var seen := func(p: Vector2) -> bool: var c := Vector2i(p / World.PLOT); return world.visited[c.y * world.plots.x + c.x] == 1
 	for i in world.saves.size(): if seen.call(world.saves[i]): _save_icon(r.position + world.saves[i] * k, i == world.save)
+	for i in world.saves.size(): if seen.call(world.saves[i]) and i < Texts.PLACES.size(): _text(Texts.PLACES[i], r.position.x + world.saves[i].x * k, r.position.y + world.saves[i].y * k - 20, 20, PAPER, TITLE, 0, 1)
+	if world.init != Vector2.INF:        # le repère de la forêt : par-dessus le brouillard
+		var p := r.position + world.init * k; var g := Color("#7dffb0")
+		for j in 4: draw_colored_polygon([p + Vector2(-26 + j * 5, 8 - j * 13), p + Vector2(0, -16 - j * 13), p + Vector2(26 - j * 5, 8 - j * 13)], g.darkened(.5 - j * .13))
+		_rect(p.x - 4, p.y + 8, 8, 12, Color("#7a5636")); _text(Texts.INIT, p.x, p.y + 34, 26, g, TITLE, 0, 1)
 	for p in world.links: if seen.call(p): _folder_icon(r.position + p * k)
 	for t in world.traces: if seen.call(t.at): _page_icon(r.position.x + t.at.x * k - 7, r.position.y + t.at.y * k - 10, PAGE)
 	for q in world.programs: if not q.dead and seen.call(q.at): _text(q.name, r.position.x + q.at.x * k, r.position.y + q.at.y * k, 18, Color("#a9bdb0"), TITLE, 0, 1)

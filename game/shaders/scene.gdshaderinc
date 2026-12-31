@@ -1,4 +1,5 @@
 // Première passe : le sol, les ombres, les fenêtres et MODE 4, en coordonnées logiques 1600 x 900.
+// FOREST en plus : Thread Forest, dont le décor et la lumière viennent de forest.gd.
 // Sans WORLD, l'arène de DEBUG : une lampe ennemie, des ombres données par six demi-plans. Avec WORLD, la grande carte et le
 // bureau du début : les positions arrivent déjà ramenées à l'écran, et la lumière vient de plusieurs lampes. Règles dans world.gd.
 
@@ -45,9 +46,8 @@ uniform float indoor = 0.;              // 1 : le bureau du début, son papier p
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
 uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
 uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
-uniform sampler2D life : filter_nearest, repeat_disable;       // les petits programmes au travail, peints par swarm_view.gd
-uniform vec2 life_at;                   // le coin de cette image à l'écran
-uniform float living = 0.;              // 1 : la forêt, où il y en a
+uniform sampler2D relief : filter_nearest, repeat_disable;     // Thread Forest : le décor en volume, déjà éclairé (forest.gd)
+uniform vec2 slip;                      // le reste, quand la caméra tombe entre deux gros points
 uniform float tall = 50.;               // hauteur des ombres d'une lampe fixe. Sur le bureau docile, elles sont courtes
 #else
 const int EDGES = 72;
@@ -140,7 +140,6 @@ float rift(vec2 P, vec4 r, float k, out float fr) {
 #ifdef WORLD
 #include "res://shaders/gatekeeper.gdshaderinc"
 #include "res://shaders/meadow.gdshaderinc"
-#include "res://shaders/depth.gdshaderinc"
 uniform int keep_at = -1;               // sa place parmi les Sentinelles : lui n'est pas une fenêtre
 #endif
 
@@ -158,18 +157,13 @@ void fragment() {
 	vec2 P = UV * vec2(1600., 900.);
 	vec2 n;
 	vec3 alb;
-#ifdef WORLD
-	vec2 G0 = P + cam, Q = P;            // le sol : de gros points, un arbre à fils qui ondule un peu
-	if (rise + sunk > 0.) { Q = (floor(G0 / 3.) + .5) * 3. - cam; }
+#ifdef FOREST
+	n = vec2(0.); alb = vec3(0.);
+#elif defined(WORLD)
+	vec2 G0 = P + cam;
 	n = vec2(0.);
-	float solid = 0., tone = 1.;
+	float solid = 0.;
 	for (int i = 0; i < np; i++) {
-		if (rise > 0.) {
-			vec2 to;
-			float k = stand(Q, prop[i], prop_is[i] < -.5, to);
-			if (k >= 0.) { G0 = to; tone = k; solid = 1.; }
-			continue;
-		}
 		vec2 d = P - prop[i].xy;
 		float l = length(d) / prop[i].z;
 		if (l > 1.06) { continue; }
@@ -179,18 +173,8 @@ void fragment() {
 	}
 	vec3 now = texture(board_is, G0 / world_size).rgb;
 	if (now.g > .9) { solid = 1.; now = vec3(0.); }      // le dessus d'un bloc du colisée : sa propre ombre ne le cache pas
-	alb = texture(board, G0 / world_size).rgb * step(0., G0.y) * tone;
-	float pit = 0.;
-	if (now.g > .55 && now.g < .65) { now = vec3(0.); if (sunk > 0. && solid < .5) { pit = 1.; } }
-	vec4 busy = texture(life, (P - life_at) / vec2(1608., 906.)) * living * (1. - solid);
-	if (sunk > 0. && pit < .5 && solid < .5) {      // le bord d'une crevasse : un liseré, et la lueur de la ville sur le sol
-		float near = 0.;
-		for (int i = 0; i < 8; i++) { float a = float(i) * PI / 4.; vec2 v = vec2(cos(a), sin(a)); near += float(open_at(G0 + v * 9.)) * .5 + float(open_at(G0 + v * 26.)) * .28 + float(open_at(G0 + v * 52.)) * .16; }
-		vec2 hole = vec2(float(open_at(G0 + vec2(3., 0.))) - float(open_at(G0 - vec2(3., 0.))), float(open_at(G0 + vec2(0., 3.))) - float(open_at(G0 - vec2(0., 3.))));
-		if (hole != vec2(0.)) { bool far = dot(hole, vec2(800., 700.) - P) > 0.; alb = far ? vec3(.85, .62, .34) : vec3(.20, .19, .22); now.b = far ? .8 : 0.; }      // clair au-dessus d'une paroi, éteint au bord d'où l'on se penche
-		alb += vec3(.52, .20, .26) * .10 * near * sunk;
-	}
-	alb = alb * (1. - busy.a) + busy.rgb; now *= 1. - step(.9, busy.a);
+	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
+	if (now.g > .55 && now.g < .65) { now = vec3(0.); }
 	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
 #else
 	alb = wall(P, n);
@@ -201,7 +185,23 @@ void fragment() {
 	float bar = step(P.y, 36.);
 
 	// lumière et ombres
-#ifdef WORLD
+#ifdef FOREST
+	vec3 high = vec3(0.);                // le décor arrive déjà éclairé de forest.gd ; ici, ce que reçoivent les fenêtres
+	for (int i = 0; i < nl; i++) {
+		vec2 D = light[i].xy - P;
+		float d = length(D), far = light[i].z, s = far - d, k = clamp(1. - d / far, 0., 1.);
+		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
+		high += mix(vec3(1., .75, .43), mix(vec3(.78, .05, .05), vec3(1.10, .20, .09), k), light_is[i].w * evil) * (.42 + 1.05 * k * k) * light[i].w * smoothstep(-16., 16., s);
+	}
+	float day = beam.z;
+	vec3 pale = mix(vec3(1., .88, .74), vec3(1., .46, .36), evil);
+	vec3 c = mix(texture(relief, (floor((P + slip) / 3. + .5) + .5) / vec2(536., 302.)).rgb, alb * vec3(.42, .46, .62), bar);
+	for (int i = 0; i < nl; i++) {       // l'éclat des lanternes
+		if (light_is[i].w > .5) { continue; }
+		float q = length((light[i].xy - P) * vec2(1., .9));
+		c += vec3(1., .62, .28) * (.16 * exp(-max(q - 12., 0.) / 18.) + .07 * exp(-q / 70.)) * light[i].w * (1. - bar);
+	}
+#elif defined(WORLD)
 	float sd = -1e5, red = 0.;           // sd : distance au bord de la lumière, positive dedans
 	vec3 L = vec3(0.), high = vec3(0.);  // high : ce que reçoit le dessus des objets, que leur propre ombre ne cache pas
 	float quiet = 0.;
@@ -248,10 +248,8 @@ void fragment() {
 		float run = fract(now.r * 9. - time * .42), sig = step(.12, now.g) * step(now.g, .4) * step(.004, now.r);
 		c += mix(vec3(.10, .85, .72), vec3(.62, .40, 1.), step(.33, now.g)) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
 		c += vec3(.36, .56, 1.) * step(.12, now.g) * step(now.g, .4) * step(.004, now.r) * alive * (1. - gone) * exp(-length(P - body[0]) / 80.) * (.45 + .9 * smoothstep(.6, 1., fract(now.r * 40. - time * 2.4)));      // les pistes s'éveillent sous elle
-		c += busy.rgb * step(.9, busy.a) * .42 * (1. - .75 * min(L.r, 1.));      // eux aussi luisent un peu : on les voit de loin dans le noir
 		c += alb * now.b * (.75 + .45 * sin(time * 1.6 + G0.x * .021 + G0.y * .013));
 	}
-	if (pit > .5 && bar < .5) { c = below(Q) * (1. - .25 * evil) * mix(1., .72, min(L.r, 1.)) + L * .13; }      // un regard y éclaire la vapeur : on voit où il s'arrête
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
 	if (indoor > .5) {                   // le bureau : le soleil, et des ombres bleues. Quand il brûle, tout vire à l'ambre ; à l'alerte, au rouge
 		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall);
@@ -413,7 +411,7 @@ void fragment() {
 	// MODE 4 : voir mode4.gdshaderinc
 	float over = 0.;
 	for (int i = 0; i < nb; i++) { if (sb(body[0], box[i], 8.) < -4.) { over = 1.; } }
-#ifdef WORLD
+#if defined(WORLD) && !defined(FOREST)
 	for (int i = 0; i < np; i++) { if (length(body[0] - prop[i].xy) < prop[i].z - 4.) { over = 1.; } }
 #endif
 	c = her(c, P, over);

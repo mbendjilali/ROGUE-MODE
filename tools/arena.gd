@@ -148,7 +148,7 @@ func _play(dir: String) -> void:
 	main = load("res://main.tscn").instantiate(); main.records_path = ""; root.add_child(main); await process_frame
 	root.size = Vector2i(1600, 900); main.facade.full = true; main._layout(); main.set_process(false)
 	main.start_world(); main.power = 1; main._tips.clear(); main.hud.announce("", "")
-	var w: World = main.world; w.awake = true; w.dazed = 1e6; w.pieces.merge({host = true, tail = true})
+	var w: World = main.world; w.awake = true; w.dazed = 1e6; w.pieces.merge({tail = true})
 	for q in w.patrols: q.away = 1e6
 	w._arrive(w._free(w.exit.get_center() - Vector2(300, 0))); main.realm.follow(0, Vector2.ZERO, true)
 	await until(1); await shot("porte")

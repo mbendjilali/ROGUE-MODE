@@ -10,6 +10,7 @@ paths:
 # Shaders et affichage
 
 ## Fichiers
+- Thread Forest : `forest.gd` rend les volumes avec `relief.gdshader` (clarté, matière, ombre au sol) ; `forest.gdshader` y pose fenêtres, MODE 4 et combat. L'ombre y est la même règle que `logic.gd` et `world.gd` : les changer ensemble.
 - `shaders/` : `scene` (arène) et `world` (bureau du début avec `indoor`, grande carte sinon), tous deux dans `scene.gdshaderinc`, `#ifdef WORLD` : sol, ombres, MODE 4, et en combat faisceau, Sentinelles, bouclier ; `meadow.gdshaderinc` (la prairie du bureau et, dessous, ce qu'on traverse en tombant : terre, câbles, circuit) ; `mode4.gdshaderinc` (MODE 4, de l'orbe à Wisp selon `wild` ; ses petits portraits sont dans `hud._her`), `post` (verre, halo, balayage, l'œil, et `zoom` : l'image s'approche), `case`, `part`, `glass`, `room` (moniteur).
 
 ## Moteur
@@ -20,7 +21,7 @@ paths:
 ## Pièges déjà rencontrés
 - Sur une fenêtre claire, une annonce ajoutée à la couleur du fond devient blanche : la mélanger, pas l'ajouter (`path` dans `scene.gdshaderinc`).
 - Un `uniform` d'un fichier `.gdshaderinc` ne peut pas porter le nom d'une variable locale du shader qui l'inclut : « Redefinition », et tout l'écran devient noir.
-- L'image d'une vue transparente (`Life`) a ses couleurs déjà multipliées par leur transparence : `fond * (1 - a) + image`, pas `mix`.
+- Un tableau (`PackedVector4Array`…) donné à un matériau est partagé, pas copié : modifié ensuite pour un autre, il change aussi dans le premier. `.duplicate()` avant de l'envoyer (disques de lumière dessinés trop haut).
 - Les déchirures de glitch passaient sur les yeux de MODE 4 et cassaient son visage : `face` les en écarte.
 - Des plis trop sombres dans le fond ressemblent à des ombres sûres. Tout décor doit rester plus clair qu'une ombre.
 - Rien ne doit passer par-dessus le dialogue de fin : la lampe y est cachée par `pane` dans `post`.

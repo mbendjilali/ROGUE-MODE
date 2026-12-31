@@ -363,11 +363,3 @@ static func rub() -> AudioStreamWAV:
 	var b := long.slice(0, RATE)
 	for i in 4410: b[i] = lerpf(long[RATE + i], long[i], i / 4410.0)
 	return to_stream(b, true)
-
-## Le trottinement des petits programmes : des dizaines de pas secs, jamais deux pareils. Une boucle de 3 s.
-static func patter() -> AudioStreamWAV:
-	var b := buffer(3)
-	for i in 150:
-		var f := randf_range(700, 1900)
-		beep(b, randf() * 2.95, f, randf_range(.008, .022), TRIANGLE if i % 4 else SQUARE, randf_range(.012, .034), f * .6)
-	return to_stream(b, true)

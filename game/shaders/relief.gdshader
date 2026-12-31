@@ -1,32 +1,39 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
-// Le sol de la clairière et ce qui en dépasse, en vrais volumes. Les couleurs viennent du sol peint par sous_bois.gd ;
-// lampes et ombres suivent scene.gdshaderinc, plus les marches (stair, même calcul que regles.gd).
-// UV : le point du sol peint à lire. CUSTOM0 : nature (0 sol, 1 paroi, 2 tronc, 4 feuillage, 5 jupe de sapin, 7 escalier, 8 herbe,
-// 9 boîte unie, 10 fenêtre peinte, 11 lumière qui tombe d'une lampe, 12 curseur ; pour 9 et 12, CUSTOM1 est la couleur, et le rayon ce qui luit),
-// hauteur dans l'objet (0 à 1), hauteur du sol à son pied, rayon. CUSTOM1 : le milieu de l'objet, sa teinte.
-uniform sampler2D board : filter_nearest, repeat_disable;
-uniform sampler2D board_is : filter_nearest, repeat_disable;
-uniform sampler2D life : filter_nearest, repeat_disable;
-uniform vec2 life_at;
-uniform vec2 world_size = vec2(4200., 1698.);
-uniform vec2 here;                        // coin de l'écran sur la carte
+// Thread Forest en vrais volumes (forest.gd). Le sol vient de board.gd, tout le reste de la feuille peinte par leaves.gd ;
+// lampes, regards et ombres suivent la même règle que scene.gdshaderinc, plus les marches (stair, comme World.behind_a_step).
+// UV : le point à lire, sur la carte ou sur la feuille. CUSTOM0 : nature, hauteur dans l'objet (0 à 1), hauteur du sol à son pied, rayon ou éclat.
+// CUSTOM1 : le milieu de l'objet (ou sa couleur, pour 9 et 12), sa teinte, la hauteur d'une fenêtre à redresser.
+// Natures : 0 sol, 1 paroi, 2 tronc, 3 câble, 4 feuillage, 5 jupe de sapin, 7 escalier ou pont, 8 herbe, 9 boîte unie, 10 fenêtre peinte,
+// 11 lumière qui tombe d'une lampe, 12 curseur, 13 feuille, 14 verre d'une lanterne, 15 UPTIME, au fond de la Chute.
+uniform sampler2D board : filter_nearest, repeat_enable;
+uniform sampler2D board_is : filter_nearest, repeat_enable;
+uniform sampler2D sheet : filter_nearest, repeat_disable;
+uniform vec2 world_size;
+uniform vec2 cam;                         // le coin de l'écran sur la carte. Lampes, fenêtres, obstacles et marches sont comptés depuis lui, comme dans scene.gdshaderinc
+uniform float eye_x;                      // l'axe de l'œil
 uniform float now;
+uniform float evil = 0.;                  // 1 en combat : les regards deviennent rouges
 uniform vec3 ambient = vec3(.30, .37, .58);
-uniform float bulb_z = 72.;
 uniform int nl;
-uniform vec4 light[6];                    // x, y, portée, hauteur de l'ampoule
+uniform vec4 light[10];                   // x, y, portée, éclat
+uniform vec4 light_is[10];                // direction, demi-angle (10 : partout), halo autour, 1 : l'œil ou une patrouille
+uniform float light_z[10];                // hauteur de l'ampoule. 10000 : l'œil, qu'aucune marche n'arrête
+uniform vec4 hush[4];                     // les nœuds : leur regard s'arrête à la clôture
 uniform int nb;
 uniform vec4 box[8];
+uniform vec4 info[8];
 uniform int np;
-uniform vec4 prop[48];                    // x, y, rayon, hauteur de son sol
+uniform vec4 prop[36];                    // x, y, rayon
+uniform int ns;
+uniform vec3 edge[108];                   // les ombres du combat, voir Fight.shadow_of
 uniform int nt;
 uniform vec4 step_at[64];                 // une marche : a, b
 uniform vec2 step_z[64];                  // hauteur de son bord en a, en b
-uniform vec3 body;                        // MODE 4
-uniform vec2 her_at;                      // …dans l'image, en points
+uniform vec2 her_at;                      // MODE 4 dans l'image, en points
 uniform float probe = 0.;                 // 1 : pour la vérification, éclairé ou non, sans décor
 const float FAR = 50.;
+const vec2 SHEET = vec2(600., 566.);
 const float INSET = 9.;
 
 varying flat vec4 is;
@@ -48,8 +55,8 @@ float shade_of(vec2 P, vec2 from, vec4 b, float t) {
 }
 float disc_of(vec2 P, vec2 from, vec4 b, float t) { vec2 D = P - from, C = b.xy - from; float u = clamp(dot(C, D) / max(dot(D, D), 1e-4), 1. / (1. + t), 1.); return (length(D * u - C) - b.z) / u; }
 float cross2(vec2 a, vec2 b) { return a.x * b.y - a.y * b.x; }
-// Un point d'une lettre (sous_bois.gd, GLYPHS). q : colonne 0 à 3, rangée 0 à 5 ; la dernière de chaque est vide.
-float letter(vec2 q, float n) { n = floor(n); return texture(board, (vec2(1252., 4.) + vec2(mod(n, 32.), floor(n / 32.)) * vec2(4., 6.) + floor(q) + .5) * 3. / world_size).r; }
+// Un point d'une lettre (leaves.gd, GLYPHS). q : colonne 0 à 3, rangée 0 à 5 ; la dernière de chaque est vide.
+float letter(vec2 q, float n) { n = floor(n); return texture(sheet, (vec2(452., 4.) + vec2(mod(n, 32.), floor(n / 32.)) * vec2(4., 6.) + floor(q) + .5) / SHEET).r; }
 // Distance signée à l'ombre d'une marche, négative dedans.
 float stair(vec2 P, float zp, vec2 from, float zf, vec4 s, vec2 h) {
 	vec2 D = P - from, AB = s.zw - s.xy, W = s.xy - from;
@@ -63,18 +70,26 @@ float stair(vec2 P, float zp, vec2 from, float zf, vec4 s, vec2 h) {
 }
 // Ce que reçoit un point : la teinte des lampes, et la distance au bord de la lumière.
 vec3 lit(vec2 P, float zp, bool solid, out float sd) {
-	vec3 L = vec3(0.); sd = -1e5;
+	vec3 L = vec3(0.); sd = -1e5; float quiet = 0.;
+	for (int i = 0; i < 4; i++) { vec2 k = step(hush[i].xy, P) * step(P, hush[i].xy + hush[i].zw); quiet = max(quiet, k.x * k.y); }
 	for (int i = 0; i < nl; i++) {
-		vec2 D = light[i].xy - P; float d = length(D), far = light[i].z, s = far - d;
-		if (s < -40.) { continue; }
-		s = min(s, light[i].w - zp);
-		for (int j = 0; j < nt && s > -30.; j++) { s = min(s, stair(P, zp, light[i].xy, light[i].w, step_at[j], step_z[j])); }
+		vec2 D = light[i].xy - P; float d = length(D), far = light[i].z, s = far - d; bool eye_on = light_is[i].w > .5;
+		if (s < -40. || eye_on && quiet > .5) { continue; }
+		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
+		s = min(s, light_z[i] - zp);
+		if (light_z[i] < 1e3) { for (int j = 0; j < nt && s > -30.; j++) { s = min(s, stair(P, zp, light[i].xy, light_z[i], step_at[j], step_z[j])); } }
 		if (!solid) {
-			for (int j = 0; j < nb && s > -30.; j++) { s = min(s, shade_of(P, light[i].xy, box[j] + vec4(INSET, INSET, -2. * INSET, -2. * INSET), FAR)); }
-			for (int j = 0; j < np && s > -30.; j++) { float near = length(prop[j].xy - light[i].xy) - prop[j].z; if (near > far || near < 20.) { continue; } s = min(s, disc_of(P, light[i].xy, vec4(prop[j].xy, prop[j].z - INSET, 0.), FAR)); }
+			float high = eye_on ? mix(FAR, .9, evil) : FAR, in_ = eye_on ? 0. : INSET;
+			for (int j = 0; j < nb && s > -30.; j++) {
+				if (info[j].x < 0. || eye_on && (info[j].x <= 0. || sb(light[i].xy, box[j], 0.) < 20.)) { continue; }
+				s = min(s, shade_of(P, light[i].xy, box[j] + vec4(in_, in_, -2. * in_, -2. * in_), high));
+			}
+			for (int j = 0; j < np && s > -30.; j++) { float near = length(prop[j].xy - light[i].xy) - prop[j].z; if (near > far || eye_on && near < 20.) { continue; } s = min(s, disc_of(P, light[i].xy, vec4(prop[j].xy, prop[j].z - in_, 0.), high)); }
+			if (eye_on) { for (int k = 0; k < ns; k++) { float m = -1e5; for (int j = 0; j < 6; j++) { m = max(m, dot(edge[k * 6 + j], vec3(P, 1.))); } s = min(s, m); } }
 		}
-		float k = clamp(1. - d / far, 0., 1.), soft = 2. + 11. * d / far;
-		vec3 tint = mix(vec3(1., .66, .30), vec3(1., .84, .56), k) * (.42 + 1.05 * k * k) * (.90 + .16 * step(.62, fract(d / 26. - now * .55)));
+		float k = clamp(1. - d / far, 0., 1.), soft = 2. + 11. * d / far, bad = eye_on ? evil : 0.;
+		vec3 tint = mix(mix(vec3(1., .66, .30), vec3(1., .84, .56), k), mix(vec3(.78, .05, .05), vec3(1.10, .20, .09), k), bad);
+		tint *= (.42 + 1.05 * k * k) * light[i].w * (.90 + .16 * step(.62, fract(d / 26. - now * (eye_on ? 1.6 : .55))));
 		L += tint * smoothstep(-soft, 3., s) * (solid ? .92 : 1.);
 		sd = max(sd, s);
 	}
@@ -82,8 +97,10 @@ vec3 lit(vec2 P, float zp, bool solid, out float sd) {
 }
 
 void vertex() {
-	is = CUSTOM0; of = CUSTOM1.xyz; tall_ = CUSTOM0.y; vec3 V = VERTEX;
-	if (is.x > 3.5 && is.x < 4.5) { V.xy += vec2(sin(now * .9 + CUSTOM1.x * .01), cos(now * .7 + CUSTOM1.y * .01)) * .05 * is.w * is.y * is.y; }
+	is = CUSTOM0; of = CUSTOM1.xyz; tall_ = CUSTOM0.y; vec3 V = VERTEX, O = MODEL_MATRIX[3].xyz;
+	is.z += O.z; if (is.x < 8.5 || is.x > 12.5 || abs(is.x - 10.) < .5) { of.xy += vec2(O.x, -O.y); }      // un modèle copié ailleurs
+	V.x += (eye_x - of.x) * CUSTOM1.w / 1450.;
+	if (is.x > 3.5 && is.x < 4.5) { V.xy += vec2(sin(now * .9 + of.x * .01), cos(now * .7 + of.y * .01)) * .05 * is.w * is.y * is.y; }
 	if (is.x > 7.5 && is.x < 8.5) { V.x += sin(now * 1.3 + of.x * .02 + of.y * .013) * 3. * is.y; }
 	VERTEX = V; at = (MODEL_MATRIX * vec4(V, 1.)).xyz; at.y = -at.y; nor = mat3(MODEL_MATRIX) * NORMAL; nor.y = -nor.y; g = UV;
 }
@@ -92,7 +109,7 @@ void vertex() {
 vec2 ledge(vec3 p) {
 	vec2 o = vec2(1e4);
 	for (int j = 0; j < nt; j++) {
-		vec2 a = step_at[j].xy, ab = step_at[j].zw - a; float t = clamp(dot(p.xy - a, ab) / dot(ab, ab), 0., 1.);
+		vec2 a = step_at[j].xy + cam, ab = step_at[j].zw + cam - a; float t = clamp(dot(p.xy - a, ab) / dot(ab, ab), 0., 1.);
 		float d = length(p.xy - a - ab * t), z = mix(step_z[j].x, step_z[j].y, t);
 		if (z > p.z + 12.) { o.x = min(o.x, d); } else if (abs(z - p.z) < 6.) { o.y = min(o.y, d); }
 	}
@@ -101,14 +118,20 @@ vec2 ledge(vec3 p) {
 
 void fragment() {
 	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_;
-	bool steps = is.x > 6.5 && is.x < 7.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, thing = is.x > 8.5, live_leaf = is.x > 12.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
-	if (is.x > 10.5 && is.x < 11.5) {        // la lumière qui tombe : une trame, plus serrée près de la lanterne
-		if (probe > .5 || bayer(pix) > .02 + .24 * k * k) { discard; }
+	bool steps = is.x > 6.5 && is.x < 7.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, cable = is.x > 2.5 && is.x < 3.5, thing = is.x > 8.5, live_leaf = is.x > 12.5 && is.x < 13.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
+	if (is.x > 14.5) {                       // UPTIME, tout en bas : des toits noirs, des fenêtres allumées, des rues qui bougent
+		vec2 q = nor.z > .5 ? at.xy : vec2(at.x + at.y, at.z); float air = clamp((at.z + 900.) / 420., 0., 1.); vec2 w = floor(q / vec2(13., 17.)), f = fract(q / vec2(13., 17.)); float id = h1(w + floor(of.xy)); vec3 c = vec3(.010, .014, .030) * (1. + 2.5 * air);
+		if (nor.z > .5) { vec2 r = abs(fract(q / 90.) - .5); if (is.w < 1.) { c += vec3(.55, .22, .10) * step(.462, max(r.x, r.y)) * (.35 + .65 * step(.55, fract((q.x + q.y) / 90. - now * .22 + h1(floor(q / 90.))))); } }
+		else if (id > .52 && f.x > .3 && f.y > .4) { c += (id > .92 ? vec3(.25, .60, .85) : id > .84 ? vec3(.85, .22, .55) : vec3(.92, .58, .26)) * (.30 + .5 * h1(w + 7.)) * step(.03, fract(id * 9. + now * .05)); }
+		if (probe > .5) { c = vec3(0., 1., 0.); } ALBEDO = c;
+	} else if (is.x > 10.5 && is.x < 11.5) {        // la lumière qui tombe : une trame, plus serrée près de la lanterne
+		float on = 0.; for (int i = 0; i < nl; i++) { if (length(light[i].xy + cam - of.xy) < 6. && light_is[i].w < .5) { on = light[i].w; } }
+		if (probe > .5 || bayer(pix) > (.02 + .24 * k * k) * on) { discard; }
 		ALBEDO = vec3(1., .78, .42) * (.55 + .45 * k);
 	} else {
 	if ((leaf || trunk || skirt || pane) && at.z > is.z + 14. && length(pix - her_at) < 27. + 14. * by) { discard; }      // ce qui passe devant elle s'écarte
 	vec3 a = texture(board, g / world_size).rgb, w = texture(board_is, g / world_size).rgb, glow = vec3(0.);
-	if (!ground) { w = vec3(0., 0., leaf ? w.b * step(.3, k) : 0.); }      // au bout des fils, de petites lueurs
+	if (!ground) { a = texture(sheet, g / 3. / SHEET).rgb; w = vec3(0., 0., 0.); }
 	float level = clamp((ground ? at.z : is.z) / 110., -1., 1.);
 	if (cliff) {                            // une falaise : l'herbe qui déborde, la terre claire en colonnes, des racines, le pied sombre
 		vec2 q = floor(vec2(dot(at.xy, vec2(1., .35)), (1. - k) * is.w) / 3.);
@@ -124,11 +147,17 @@ void fragment() {
 			a = mix(a * (on > .5 ? 1. : .80), live > .5 ? vec3(.40, 1.05, .90) : vec3(1.30, 1.02, .70) * (1. - .35 * y), on * (live > .5 ? 1. : .80)); glow += vec3(.10, .80, .70) * on * live;
 		}
 		// le haut de la paroi est la barre de titre d'une fenêtre immense
-		if (q.y < 13.) { a = texture(board, (vec2(1252., 446.) + vec2(mod(q.x, 140.), q.y) + .5) * 3. / world_size).rgb * vec3(.95, 1.05, 1.15); glow = a * .16; hang *= step(.58, h1(vec2(floor(q.x / 11.), 6.))); }
+		if (q.y < 13.) { a = texture(sheet, (vec2(452., 446.) + vec2(mod(q.x, 140.), q.y) + .5) / SHEET).rgb * vec3(.95, 1.05, 1.15); glow = a * .16; hang *= step(.58, h1(vec2(floor(q.x / 11.), 6.))); }
 		else if (q.y < 15.) { a *= .45; }
 		if (q.y < hang) { a = mix(vec3(.62, 1.10, .46), vec3(.34, .70, .38), q.y / hang) * (.85 + .3 * h1(q)); }
 		a *= 1. - .55 * smoothstep(.86, 1., y);
-	} else if (is.x > 6.5 && steps) {
+		if (of.z > .5) { float down = exp(-y * is.w / 210.); a *= down; glow *= down; }      // la Chute : la paroi se perd dans le noir
+	} else if (steps) { a = texture(sheet, g / 3. / SHEET).rgb;
+	} else if (cable) {                      // des fils côte à côte, tenus par des colliers ; un signal y court
+		float n = floor(g.x * 24.), id = h1(vec2(n, is.w)); a = mix(vec3(.62, .40, .28), id > .7 ? vec3(.34, .62, .60) : id > .4 ? vec3(.90, .58, .32) : vec3(.60, .40, .66), .75) * (.55 + .45 * step(.3, fract(g.x * 24.))) * (nor.z > .3 ? 1.15 : .6);
+		if (mod(g.y, 150.) < 12.) { a = vec3(.10, .11, .14) * (nor.z > .3 ? 1.6 : 1.); } else { glow = vec3(.10, .85, .72) * step(.80, id) * step(.90, fract(g.y / 420. - now * .5 + id * 9.)); }
+		a *= clamp(1. + is.z / 700., .15, 1.); glow *= clamp(1. + is.z / 700., .15, 1.);
+	} else if (is.x > 13.5) { float on = 0.; for (int i = 0; i < nl; i++) { if (length(light[i].xy + cam - at.xy) < 20. && light_is[i].w < .5) { on = light[i].w; } } a = mix(vec3(.24, .22, .26), vec3(1., .82, .48), on); glow = a * on;
 	} else if (thing) {                      // ce qui est construit : une couleur par face
 		if (live_leaf) { a = dot(g, g) < 1. ? vec3(.035, .06, .08) : a * is.w * (nor.z > .5 ? .95 : abs(nor.x) > .5 ? .5 : 1.1); }
 		else { a = (pane ? (abs(nor.y) > .5 ? a : vec3(.30, .34, .52)) : of) * (nor.z > .5 ? 1.18 : abs(nor.x) > .5 ? .62 : .92); }
@@ -139,9 +168,9 @@ void fragment() {
 		a = (id > .84 ? vec3(.40, .78, .70) : id > .70 ? vec3(.95, .58, .30) : mix(vec3(.62, .42, .30), vec3(.86, .64, .44), id)) * (.55 + .55 * step(.25, f)) * (.72 + .4 * k) * (nor.x < -.2 ? 1.2 : nor.x > .5 ? .7 : 1.);
 		bool dead = of.z > 3.5; if (dead) { a = vec3(dot(a, vec3(.4))) * vec3(1.05, 1.05, 1.15); }
 		glow = dead ? vec3(0.) : vec3(.10, .85, .72) * 1.25 * step(.72, id) * step(.80, fract((at.z - is.z) / 130. - now * .45 + id * 30.));      // un signal monte
-		a *= mix(1., .45, smoothstep(.75, 1., k));      // sous la couronne
+		a *= mix(1., .45, smoothstep(.75, 1., k)); if (is.z < -500.) { a *= clamp(1. + (at.z + 60.) / 620., .03, 1.); glow *= clamp(1. + (at.z + 60.) / 620., .1, 1.); }      // sous la couronne ; INIT sort du noir
 	} else if (leaf) {
-		if (w.b < .5 && dot(a, vec3(.40, .40, .30)) < .05 + .30 * k * k) { discard; }
+		if (dot(a, vec3(.40, .40, .30)) < .05 + .30 * k * k) { discard; }
 		a *= .62 + 1.15 * k;
 	} else if (skirt) {                     // des fils qui retombent, de longueurs inégales, clairs au bout
 		float n = floor((atan(at.y - of.y, at.x - of.x) / TAU + .5) * floor(is.w * 1.5)), tier = floor(fract(of.z) * 10. + .5), id = h1(vec2(n, tier + of.x)); int t = int(of.z);
@@ -157,29 +186,26 @@ void fragment() {
 		}
 		if (k < id * .22 + .05) { a = high * 1.35; w.b = t > 3 ? 0. : step(.80, h1(vec2(n, tier))) * 1.2; }
 	} else if (blade) { a = mix(vec3(.26, .56, .38), mix(vec3(.66, 1.10, .56), vec3(1.05, 1.25, .60), of.z), k); }
-	vec4 busy = vec4(0.);
 	if (steps) {                            // une marche : le dessus d'une fenêtre, et sa barre de titre devant
 		if (dot(g, g) < 1.) { a = vec3(.20, .24, .40); }
 		a *= nor.z > .5 ? 1.25 : abs(nor.x) > .5 ? .50 : 1.05; w = vec3(0.);
 	}
-	if (ground && !steps) { busy = texture(life, (floor(g / 3.) * 3. + 1.5 - life_at) / vec2(1608., 906.)); if (g.x < life_at.x || g.y < life_at.y || g.x > life_at.x + 1608. || g.y > life_at.y + 906.) { busy = vec4(0.); } a = a * (1. - busy.a) + busy.rgb; w *= 1. - step(.9, busy.a); }
-	bool solid = trunk || leaf || skirt || thing;
-	vec2 P = cliff ? at.xy + nor.xy * 5. : at.xy;
+	bool solid = trunk || leaf || skirt || thing || cable;
+	vec2 P = (cliff ? at.xy + nor.xy * 5. : at.xy) - cam;
 	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid, sd);
 	if (thing && !pane) { L = min(L, vec3(1.)) * .55; }
 	if (probe > .5) { ALBEDO = ground ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
 	else {
 		// un étage se reconnaît à sa teinte : bleu et sombre en bas, vert au milieu, clair et chaud en haut
 		vec3 air = level < 0. ? mix(vec3(1.15), vec3(.62, .84, 1.26), -level) : mix(vec3(1.15), vec3(1.85, 1.62, .95), level);
-		vec3 c = a * ambient * (cliff ? vec3(1.75, 1.35, 1.05) * mix(vec3(1.), air, .35) : air);
+		vec3 c = a * ambient * (1. - .22 * evil) * (cliff ? vec3(1.75, 1.35, 1.05) * mix(vec3(1.), air, .35) : air);
 		if (is.x < .5) { vec2 e = ledge(at); c *= 1. - .62 * smoothstep(46. + 14. * by, 0., e.x); c += a * vec3(.30, .34, .14) * step(e.y, 7.); }      // le pied s'enfonce, le bord accroche la lumière
 		c = c * (1. - .6 * min(L.r * 1.6, 1.)) + mix(a, vec3(dot(a, vec3(.36, .44, .20))) * 1.45, .66) * L;
 		float run = fract(w.r * 9. - now * .42), sig = step(.12, w.g) * step(w.g, .4) * step(.004, w.r);
 		c += vec3(.10, .85, .72) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
-		c += busy.rgb * step(.9, busy.a) * .42 * (1. - .75 * min(L.r, 1.));
 		c += a * w.b * (.75 + .45 * sin(now * 1.6 + g.x * .021 + g.y * .013)) + glow;
 		if (pane && !live_leaf) { c = max(c, a * .62); }
-		if (!solid && !blade) { c += vec3(1., .72, .42) * .30 * exp(-pow((sd - 1.5) / 2.6, 2.)); }
+		if (!solid && !blade) { c += mix(vec3(1., .72, .42), vec3(1., .20, .10), evil) * .30 * exp(-pow((sd - 1.5) / 2.6, 2.)); }
 		ALBEDO = clamp(c, 0., 1.);
 	}
 	}

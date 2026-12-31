@@ -212,7 +212,7 @@ const HUNT_REACH := 1250.0               # l'œil éclaire plus loin qu'en patro
 const SIGHT := 440.0                     # une Sentinelle la voit de là, si rien n'est entre elles
 const SIGHT_UNDER := 130.0               # …ou de là, quand elle est sous une fenêtre
 const HUNT_DRAIN := 15.0                 # l'œil y brûle moins que dans l'arène : l'ombre est plus loin
-const LOSE := 2.3                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
+const LOSE := 1.5                        # ni l'œil ni une Sentinelle ne la voit pendant ce temps : ils abandonnent
 const HUNCH := 50.0                      # vue pour la dernière fois si près d'une fenêtre, elle est dessous
 const UNSEEN := .25                      # au-delà, elles la cherchent là où elles l'ont vue
 
@@ -480,7 +480,7 @@ func _framed(p: Vector2) -> Vector2: return p.clamp(field.position + Vector2(800
 func _gather() -> void:
 	_near_t = .4
 	props = _world.props.filter(func(o: Logic.Win) -> bool: return at.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < 1500)
-	ducts.assign((_world.walls + _world.mouths).filter(func(a: PackedFloat64Array) -> bool: return World._to_line(at, a) < 1300))
+	ducts.assign((_world.walls + _world.mouths + _world.shores).filter(func(a: PackedFloat64Array) -> bool: return World._to_line(at, a) < 1300))
 
 ## La voient-ils encore ? Assez longtemps hors de vue, ils abandonnent.
 func _watch(dt: float) -> void:
@@ -504,7 +504,7 @@ func _sight(a: Vector2, b: Vector2) -> bool:
 	for w in panes:
 		if w.box.has_point(b) or w.box.has_point(a): continue
 		if Geometry2D.intersect_polyline_with_polygon([a, b], [w.box.position, Vector2(w.box.end.x, w.box.position.y), w.box.end, Vector2(w.box.position.x, w.box.end.y)]): return false
-	return true
+	return not hunting or not _world.thick(a, b)
 
 ## Le calme revient : l'œil se ferme, elle peut déjà bouger, puis l'exploration reprend.
 func _settle(dt: float) -> void:
@@ -737,15 +737,18 @@ func _summon() -> void:
 	f.dir = f.at.direction_to(at); foes.append(f); to_come -= 1
 	noise.emit(&"big" if f.big else &"alert")
 
-## Sur la grande carte, une Sentinelle arrive toujours à l'écran, et là où l'on peut aller : ni dans un nœud, ni dans une pièce fermée.
+## Sur la grande carte, une Sentinelle arrive toujours à l'écran, et là où l'on peut aller : ni dans un nœud, ni dans une pièce fermée, ni de l'autre côté du vide.
 func _landing(r: float) -> Vector2:
-	var p := at
+	var spare := Vector2.INF             # faute de mieux : trop près ou trop loin, mais accessible
 	for i in 90:
-		p = middle + Vector2.from_angle(randf() * TAU) * Vector2(660, 350) * randf_range(.4, 1)
-		if absf(p.distance_to(at) - 470) > (210 if i < 60 else 400) or _world.zone_at(p) > 0 or _world.shut(p): continue
+		var p := middle + Vector2.from_angle(randf() * TAU) * Vector2(660, 350) * randf_range(.4, 1)
+		var well := absf(p.distance_to(at) - 470) <= (210 if i < 60 else 400)
+		if not well and (spare != Vector2.INF or p.distance_to(at) < 150) or _world.zone_at(p) > 0 or _world.shut(p): continue
 		if Rect2(middle - Vector2(430, 400), Vector2(860, 230)).has_point(p): continue      # le bandeau la cacherait
-		if field.grow(-70).has_point(p) and not _blocked(p, r + 6): return p
-	return _clear(p.clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), r)
+		if not field.grow(-70).has_point(p) or _blocked(p, r + 6) or not _reached(p): continue
+		if well: return p
+		spare = p
+	return spare if spare != Vector2.INF else _clear((at + (middle - at).limit_length(150)).clamp(field.position + Vector2(70, 70), field.end - Vector2(70, 70)), r)
 
 ## Dans le colisée, elle saute des gradins, loin de MODE 4.
 func _from_seats(r: float) -> Vector2:
@@ -1507,6 +1510,12 @@ func _way_round(p: Vector2) -> Vector2:
 			if v < 0 or v >= best or i != me.x and j != me.y and (_plan[me.y * nx + i] < 0 or _plan[j * nx + me.x] < 0): continue
 			best = v; to = p.direction_to(_plan_area.position + Vector2(i + .5, j + .5) * STEP)
 	return to
+
+## Peut-on aller de MODE 4 jusque-là, à l'écran ?
+func _reached(p: Vector2) -> bool:
+	_way_round(p)                        # met le plan à jour
+	var c := Vector2i(((p - _plan_area.position) / STEP).floor()); var nx := int(_plan_area.size.x / STEP)
+	return _plan_area.has_point(p) and c.x < nx and c.y * nx + c.x < _plan.size() and _plan[c.y * nx + c.x] >= 0
 
 func _aim(f: Foe, seconds: float) -> void:
 	f.state = AIM; f.warn = seconds; f.clock = seconds; noise.emit(&"big_warn" if f.big else &"warn")

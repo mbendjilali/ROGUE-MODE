@@ -40,3 +40,5 @@ paths:
 - Un ennemi qui marche en ligne droite se coince derrière la première fenêtre et offre un abri gratuit : `_way_round`.
 - En combat, une fenêtre posée sur la lampe éteint toute l'arène : la lampe doit la repousser.
 - Dans la lumière rouge, une alerte rouge ou orange ne se voit pas : turquoise, puis jaune.
+- Une Sentinelle n'arrive que là d'où l'on peut marcher jusqu'à MODE 4 (`_reached`, dans `_landing`). Sans cela, au bord du trou, plus de la moitié arrivaient dans le vide et le combat ne finissait pas.
+- Fuir dépend de trois choses : les arbres-abris (`tools/map.py`), la forêt épaisse qui arrête leur regard (`World.thick`), et `LOSE`. Changer la carte oblige à relancer les quatre robots de `tools/hunt.gd`.

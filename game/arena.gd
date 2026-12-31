@@ -144,6 +144,12 @@ func send(m: ShaderMaterial, still: bool) -> void:
 		wink = 1.25 if fight.light > 0 or fight.guarding else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
 
+## Ce que la hauteur du sol déplace à l'écran. Rien ici ; world_view.gd le calcule pour la forêt.
+func lift(_p: Vector2) -> Vector2: return Vector2.ZERO
+## Tout ce qui se dessine ensuite est posé sur le sol, à cet endroit.
+func _on(p: Vector2) -> void: Strikes.base = lift(p); draw_set_transform(Strikes.base)
+func _flat() -> void: Strikes.base = Vector2.ZERO; draw_set_transform(Vector2.ZERO)
+
 static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y, r.size.x, r.size.y)
 
 # ---------- par-dessus la scène ----------
@@ -151,7 +157,7 @@ static func _vec(r: Rect2) -> Vector4: return Vector4(r.position.x, r.position.y
 func _draw() -> void:
 	if fight == null: return
 	for f in fight.foes: if f.boss: _frame_of(f); _lane(f)
-	for f in fight.foes: if f.state == Fight.SHOVE: _pushing(f)
+	for f in fight.foes: if f.state == Fight.SHOVE: _on(f.at); _pushing(f)
 	var o := fight.boss(); var body := Rect2(o.at - Fight.FOE_BOX * o.grown, Fight.FOE_BOX * o.grown * 2).grow(14) if o else Rect2()
 	for b in _jabs: if b.t > .03 and not body.has_point(b.p): Strikes.scar(self, b.p, b.t, 1.8 if b.last else 1.0)      # pas par-dessus lui
 	for b in _booms: Strikes.boom(self, b.p, b.t, b.landing)
@@ -159,10 +165,12 @@ func _draw() -> void:
 	for b in _jabs: if b.near > 0: Strikes.lance(self, b.p, b.a, b.t, b.near, 1.12 if b.last else 1.0)
 	for b in _jabs: if b.near > 0: Strikes.hit(self, b.p, b.a, b.t, 1.6 if b.last else 1.0)
 	_draw_bits()
-	for b in _stars: _star(b)
+	for b in _stars: _on(b.p); _star(b)
+	_flat()
 	for f in fight.foes: if f.boss and f.state != Fight.AWAY and Fight.waking(f) >= Fight.TORN: _locks(f)
 	if fight.dead > 0 or fight.won or fight.trap > 0: return
-	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _name(f)
+	for f in fight.foes: if f.big and f.state != Fight.ARRIVE: _on(f.at); _name(f)
+	_on(fight.at)
 	if fight.rampage > 0: _selection()
 	else:
 		if _streak > 0: _rush()
@@ -170,7 +178,7 @@ func _draw() -> void:
 		if _thrust < .2: Strikes.thrust(self, fight.at, _cut_angle, _thrust)
 		_sword()
 		if _lost < .4: _scatter()
-	_command_line()
+	_flat(); _command_line(); _on(fight.at)
 	var y := 36.0
 	if fight.ink < fight.full - 1: _battery(); y += 14
 	if fight.shield < Fight.SHIELD_HP: y = _bar(y, fight.shield / Fight.SHIELD_HP, Color("#8d877c") if fight.broken > 0 else Color("#f6f1ea"))
@@ -179,10 +187,11 @@ func _draw() -> void:
 		var full := fight.fury >= Fight.FURY
 		_bar(y, fight.fury / Fight.FURY, Color("#fff3c4") if full and int(_t * 8) % 2 == 0 else Color("#ec6a33"))
 		if full: draw_string(TITLE, fight.at + Vector2(36, y + 10), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#fff3c4"))
+	_flat()
 
 func _draw_bits() -> void:
 	for b in _bits:
-		var p: Vector2 = (b.p / 3).round() * 3
+		var p: Vector2 = ((b.p + lift(b.p)) / 3).round() * 3
 		draw_rect(Rect2(p - b.size / 2, b.size), Color(b.color, minf(1, b.life * 5)))
 
 func _bar(y: float, k: float, c: Color) -> float:

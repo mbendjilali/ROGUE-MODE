@@ -6,14 +6,14 @@ Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide
 | Dans le jeu, jouable | État |
 |---|---|
 | Le bureau, l'installation de MODE 4, l'attaque de ROGUE | Première version. **À refaire** : étape 3 |
-| Thread Forest, neuf écrans, ses puzzles et ses Sentinelles | Validée par Moussa. **Son image est à refaire** : étape 2 |
+| Thread Forest, moitié ouest, en vrais volumes, ses puzzles et ses Sentinelles | **À juger en jouant** : étape 2. La moitié est reste à faire |
 | Le Gatekeeper et son arène | Combat validé. **L'arène est encore plate** : étape 2 |
 | Combos, coup chargé, bouclier B | Livrés. Dosage à juger |
 | Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |
 
 ## L'ordre
 1. **Se mettre d'accord sur l'image.** **Fait.** La forêt est validée [D], le fond aussi dans son idée [D]. Restent à confirmer d'un regard : la prison en noir et blanc, et ROGUE repeint au style du jeu.
-2. **La forêt et l'arène en vrais volumes** [D]. *En cours.* Une seule technique partout ; la touche P disparaît. Les trois étages de l'essai entrent dans la grande carte, puis le colisée du Gatekeeper passe en 3D. Les puzzles validés gardent leurs règles.
+2. **La forêt et l'arène en vrais volumes** [D]. *En cours.* Une seule technique partout ; la touche P disparaît. La forêt est refaite sur le plan du level designer [D], la moitié ouest et la Chute d'abord (**jouable, à juger**), puis l'est, puis la cime et les corniches ; ensuite le colisée du Gatekeeper passe en 3D. Les puzzles validés gardent leurs règles.
 3. **Le premier quart d'heure** [D]. Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
 4. **La démo pour ses amies** [D], quand Moussa le dit. Un dossier à ouvrir sous Windows. Personne ne leur explique rien : on regarde où elles se perdent.
 5. **La forêt finie :** ses indices reliés à l'histoire, les dialogues, ce dont MODE 4 se souvient.
@@ -26,7 +26,7 @@ On descend sans jamais remonter [D]. Un lieu montre ce que la machine y fait, et
 | Lieu | Avis de Moussa | Ce qu'il reste à faire |
 |---|---|---|
 | Thread Forest | **Validée** [D] : `propositions/foret.png` | L'étendre à la grande carte : étape 2 |
-| UPTIME, la ville (ex-Metrocity) [D] | Superbe, mais elle pourrait venir d'un autre jeu | Nouvelle image : là où logent, vivent et se déplacent les programmes. Les files de petits porteurs y ont leur place [D]. Garder le panneau, la hauteur, les niveaux. Une lampe n'éclaire que son étage |
+| UPTIME, la ville (ex-Metrocity) [D] | Superbe, mais elle pourrait venir d'un autre jeu | Nouvelle image : là où logent, vivent et se déplacent les programmes. Les files de petits porteurs y ont leur place [D] (leur code et leurs bruits de pas : `swarm.gd` et `sound.gd` au commit `6fdfe16`). Garder le panneau, la hauteur, les niveaux. Une lampe n'éclaire que son étage |
 | LOST+FOUND | « Un grand oui » | La mettre au thème sans perdre le courrier, les fenêtres et la neige de disquettes |
 | Data Mine | La plus forte | La pousser : une tour de Babel à l'envers, creusée dans les données, en pleine activité |
 | Memory Leak | Où sont les emplacements mémoire ? | Nouvelle image : des cases numérotées, vides ou pleines |

@@ -199,7 +199,7 @@ Propositions [P] :
 | Région | Matériel [P] | Effet sur le jeu [P] | Lumière [P] |
 |---|---|---|---|
 | The Desktop | L'écran | Les gestes de base | Chaude, sans danger |
-| **Thread Forest** [D] | Le processeur. [D] Une vraie forêt au premier coup d'œil, faite de fils. [P] Trois hauteurs de sol, sans circuit ni composants | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
+| **Thread Forest** [D] | Le processeur. [D] Une vraie forêt au premier coup d'œil, faite de fils. [D] Le plan du level designer, `monde/foret_plan.png` : une fleur autour d'un trou, construite par moitiés, l'ouest d'abord. [D] Des hauteurs de sol, sans circuit ni composants | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
 | **Data Mine** [D] | Le disque dur | Des galeries. La tête de lecture balaie en cercle ; on remet les blocs en ordre pour ouvrir la voie | Blanche, tournante |
 | Memory Leak [P] | La mémoire vive | Région inondée, dont l'eau monte et descend. Ce qu'on quitte des yeux est oublié et reprend sa place. Les restes de MODE 1, 2 et 3 y vivent | Reflets bleutés, mouvants |
 | Le fond, à la place de Hell BIOS, **jeté** [D] | [D] QUARANTINE, la prison de l'antivirus, **en noir et blanc, aux blancs éclatants**. Seules couleurs : MODE 4 et l'œil de ROGUE | [D] Les prisonnières sont les versions précédentes de MODE 3 et de MODE 4, nettoyées sur le bureau ou pendant leur développement ; plus un seul autre, enfermé pour avoir été LAME. [P] ROGUE est le mirador, son projecteur balaie la cour ; l'ombre des cages abrite. MODE 1 et 2 : DELETED, MODE 3 : MISSING, MODE 4 : RESERVED | Le blanc du projecteur, le noir partout ailleurs |
@@ -347,7 +347,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
-- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Un premier écran avec des hauteurs de sol existe hors du jeu, `Essayer les hauteurs.bat`. La démonstration de la forêt, touche P, reste jusqu'à son remplacement.
+- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). La moitié ouest de Thread Forest est en jeu ; l'arène viendra ensuite.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.
 - [P] Les menus de la barre du haut servent vraiment.

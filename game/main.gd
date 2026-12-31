@@ -31,6 +31,7 @@ var _veil := 0.0                         # passage d'un lieu à l'autre : 0 à 1
 var _next := Callable()                  # …et ce qui se passe dans le noir
 var _flat: ShaderMaterial
 var _wide: ShaderMaterial
+var _woods: ShaderMaterial              # Thread Forest, par-dessus forest.gd
 var away := false                        # la fenêtre du jeu n'est plus au premier plan
 var _kept := {}                          # la sauvegarde telle qu'on l'a lue : ce qu'on n'y connaît plus y reste
 var _tips: Array = []                    # bandeaux en attente
@@ -40,7 +41,8 @@ func _ready() -> void:
 	_flat = scene
 	_wide = ShaderMaterial.new()
 	_wide.shader = preload("res://shaders/world.gdshader")
-	for m: ShaderMaterial in [_flat, _wide]: _send(m, {atlas = atlas.get_texture(), desk = desk.get_texture()})
+	_woods = ShaderMaterial.new(); _woods.shader = preload("res://shaders/forest.gdshader")
+	for m: ShaderMaterial in [_flat, _wide, _woods]: _send(m, {atlas = atlas.get_texture(), desk = desk.get_texture()})
 	hud.board = $Board.get_texture(); hud.bar = desk.get_texture()
 	get_window().title = Texts.TITLE
 	Strikes.warm()
@@ -53,7 +55,6 @@ func _ready() -> void:
 	hud.chosen.connect(_on_chosen)
 	resized.connect(_layout)
 	facade.volume.value = _kept.get("volume", 70)
-	set_depth(_kept.get("depth", true))
 	if _kept.get("full", false): set_full(true)
 	_layout()
 	if _kept.get("desk", {}).get("done", false): start_world()
@@ -67,15 +68,10 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"threads": _through(start_world)
 		&"debug": start_fight()
 		&"full": set_full(not facade.full)
-		&"depth": set_depth(not hud.depth)
 		&"volume": facade.volume.value = value * 100
 		&"reset": _reset()
 		&"new": _through(new_game)
 		&"quit": _save_records(); get_tree().quit()
-
-## Le relief de la forêt, avec et sans : arbres hauts et ville dessous, ou tout à plat.
-func set_depth(on: bool) -> void:
-	hud.depth = on; $View/World.depth = on; hud.queue_redraw(); _save_records()
 
 func show_map() -> void:
 	if world is Desktop: hud.announce(Texts.NO_MAP[0], Texts.NO_MAP[1], 2.6); return
@@ -157,17 +153,15 @@ func _enter(v: Node2D, make: Callable) -> void:
 func _prepare(w: World, v: Node2D) -> void:
 	w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.fights, Fight.HUNTS.size()) - 1]))
 	w.guarded.connect(_through.bind(start_socket))
-	w.repaint.connect(_paint_board)
+	w.repaint.connect($Forest.refresh)
 	w.stopped.connect(v.on_stop)
 	w.jumped.connect(func() -> void: v.follow(0, Vector2.ZERO, true))
 	w.recall(_kept.get("threads", {}))
-	for b: SubViewport in [$Board, $BoardIs]: b.get_node("Draw").lay(w)
-	$Life/Draw.lay(v); _send(_wide, {life = $Life.get_texture(), under = $Under.get_texture()})
-	$Under/Draw.lay(); $Under/Is.lay(); $Under.render_target_update_mode = SubViewport.UPDATE_ONCE; v.hands = $Under/Draw.hands()
-	_paint_board()
-
-func _paint_board() -> void:
-	for v: SubViewport in [$Board, $BoardIs]: v.get_node("Draw").touch_up(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	v.forest = $Forest
+	for b: SubViewport in [$Board, $BoardIs]: b.size = Vector2i((w.size / 3).ceil()); b.get_node("Draw").lay(w); b.render_target_update_mode = SubViewport.UPDATE_ONCE
+	$Sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for k: Array in [["board", $Board], ["board_is", $BoardIs], ["sheet", $Sheet]]: $Forest.paper.set_shader_parameter(k[0], k[1].get_texture())
+	$Forest.lay(w)
 
 ## Le bureau s'achève dans la forêt ; la forêt, sur un dialogue.
 func _on_ended() -> void:
@@ -183,8 +177,9 @@ func _set_world(w: World) -> void:
 	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: v.visible = w != null and v == realm
 	var ground := [$Pit, $PitIs] if w is Socket else [$Board, $BoardIs]
 	_send(_wide, {board = ground[0].get_texture(), board_is = ground[1].get_texture()})
+	$Forest.render_target_update_mode = SubViewport.UPDATE_ALWAYS if realm == $View/World and w else SubViewport.UPDATE_DISABLED
 	arena.visible = w == null
-	scene = _wide if w else _flat
+	scene = _flat if w == null else _woods if realm == $View/World else _wide
 	$View/Scene.material = scene
 	atlas.size = Vector2i(2880, 2080) if w else Vector2i(2048, 2048)
 	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0})
@@ -301,7 +296,7 @@ func play_world(dt: float) -> void:
 	hud.night = 0.0 if world is Desktop else .7
 	if hud.idle() and _tips: var t: Array = _tips.pop_front(); hud.announce(t[0], t[1], t[2])
 	if fight and not still:
-		fight.steer = _steering(); fight.aim_at = mouse + realm.cam
+		fight.steer = _steering(); fight.aim_at = realm.pointed(mouse)
 		fight.guard = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 		fight.frame(dt)
 		fight.burst = 0.0 if calm else maxf(0, fight.burst - dt * 2.2)
@@ -310,7 +305,7 @@ func play_world(dt: float) -> void:
 	elif still: world.grip = null        # un menu s'ouvre : lâché pendant ce temps, le bouton ne doit pas arrêter un programme au retour
 	else:
 		world.steer = _steering()
-		if _point.y > World.TOP or world.held >= 0: world.move(_point + realm.cam, _down)      # la carte défile sous une souris immobile
+		if _point.y > World.TOP or world.held >= 0: world.move(realm.pointed(_point), _down)      # la carte défile sous une souris immobile
 		world.frame(dt)
 	if not still: realm.follow(dt, mouse); realm.step(dt)
 	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
@@ -376,7 +371,7 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 		facade.screen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if hud.over_something() else CURSOR_ARROW
 		return
 	if _next: return
-	if world and not fight: _on_world_pointer(kind, p + realm.cam, p); return
+	if world and not fight: _on_world_pointer(kind, realm.pointed(p), p); return
 	facade.screen.mouse_default_cursor_shape = CURSOR_CROSS
 	if kind != "down": return
 	if not fight.won: fight.slash()
@@ -412,7 +407,6 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_R when not fight: _reset()   # à côté de E : en plein combat, une faute de frappe recommençait tout. La touche RESET du moniteur marche toujours
 		KEY_M: facade.volume.value = 0 if sound.volume > 0 else 70
 		KEY_F11: set_full(not facade.full)
-		KEY_P: set_depth(not hud.depth)
 		KEY_ESCAPE when facade.full: set_full(false)
 		KEY_SPACE when fight: fight.rush()
 		KEY_E when fight: fight.unleash()
@@ -440,7 +434,7 @@ func _load_records() -> Dictionary:
 
 ## Ce que le jeu ne connaît plus (records des anciens niveaux) est réécrit tel quel.
 func _save_records() -> void:
-	_kept.full = facade.full; _kept.depth = hud.depth; _kept.volume = facade.volume.value
+	_kept.full = facade.full; _kept.volume = facade.volume.value
 	if $View/World.world: _kept.threads = $View/World.world.memo()
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)

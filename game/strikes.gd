@@ -191,21 +191,22 @@ static func _scar(o: Image, at: Vector2i, f: int) -> void:
 			if n > 2 and Rect2i(Vector2i.ZERO, SCAR).has_point(Vector2i(p)): o.set_pixelv(at + Vector2i(p), glow if n < 8 - f else INK)
 
 # ---------- posées à l'écran ----------
+static var base := Vector2.ZERO          # ce que la hauteur du sol ajoute à l'écran, voir arena.gd (_on)
 
 ## Un coup : p, la pointe ; a, son angle ; t, son âge ; big : le dernier ; near : le bord du corps, d'où la patte sort.
 static func lance(on: CanvasItem, p: Vector2, a: float, t: float, near: float, k := 1.0) -> void:
 	var f := 0 if t < .030 else 1 if t < .055 else 2 if t < .090 else 3
 	if t > .13: return
 	var skip := clampi(int((LANCE.x * PT * k - near) / PT / k), 0, LANCE.x - 20)
-	on.draw_set_transform(p - Vector2.from_angle(a) * maxf(0, 1 - t / .024) * 70, a, Vector2(k, k * (-1 if absf(a) > PI / 2 else 1)))
+	on.draw_set_transform(base + p - Vector2.from_angle(a) * maxf(0, 1 - t / .024) * 70, a, Vector2(k, k * (-1 if absf(a) > PI / 2 else 1)))
 	on.draw_texture_rect_region(sheet(), Rect2(Vector2((skip - LANCE.x) * PT, -LANCE.y * PT / 2.0), Vector2(LANCE.x - skip, LANCE.y) * PT), Rect2(Vector2(f * LANCE.x + skip, 0) * PT, Vector2(LANCE.x - skip, LANCE.y) * PT))
-	on.draw_set_transform(Vector2.ZERO)
+	on.draw_set_transform(base)
 
 ## Une image d'une ligne, posée à p, tournée de a. pin : le point de l'image qui tombe sur p, de 0 à 1.
 static func _lay(on: CanvasItem, row: int, box: Vector2i, f: int, p: Vector2, a: float, pin: Vector2, k := 1.0, alpha := 1.0) -> void:
-	on.draw_set_transform(p, a, Vector2(k, k))
+	on.draw_set_transform(p + base, a, Vector2(k, k))
 	on.draw_texture_rect_region(sheet(), Rect2(-Vector2(box) * PT * pin, box * PT), Rect2(Vector2(f * box.x, ROWS[row]) * PT, box * PT), Color(1, 1, 1, alpha))
-	on.draw_set_transform(Vector2.ZERO)
+	on.draw_set_transform(base)
 
 static func thrust(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t < .20: _lay(on, 3, THRUST, int(t / .04), p, a, Vector2(.18, .5))
 static func wave(on: CanvasItem, p: Vector2, a: float, t: float) -> void: if t < .245: _lay(on, 4, WAVE, int(t / .035), p, a, Vector2(.08, .5))
@@ -226,9 +227,9 @@ static func glint(on: CanvasItem, at: Vector2, a: float, t: float) -> void:
 static func hit(on: CanvasItem, p: Vector2, a: float, t: float, k := 1.0) -> void:
 	var f := int((t - .016) / .030)
 	if t < .016 or f > 5: return
-	on.draw_set_transform(p, a, Vector2(k, k))
+	on.draw_set_transform(p + base, a, Vector2(k, k))
 	on.draw_texture_rect_region(sheet(), Rect2(-Vector2(HIT) * PT / 2, HIT * PT), Rect2(Vector2(f * HIT.x, LANCE.y) * PT, HIT * PT))
-	on.draw_set_transform(Vector2.ZERO)
+	on.draw_set_transform(base)
 
 static func scar(on: CanvasItem, p: Vector2, t: float, k := 1.0) -> void:
 	on.draw_texture_rect_region(sheet(), Rect2((p / PT).round() * PT - Vector2(SCAR) * PT * k / 2, SCAR * PT * k), Rect2(Vector2(mini(3, int(t / .22)) * SCAR.x, LANCE.y + HIT.y) * PT, SCAR * PT), Color(1, 1, 1, .9 if t < 1.2 else .55 if t < 1.5 else .25))

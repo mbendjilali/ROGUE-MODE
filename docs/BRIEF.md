@@ -1,35 +1,43 @@
-# Chantier en cours : la direction du monde, en images
+# Brief : Thread Forest sur le plan du level designer, moitié ouest
 
-Ouvert le 31 décembre 2026 par la réunion entre Moussa, le level designer (L.D.), le directeur artistique (D.A.) et le programmeur : `docs/REUNION.md`.
+Étape 2 de `ROADMAP.md`. Décidé par Moussa le 31 décembre 2026 : **la carte suit le plan du L.D.** (`docs/monde/foret_plan.png`), par moitiés [D]. D'abord l'ouest et la Chute, qu'il joue ; le reste ensuite. Une première carte, l'ancien rectangle avec des falaises, s'en était écartée sans le dire : elle est abandonnée.
 
-## Pourquoi
-Les huit lieux de `docs/MONDE.md` sont beaux, mais la plupart pourraient sortir d'un autre jeu. **Le concept doit dicter l'image** [D]. Avant de construire la moindre carte, on se met d'accord en regardant des images.
+## Ce que le joueur doit vivre
+- Sortir de BOOT dans une vraie forêt, puis, à THE RIM, voir le sol s'ouvrir : la Chute, INIT dressé au milieu, les lumières d'UPTIME tout en bas.
+- Se repérer à INIT. Reconnaître chaque quartier. Choisir entre plusieurs chemins.
+- Lire une hauteur d'un coup d'œil : on monte et on descend par des escaliers.
 
-## Tranché par Moussa, 31 décembre 2026 [D]
-- Bouclier B. On descend sans jamais remonter.
-- **Les vrais volumes, partout**, y compris dans l'arène du Gatekeeper.
-- La première planche de forêt (des dossiers à la place des arbres) est refusée : « Ce n'est plus ma forêt. Ça ne ressemble pas à une forêt. »
-- La direction du fond est bonne, « mais pas assez flippant ».
+## Ce qui est dans cette moitié
+Une unité du plan de `tools/monde/foret.py` vaut 100 unités du jeu. Carte : 62 × 66.
 
-- Deuxième version de la forêt : 13/20. La forêt et le relief sont là ; il manque le logiciel. Les files de porteurs vont à UPTIME.
-- ROGUE paroxysmique est dessiné une fois, puis rangé jusqu'à l'affrontement final.
+| Lieu | Centre | Hauteur | Ce qu'on y trouve |
+|---|---|---|---|
+| BOOT | 4, 38 (coin) | 0 | L'arrivée, puzzle inchangé |
+| Clairière | 27, 43 | 0 | Premier point d'arrêt, premier programme |
+| Ouest | 24, 32 | 0 | Une lampe, une patrouille ; pont vers le nord |
+| THE RIM | 40, 37 et 45, 45 | 0 | Premier regard dans le trou, point d'arrêt |
+| Le bas | 35, 54 | −110 | Deux escaliers y descendent ; lampe, programme |
+| Seuil de RECALL | 25,5, 18 | 0 | Point d'arrêt |
+| RECALL | 18, 6 (coin) | 0 | Puzzle inchangé, l'adresse (`tail`) |
+| Nord | 47, 13 | +110 | Un escalier y monte ; patrouille, programme |
+| Rebord nord | 49, 23,5 | 0 | Un escalier y descend ; INIT vu de l'autre côté |
+| Trois culs-de-sac | 13,5, 30 ; 31, 61,4 ; 55,5, 6 | | Une trace au fond de chacun |
 
-- Troisième version : reapers, marches et réverbères sont acquis. La forêt est trop timide, le fond ne se comprend pas, ROGUE paroxysmique est brouillon et enfantin.
+- Les dossiers des culs-de-sac sud et nord sont jumeaux : c'est le deuxième chemin entre le bas et le nord. Celui de l'ouest attend l'est.
+- Trois ponts partent vers l'est : on les voit, ils ne sont pas encore ouverts, et le jeu le dit.
+- **Provisoire :** la porte du Gatekeeper est au bout du pont nord, et la moitié d'adresse de RECALL suffit à l'ouvrir. Sans cela, la forêt n'aurait pas de fin avant la moitié est.
+- Les petits programmes sont partis : leurs files iront à UPTIME [D].
+- Les puzzles restent à la hauteur 0 : règles et visée inchangées.
 
-## Quatrième version, à juger
-**1. Thread Forest** (`Essayer les hauteurs.bat`, `propositions/foret.png`)
-- La silhouette reste celle d'une forêt, mais chaque chose est faite de logiciel : les feuillages et les sapins sont des fenêtres, le haut d'une falaise est la barre de titre de FOREST.EXE, des fils relient les arbres et le courrier y court. Un arbre est en train de se charger.
-- Réussi si l'on se dit en même temps « une forêt » et « je suis dans un logiciel ».
+- [P] Les points d'arrêt sont des abris : ni l'œil ni les patrouilles n'y voient. Celui de THE RIM est au bord même du trou, INIT en face.
+- [P] La carte (TAB) montre le trou, les étages, les escaliers, les ponts, et INIT dès le début.
+- [P] Les Sentinelles abandonnent après 1,5 s sans la voir (2,3 avant) : dans des couloirs, on a moins de directions où fuir.
 
-**2. Le fond : QUARANTINE** (`Voir les profondeurs.bat`, touche 6, `propositions/fond.png`)
-- La prison de l'antivirus. Un mur de cellules, et au-dessus de chaque prisonnier sa faute : ASKED WHY, TOO SLOW, SANG. ROGUE est le mirador, œil calme ; son projecteur balaie la cour. Les HANDLERS sont les gardiens.
-- Quatre cages ont un nom : MODE 1 et MODE 2, DELETED ; MODE 3, MISSING ; MODE 4, RESERVED.
-- Réussi si Moussa dit « une prison » en moins de deux secondes, et comprend ce qui attend MODE 4.
+## Ce qu'on ne touche pas
+Les puzzles, la règle de l'ombre, le style validé de `propositions/foret.png`, la sauvegarde.
 
-**3. ROGUE paroxysmique** (`propositions/rogue-paroxysmique.png`) : à accepter ou à refaire maintenant, puis plus jamais avant la fin.
+## Pas dans cette moitié
+Scheduler, la seconde moitié de l'adresse, la vraie place de la porte ; la cime et ses câbles, les corniches, les raccourcis à ouvrir.
 
-## On ne touche pas
-Les attaques du Gatekeeper et de MODE 4, les musiques, les puzzles, la difficulté approuvée. Aucune carte du jeu ne change pendant ce chantier.
-
-## Ensuite
-Si ces images sont acceptées : la forêt et l'arène en vrais volumes, puis le premier quart d'heure. L'ordre complet est dans `docs/ROADMAP.md`.
+## Réussi si
+Moussa, sans explication, dit où est INIT, prend deux chemins différents pour aller au même endroit, et n'hésite jamais entre un trou, une falaise et un mur.

@@ -22,6 +22,9 @@ const FAR := 50.0                        # les ombres vont jusqu'au bout de la l
 const BODY := 12.0
 const TRUNK := -8.0                      # on entre un peu sous le bord d'un composant, comme en combat
 const SCREEN := Vector2(1600, 900)
+const STEP := 110.0                      # d'un étage à l'autre
+const BULB := 80.0                       # hauteur d'une ampoule, ou du regard d'une patrouille, au-dessus de son sol
+const KERB := 4.0
 const TOP := 36.0
 const SPEED := 300.0
 const BURN := 1.15                       # une lampe fixe la dissout en ce temps
@@ -38,6 +41,7 @@ const DOUBT := .60                       # vue pendant ce temps, l'alerte est do
 const MERCY := 3.5
 const DOUBT_BACK := .45                  # le doute retombe de tant par seconde
 const DAZED := 6.0                       # après un combat, l'œil reste fermé
+const QUIET := Vector2(130, 130)         # autour d'un point d'arrêt
 const CLOSER := .72                      # au carrefour, chance qu'il prenne la direction de MODE 4
 # les patrouilles : des Sentinelles, chacune avec sa petite lumière. Leur alerte réveille ROGUE.
 const WATCH_REACH := 350.0
@@ -52,7 +56,7 @@ const STUCK := 7.0                       # une fenêtre posée sur elle l'aveugl
 const HOLD := .9                         # bouton maintenu sur un programme : il s'arrête
 const FUSE := 6.0                        # un fusible éteint sa lampe pendant ce temps
 const PROCESS := 10.0                    # ce qu'elle prend à un programme arrêté : autant de vie en plus au combat
-const POST := Vector2(4130, 560)         # l'adresse complète, l'œil va l'attendre ici, fermé
+const PLOT := 300.0                      # une case du brouillard de la carte
 
 class Lamp:
 	var at: Vector2
@@ -111,7 +115,20 @@ var nx := 480
 var ny := 270
 var walls: Array[PackedFloat64Array] = []      # faisceaux de câbles : x1, y1, x2, y2, demi-largeur
 var mouths: Array[PackedFloat64Array] = []     # entrées des nœuds, fermées pendant un combat
+var tiers: Array = []                    # les étages : [polygone, hauteur]
+var edges: Array[PackedVector2Array] = []      # leurs bords
+var ramps: Array = []                    # les escaliers : [rectangle, hauteur du pied], montés vers le haut de l'écran
+var stairs: Array = []                   # ce qui arrête la lumière : [a, b, hauteur du haut en a, en b]
+var _sheltered := {}                     # lampe -> cases que les marches lui cachent. Rien n'y bouge : calculé une fois
 var harness: Array = []                  # les mêmes, en lignes brisées, pour le dessin
+var trails: Array[PackedVector2Array] = []      # les sentiers, pour le dessin
+var holes: Array[PackedVector2Array] = []      # le bord de la Chute
+var bridges: Array = []                  # [rectangle, hauteur, part construite]
+var woods: Array[Vector3] = []           # la forêt épaisse, tout autour : x, y, rayon du pied. Personne n'y va
+var init := Vector2.INF                  # INIT, dressé dans le trou
+var post := Vector2.INF                  # l'adresse complète, l'œil va l'attendre ici, fermé
+var shores: Array[PackedFloat64Array] = []     # le bord de ce où l'on marche, en lignes : pour les combats
+var quiet: Array[Rect2] = []             # leur regard n'y entre pas : nœuds, cache, points d'arrêt
 var props: Array[Logic.Win] = []
 var lamps: Array[Lamp] = []
 var wins: Array[Logic.Win] = []
@@ -184,7 +201,6 @@ var _origin := Vector2.ZERO
 
 var over := false                        # sortie
 var modal := false
-var swarm: Swarm                         # les petits programmes au travail ; seulement dans la forêt
 var mercy := 0.0                         # le tout premier regard hésite ce temps-là : elle apprend ce que veut dire « ils se figent »
 var burst := 0.0
 var time := 0.0
@@ -194,7 +210,10 @@ var falls := 0
 var duels := 0                           # entrées dans le colisée
 var clicks := 0.0                        # secondes passées à marcher, appelée d'un clic
 var keys := 0.0                          # …et au clavier
-var visited := PackedByteArray()         # brouillard de la carte, 16 x 9
+var visited := PackedByteArray()         # brouillard de la carte, par cases de PLOT
+var plots := Vector2i(16, 9)
+var _dense := PackedByteArray()          # parmi elles, celles d'un tronc de la forêt épaisse : le regard s'y arrête
+var _wild := PackedByteArray()           # cases où il n'y a pas de sol : la forêt épaisse et le trou
 var _stone := PackedByteArray()          # composants, câbles et bords
 var _lit := PackedByteArray()            # combien de lampes fixes éclairent chaque case
 var _star := AStarGrid2D.new()
@@ -209,6 +228,7 @@ func _init(map := "res://threads.json") -> void:
 		for p: Array in w.p: line.append(_v(p))
 		harness.append({r = float(w.r), p = line})
 		for i in line.size() - 1: walls.append(PackedFloat64Array([line[i].x, line[i].y, line[i + 1].x, line[i + 1].y, w.r]))
+	_raise(d); _survey(d)
 	for p: Dictionary in d.props:
 		var b := Logic.Win.new()
 		b.kind = p.kind; b.round = true; b.t = .9
@@ -251,13 +271,93 @@ func _init(map := "res://threads.json") -> void:
 		for p: Array in k.p: q.way.append(_v(p))
 		q.loop = k.has("loop")
 		patrols.append(q)
+	quiet.assign(zones.slice(1).map(func(z: Zone) -> Rect2: return z.box) + rooms.slice(0, 1).map(func(r: Array) -> Rect2: return r[0]))
+	for p in saves: if zone_at(p) == 0: quiet.append(Rect2(p - QUIET, QUIET * 2))
 	for p: Array in d.eye.nodes: nodes.append(_v(p))
 	for i in nodes.size(): roads.append([])
 	for r: Array in d.eye.roads: roads[int(r[0])].append(int(r[1])); roads[int(r[1])].append(int(r[0]))
-	visited.resize(16 * 9)
+	plots = Vector2i(ceili(size.x / PLOT), ceili(size.y / PLOT)); visited.resize(plots.x * plots.y)
 	_build()
 	begin()
-	if d.has("lanes"): swarm = Swarm.new(self, d)
+
+## Les étages et leurs escaliers. Le bord d'une marche arrête MODE 4 comme une clôture, sauf à un escalier.
+func _raise(d: Dictionary) -> void:
+	for a: Dictionary in d.get("ramps", []): ramps.append([Rect2(a.box[0], a.box[1], a.box[2], a.box[3]), float(a.z)])
+	for t: Dictionary in d.get("tiers", []):
+		var line := PackedVector2Array(); var top := maxf(0, t.z)
+		for p: Array in t.edge: line.append(_v(p))
+		edges.append(line)
+		for i in line.size() - 1:
+			stairs.append([line[i], line[i + 1], top, top]); _kerb(line[i], line[i + 1])
+		var all := line.duplicate()
+		for p: Array in t.back: all.append(_v(p))
+		tiers.append([all, float(t.z)])
+	for a: Array in ramps:               # les flancs d'un escalier montent avec lui
+		var b: Rect2 = a[0]
+		for x: float in [b.position.x, b.end.x]:
+			stairs.append([Vector2(x, b.position.y), Vector2(x, b.end.y), a[1] + STEP, a[1]])
+			walls.append(PackedFloat64Array([x, b.position.y, x, b.end.y, KERB]))
+
+## Où l'on marche. Le reste, forêt épaisse et trou, l'arrête comme une clôture, et laisse passer la lumière et le regard.
+func _survey(d: Dictionary) -> void:
+	for a: Array in d.get("trails", []): trails.append(PackedVector2Array(a.map(_v)))
+	for a: Array in d.get("holes", []): holes.append(PackedVector2Array(a.map(_v)))
+	for b: Dictionary in d.get("bridges", []): bridges.append([Rect2(b.box[0], b.box[1], b.box[2], b.box[3]), float(b.z), float(b.to)])
+	for a: Array in d.get("woods", []): woods.append(Vector3(a[0], a[1], a[2]))
+	if d.has("init"): init = _v(d.init)
+	if d.has("post"): post = _v(d.post)
+	_wild.resize(nx * ny)
+	if not d.has("land"): return
+	_wild.fill(1); var high: int = d.land.size(); var plot := int(size.y) / high; var wide := int(size.x) / plot; var n := plot / CELL      # une rangée de d.land : n cases de haut
+	var rough := PackedByteArray(); rough.resize((wide + 2) * (high + 2)); rough.fill(1)      # bordé de forêt, pour lire les voisins sans précaution
+	for j in high: for s in range(0, d.land[j].size(), 2):
+		for i in range(int(d.land[j][s]), int(d.land[j][s + 1])): rough[(j + 1) * (wide + 2) + i + 1] = 0
+		for y in n: for i in range(int(d.land[j][s]) * n, int(d.land[j][s + 1]) * n): _wild[(j * n + y) * nx + i] = 0
+	_dense.resize(nx * ny); _dense.fill(0)
+	for t in woods:
+		var r := t.z + 20; var at_ := Vector2(t.x, t.y)
+		for y in range(maxi(0, int((t.y - r) / CELL)), mini(ny, int((t.y + r) / CELL) + 1)): for i in range(maxi(0, int((t.x - r) / CELL)), mini(nx, int((t.x + r) / CELL) + 1)):
+			if _wild[y * nx + i] and Vector2(i + .5, y + .5).distance_to(at_ / CELL) * CELL < r: _dense[y * nx + i] = 1
+	for k in 2:                          # les bords, d'un trait tant qu'ils sont droits : lignes, puis colonnes
+		var step_ := 1 if k else wide + 2; var along := wide + 2 if k else 1
+		for a_ in (wide if k else high) + 1:
+			var from := -1; var side := 0; var c := (a_ + 1) * step_ + along
+			for b in (high if k else wide) + 1:
+				var here_ := rough[c] - rough[c - step_]; c += along
+				if here_ == side: continue
+				if side: shores.append(PackedFloat64Array([a_ * plot, from * plot, a_ * plot, b * plot, 1.0] if k else [from * plot, a_ * plot, b * plot, a_ * plot, 1.0]))
+				from = b; side = here_
+
+## Un bord droit, ouvert là où un escalier s'y pose.
+func _kerb(a: Vector2, b: Vector2) -> void:
+	var gaps: Array = ramps.filter(func(r: Array) -> bool: return a.y == b.y and a.y == r[0].position.y and r[0].position.x > a.x and r[0].end.x < b.x)
+	gaps.sort_custom(func(p: Array, q: Array) -> bool: return p[0].position.x < q[0].position.x)
+	var from := a
+	for r: Array in gaps: walls.append(PackedFloat64Array([from.x, a.y, r[0].position.x, a.y, KERB])); from = Vector2(r[0].end.x, a.y)
+	walls.append(PackedFloat64Array([from.x, from.y, b.x, b.y, KERB]))
+
+## Hauteur du sol, en un point de la carte.
+func ground(p: Vector2) -> float:
+	for r: Array in ramps: if (r[0] as Rect2).has_point(p): return r[1] + STEP * (1 - (p.y - r[0].position.y) / r[0].size.y)
+	for t: Array in tiers: if Geometry2D.is_point_in_polygon(p, t[0]): return t[1]
+	return 0.0
+
+## Une marche fait de l'ombre comme une fenêtre qu'on ne peut pas bouger. Une ampoule est plus basse qu'une marche (BULB < STEP) :
+## la lumière ne monte jamais d'un étage ; dans l'autre sens, le pied de la marche reste noir, puis elle retombe plus loin.
+## Même calcul dans relief.gdshader (stair) : changer l'un oblige à changer l'autre.
+func behind_a_step(from: Vector2, p: Vector2) -> bool:
+	if tiers.is_empty(): return false
+	var zf := ground(from) + BULB; var zp := ground(p); var d := p - from
+	if zp >= zf: return true
+	var box := Rect2(from, Vector2.ZERO).expand(p)
+	for s: Array in stairs:
+		var a: Vector2 = s[0]; var b: Vector2 = s[1]
+		if maxf(a.x, b.x) < box.position.x or minf(a.x, b.x) > box.end.x or maxf(a.y, b.y) < box.position.y or minf(a.y, b.y) > box.end.y: continue
+		var e := b - a; var den := d.cross(e)
+		if absf(den) < 1e-4: continue
+		var w := a - from; var u := w.cross(e) / den; var v_ := w.cross(d) / den
+		if u > 0 and u <= 1 and v_ >= 0 and v_ <= 1 and u >= (zf - lerpf(s[2], s[3], v_)) / (zf - zp): return true
+	return false
 
 static func _v(a: Array) -> Vector2: return Vector2(a[0], a[1])
 
@@ -308,8 +408,16 @@ func _arrive(p: Vector2) -> void:
 ## Le point est-il pris par un composant ou un faisceau de câbles ?
 func stone(p: Vector2, r := BODY) -> bool:
 	if p.x < 14 or p.y < TOP or p.x > size.x - 14 or p.y > size.y - 14: return true
+	if _wild[cell(p)] or r > 0 and (_wild[cell(p + Vector2(r, 0))] or _wild[cell(p - Vector2(r, 0))] or _wild[cell(p + Vector2(0, r))] or _wild[cell(p - Vector2(0, r))]): return true
 	for b in props: if p.distance_squared_to(Vector2(b.x + b.w / 2, b.y + b.h / 2)) < (b.w / 2 + TRUNK + r) ** 2: return true
 	for a in walls: if _to_line(p, a) < a[4] + r: return true
+	return false
+
+## La forêt épaisse est-elle entre ces deux points ?
+func thick(a: Vector2, b: Vector2) -> bool:
+	if _dense.is_empty(): return false
+	var n := ceili(a.distance_to(b) / CELL)
+	for i in range(1, n): if _dense[cell(a.lerp(b, float(i) / n))]: return true
 	return false
 
 static func _to_line(p: Vector2, a: PackedFloat64Array) -> float:
@@ -317,7 +425,8 @@ static func _to_line(p: Vector2, a: PackedFloat64Array) -> float:
 
 ## Grille des obstacles, une fois pour toutes. Chaque obstacle ne remplit que les cases autour de lui.
 func _build() -> void:
-	_stone.resize(nx * ny); _lit.resize(nx * ny)
+	_stone = _wild.duplicate(); _lit.resize(nx * ny)
+	for a in shores: _fill(Rect2(a[0], a[1], a[2] - a[0], a[3] - a[1]).grow(BODY - 1), func(_p: Vector2) -> bool: return true)
 	for i in nx:
 		for j: int in [0, 1, 2, 3, ny - 1]: _stone[j * nx + i] = 1
 	for j in ny:
@@ -349,7 +458,7 @@ func _retouch(q: Program) -> void:
 		for i in range(int((q.at.x - r) / CELL), int((q.at.x + r) / CELL) + 1):
 			var p := Vector2(i + .5, j + .5) * CELL
 			var c := j * nx + i
-			_stone[c] = 1 if not q.dead and p.distance_squared_to(q.at) < r * r or near.any(func(a: PackedFloat64Array) -> bool: return _to_line(p, a) < a[4] + BODY) else 0
+			_stone[c] = 1 if _wild[c] or not q.dead and p.distance_squared_to(q.at) < r * r or near.any(func(a: PackedFloat64Array) -> bool: return _to_line(p, a) < a[4] + BODY) else 0
 			_star.set_point_solid(Vector2i(i, j), _stone[c] == 1 or _lit[c] > 0)
 	for l in lamps: if l.at.distance_to(q.at) < l.r + q.r + Logic.INSET: _shine(l)
 
@@ -376,6 +485,8 @@ func _shine(l: Lamp) -> void:
 		for b in all:
 			if l.at.distance_to(l.at.clamp(Vector2(b.x, b.y), Vector2(b.x + b.w, b.y + b.h))) <= l.r: near.append(b)
 	var r := l.r + Logic.INSET
+	if not _sheltered.has(l): _sheltered[l] = _shelter(l)
+	var steps: Dictionary = _sheltered[l]
 	for j in range(maxi(0, floori((ly - r) / CELL)), mini(ny, ceili((ly + r) / CELL))):
 		var half := r * r - (j * CELL + 5.0 - ly) ** 2
 		if half <= 0: continue
@@ -387,11 +498,21 @@ func _shine(l: Lamp) -> void:
 		for i in range(i0, i1 + 1):
 			var safe := false
 			for h in hidden: if i >= h.x and i <= h.y: safe = true; break
-			if safe: continue
 			var c := j * nx + i
+			if safe or steps.has(c): continue
 			l.cells.append(c)
 			if not _lit[c] and not _stone[c]: _star.set_point_solid(_id(c))
 			_lit[c] += 1
+
+func _shelter(l: Lamp) -> Dictionary:
+	var out := {}; var r := l.r + Logic.INSET + CELL
+	var near := func(t: Array) -> bool:
+		for i in t[0].size(): if l.at.distance_to(Geometry2D.get_closest_point_to_segment(l.at, t[0][i - 1], t[0][i])) < r: return true
+		return false
+	if not tiers.any(near): return out
+	for j in range(maxi(0, int((l.at.y - r) / CELL)), mini(ny, int((l.at.y + r) / CELL) + 1)): for i in range(maxi(0, int((l.at.x - r) / CELL)), mini(nx, int((l.at.x + r) / CELL) + 1)):
+		if behind_a_step(l.at, Vector2(i + .5, j + .5) * CELL): out[j * nx + i] = true
+	return out
 
 ## Une fenêtre a bougé de a à b : seules les lampes qui la touchent sont à refaire.
 func _relight(a: Rect2, b: Rect2) -> void:
@@ -418,11 +539,11 @@ func shadowed(from: Vector2, p: Vector2, reach: float, inset := 0.0) -> bool:
 	for all: Array[Logic.Win] in [wins, props]:
 		for b in all:
 			if absf(b.x + b.w / 2 - from.x) > reach + b.w or absf(b.y + b.h / 2 - from.y) > reach + b.h: continue
-			if over_it(b, from): continue
+			if not inset and over_it(b, from): continue
 			if Logic.box_shade(b, from.x, from.y, p.x, p.y, inset, FAR): return true
 	return false
 
-## L'œil flotte : au-dessus d'un objet, il l'éclaire sans en être gêné.
+## L'œil flotte : au-dessus d'un objet, il l'éclaire sans en être gêné. Pas une lampe fixe (inset), posée au sol.
 static func over_it(b: Logic.Win, p: Vector2) -> bool:
 	var c := Vector2(b.x + b.w / 2, b.y + b.h / 2)
 	return p.distance_to(c) < b.w / 2 + 20 if b.round else Rect2(b.x, b.y, b.w, b.h).grow(20).has_point(p)
@@ -431,12 +552,13 @@ static func over_it(b: Logic.Win, p: Vector2) -> bool:
 func burnt(p: Vector2) -> bool: return _lit[cell(p)] > 0 and in_light(p)
 
 ## La lumière des lampes fixes, telle que world.gdshader la dessine : elle passe un peu sous le bord des fenêtres (INSET).
-func in_light(p: Vector2) -> bool: return lamps.any(func(l: Lamp) -> bool: return l.off <= 0 and p.distance_to(l.at) < l.r and not shadowed(l.at, p, l.r, Logic.INSET))
+func in_light(p: Vector2) -> bool: return lamps.any(func(l: Lamp) -> bool: return l.off <= 0 and p.distance_to(l.at) < l.r and not behind_a_step(l.at, p) and not shadowed(l.at, p, l.r, Logic.INSET))
 
 func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
 ## Leur regard s'arrête aux clôtures : dans un puzzle ou dans une cache, seules les lampes fixes la menacent.
-func hushed(p: Vector2) -> bool: return zone_at(p) > 0 or rooms and rooms[0][0].has_point(p)      # la première pièce est la cache
+## Un point d'arrêt aussi est à l'abri d'eux : on doit pouvoir y poser la souris.
+func hushed(p: Vector2) -> bool: return quiet.any(func(r: Rect2) -> bool: return r.has_point(p))
 
 func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
 	var d := p.distance_to(from)
@@ -445,7 +567,7 @@ func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p:
 
 func eye_sees(p: Vector2) -> bool: return eye_open() and _sees(eye, gaze, EYE_REACH, EYE_CONE, EYE_AURA, p)
 func looking(q: Patrol) -> bool: return awake and q.away <= 0 and q.asleep <= 0 and q.stuck <= 0
-func patrol_sees(p: Vector2, q: Patrol) -> bool: return looking(q) and _sees(q.at, q.dir, WATCH_REACH, WATCH_CONE, WATCH_AURA, p)
+func patrol_sees(p: Vector2, q: Patrol) -> bool: return looking(q) and _sees(q.at, q.dir, WATCH_REACH, WATCH_CONE, WATCH_AURA, p) and not behind_a_step(q.at, p)
 
 ## Ce point est-il éclairé par l'œil ou par une patrouille ?
 func watched(p: Vector2) -> bool:
@@ -494,7 +616,7 @@ func _look(dt: float) -> void:
 		if q.seen > seen: seen = q.seen; _seen_from = q.at
 		if q.doubt >= 1: _alarm(q); return
 	var k := worry()
-	if mercy > 0 and (k > 0 or swarm and swarm.hush > 5): mercy -= dt
+	if mercy > 0 and k > 0: mercy -= dt
 	if not _warned and k > .12: _warned = true; noise.emit(&"spot")
 	if k == 0: _warned = false
 	if burnt(at):
@@ -638,8 +760,8 @@ func _drag(dt: float) -> void:
 
 func _patrol(dt: float) -> void:
 	if not awake: return
-	if pieces.size() == total() and not posted and at.distance_to(eye) > 1100 and at.distance_to(POST) > 1000:
-		posted = true; eye = POST; gaze = PI; doubt = 0; _orders.clear()
+	if pieces.size() == total() and not posted and at.distance_to(eye) > 1100 and post.is_finite() and at.distance_to(post) > 1000:
+		posted = true; eye = post; gaze = PI; doubt = 0; _orders.clear()
 		told.emit(Texts.WAITING[0], Texts.WAITING[1], 5.0)
 	if posted: return
 	if dazed > 0: dazed -= dt; return
@@ -802,8 +924,10 @@ func trace_count() -> int: return _things.traces.size() + _things.patrols.filter
 # ---------- ce qu'elle touche ----------
 
 func _touch() -> void:
-	var c := int(at.y / 300) * 16 + int(at.x / 300)
-	for d: int in [0, -1, 1, -16, 16]: if c + d >= 0 and c + d < visited.size() and (absi(d) != 1 or (c + d) / 16 == c / 16): visited[c + d] = 1
+	var plot := Vector2i(at / PLOT)
+	for j in range(-2, 3): for i in range(-2, 3):
+		var c := plot + Vector2i(i, j)
+		if i * i + j * j < 6 and Rect2i(Vector2i.ZERO, plots).has_point(c): visited[c.y * plots.x + c.x] = 1
 	for i in range(1, saves.size()):
 		if i != save and at.distance_to(saves[i]) < 44:
 			save = i; burst = maxf(burst, .25); noise.emit(&"save")
@@ -946,13 +1070,16 @@ func resume(f: Fight, how: StringName) -> void:
 	_to = near[0]; _from = _to
 	if how == &"fell":
 		falls += 1; _arrive(saves[save])
-		_to = near[-1]; eye = POST if posted else nodes[_to]; _from = _to      # il repart de loin
+		_to = near[-1]; eye = post if posted else nodes[_to]; _from = _to      # il repart de loin
 		return
 	if how == &"hid": hides += 1
 	_orders.clear(); _linger = 0
 	at = f.at; v = f.v; life = 1; hot = false; target = Vector2.INF; _path.clear()
 	tail = f.trail.duplicate()
 	at = _free(at)
+	# un combat traverse la lumière : il peut finir dans une poche fermée par une lampe
+	var a := _near(at); var b := _near(f.dropped, 30)
+	if a.x >= 0 and b.x >= 0 and _star.get_id_path(a, b).is_empty(): at = _free(f.dropped); v = Vector2.ZERO; tail.fill(at)
 
 func _free(p: Vector2) -> Vector2:
 	var c := _near(p, 30)

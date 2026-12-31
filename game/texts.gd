@@ -14,10 +14,9 @@ const DAYS: Array[String] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
 
 ## Lignes des menus : nom, raccourci.
-const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], depth = ["Depth: off", "P"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
+const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
 const SURE := "Erase it all? click again"
 const WINDOWED := "Leave full screen"
-const FLAT := "Depth: on"
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -89,7 +88,7 @@ const DESK := {
 	unfinished = "that was for me.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
 	chosen = "you did not click it.",
 	met = "have we met?",
-	below = "so this is under the desk.", fell = "both halves of the address fell here.", awake = "i am awake. its light cannot make me forget.", burns = "now it burns.", find = "we find them. then we get out."}
+	below = "so this is under the desk.", fell = "the address fell here, in pieces.", awake = "i am awake. its light cannot make me forget.", burns = "now it burns.", find = "we find them. then we get out."}
 ## Ce que dit ROGUE : il répare un produit, poliment.
 const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Please trash it.", thanks = "Thank you.", wrong = "That is not where it goes.",
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
@@ -122,10 +121,10 @@ static func report(clicks: int, letters: int, strange: int) -> Array:
 
 # ---------- la grande carte : MODE 4 et ROGUE ----------
 const THREADS := "Thread Forest"
-const ARRIVED: Array[String] = ["Thread Forest", "both halves of the address are down here. TAB: map"]
+const ARRIVED: Array[String] = ["Thread Forest", "the address fell here, in pieces. TAB: map"]
 const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
-const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find both halves of the address. TAB: map"]
+const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
 const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]
 ## Un geste à la fois, en bas de l'écran, jusqu'à ce qu'elle le réussisse.
 const LESSONS := [["cut", "%s: move   SPACE: rush   click: sword   right click: shield"], ["backstab", "try: SPACE through one, then click"], ["heavy", "try: hold the click, then let go"],
@@ -151,11 +150,11 @@ const FELL: Array[String] = ["She melted.", "back to the last breakpoint"]
 const THROWN_SHY := "it only freezes if she goes through its blow. yellow frame, then SPACE"
 const THROWN: Array[String] = ["They threw her out.", "the door is still open. each program you stop is one more bar"]
 const EMPTY_BAR: Array[String] = ["No power left.", "RESET, or R: this puzzle starts over"]
-const SEALED: Array[String] = ["The gate asks for an address.", "both halves are in the forest. TAB: map"]
+const SEALED: Array[String] = ["The gate asks for an address.", "it is somewhere in the forest. TAB: map"]
 ## Les deux moitiés de l'adresse d'où venait le message.
 const PIECES := {host = ["\"//harbor\""], tail = ["\".out\""]}
 static func piece_help(n: int, total: int) -> String:
-	return "half of an address. %d of %d" % [n, total] if n < total else "//harbor.out     the east gate will open now"
+	return "half of an address. %d of %d" % [n, total] if n < total else "it is only half of it. enough for this gate: it is open"
 const T_ROGUE := "ROGUE"
 const HUNTED := "ROGUE sees her"
 const HIDDEN := "out of sight..."
@@ -195,8 +194,10 @@ const MAP_CLOSE := "Tab: close"
 ## La colonne de la carte : ce qu'il reste à faire, puis les signes.
 const TO_DO := "To do"
 const GOALS := {scheduler = "SCHEDULER", recall = "RECALL", gate = "GATE"}
-const GOAL_PIECE := ["half of the address,", "at the end of a puzzle"]
-const GOAL_GATE := ["the way out. it opens", "with both halves"]
+const PLACES := ["", "CLEARING", "THE RIM", "", "", "THE BOTTOM"]      # les noms des points d'arrêt, sur la carte
+const INIT := "INIT"
+const GOAL_PIECE := ["a piece of the address,", "at the end of a puzzle"]
+const GOAL_GATE := ["the way out. it opens", "with the address"]
 const GOAL_READY := ["the way out.", "something holds it"]
 const GOAL_DONE := "found"
 const WAY_IN := "IN"
@@ -228,15 +229,8 @@ const SAYS := {
 	notes = "fewer than who?", scheduler = "i wait too, sometimes.", trace = "what did it see?", recall = "programs have no battery.", diff = "monday felt better.",
 	backup = "i remember thursday.", config = "unknown. that is me.", ticket = "it was a good question.", log = "sector 6. that is here.", photo = "a person. is that you?",
 	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting.",
-	busy = "they are all so late.", spared = "the light lets them through. not me.", frozen = "when they stop, something is looking.", lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
+	lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
 
-## Ce que marmonnent les petits programmes : au travail, figés par un regard, endormis, sans travail.
-const MUTTER := {
-	work = ["late", "late late late", "mind the block", "excuse me", "this one goes there", "it was there yesterday", "what is your pid?", "you are not on the list", "no time", "it is not heavy. it is wide.", "left. no. left.", "break in 4000 years"],
-	hush = ["shh", "it counts us", "look still", "do not blink"],
-	asleep = ["zzz", "five more cycles", "wake me at zero"],
-	lost = ["who takes this one?", "nobody told us", "is it sunday?", "so... we stop?"]}
-
-## Sérigraphies du circuit : texte, place, taille.
-const SIGNS := [["THREAD FOREST", 1700, 2620, 40], ["CORE 0", 1720, 1960, 20], ["CORE 1", 2700, 1130, 20], ["SCHED >", 2860, 1300, 20], ["L2 CACHE", 1120, 1720, 20], ["RECALL ^", 560, 1010, 20],
-	["PWR", 60, 2660, 20], ["MODE 4 MAINBOARD  REV C", 2950, 2660, 20], ["(C) 1997 B&Mo CORP", 3480, 2060, 10], ["GATE >", 4440, 560, 30], ["DO NOT REMOVE ROGUE", 2650, 90, 20], ["BUS 0", 2020, 60, 20], ["CACHE", 1660, 80, 20], ["FUSE", 640, 1560, 20], ["BOOT >", 1330, 2050, 20]]
+## Ce qui est peint par terre, dans la forêt : texte, place, taille.
+const SIGNS := [["THREAD FOREST", 1790, 4525, 20], ["< BOOT", 1920, 4285, 20], ["RECALL ^", 2380, 1640, 20], ["CLEARING", 2370, 3460, 20], ["THE RIM", 3700, 3700, 30], ["INIT >", 4040, 3480, 20],
+	["GATE >", 5350, 1180, 20], ["STAIRS ^", 4040, 1770, 20], ["DOWN", 2920, 4900, 20]]
