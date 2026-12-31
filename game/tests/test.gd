@@ -947,7 +947,8 @@ func stress() -> void:
 				var was := w.at; var safe := w.dark(was)
 				w.frame(DT)
 				if w.modal or w.found.size(): w.found.clear()
-				if safe and not w.dark(w.at) and w.at.distance_to(was) > .01 and w.at.distance_to(was) < 40: clear += 1
+				# elle y est entrée d'elle-même : la place qu'elle quitte est encore noire. Un fusible qui rallume sa lampe au-dessus d'elle ne compte pas
+				if safe and w.dark(was) and not w.dark(w.at) and w.at.distance_to(was) > .01 and w.at.distance_to(was) < 40: clear += 1
 				still = still + DT if w.target != Vector2.INF and not w.holding and w.at.distance_to(was) < .05 else 0.0
 			if still > 1.5: bad += 1
 	check(bad == 0 and clear == 0, "gestes au hasard : %d gestes, %d fois fondue, coincee %d, en pleine lumiere %d" % [n, melted[0], bad, clear])

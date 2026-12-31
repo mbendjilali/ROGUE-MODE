@@ -6,6 +6,36 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Retour de Moussa sur les trois images, 31 décembre 2026
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| `foret.png` : « Ce n'est plus ma forêt. Ça ne ressemble pas à une forêt. » | Conception | Des dossiers remplaçaient les arbres. Retour à des troncs, des sapins, de l'herbe et un sentier ; les fils ne sont que dans les détails | **Refait**, à juger |
+| « On ne comprend pas encore clairement la différence de hauteur » | Compréhension | Les falaises se voyaient d'en haut. Elles sont de face, avec un bord clair et un pied sombre, des escaliers, et une teinte par étage | **Refait**, à juger |
+| Les vrais volumes, on les garde | | Partout, arène comprise | [D] |
+| Le fond n'est « pas assez flippant » | Conception | Rien n'y menaçait MODE 4 : ROGUE lui tournait le dos. Maintenant il se retourne, et des yeux l'annoncent | **Refait**, à juger |
+| « Beaucoup de points n'ont pas été traités » | | Vrai. Le bilan est juste dessous | |
+
+### Bilan de la note du 30 décembre (`retour-test/note-1.md`)
+
+| Point | État |
+|---|---|
+| Thème joué une demi-seconde au démarrage | **Corrigé** |
+| Coup chargé trop fort ; Sentinelles qui foncent dans les fenêtres | **Corrigé**, à juger |
+| Foule prise pour le Gatekeeper | **Refait deux fois**, à écouter |
+| Curseur et bouclier qui font tache | Bouclier B choisi ; curseur à juger |
+| Hauteurs de sol dans Thread Forest | Dans l'essai, **pas dans le jeu** |
+| Carte du Gatekeeper pas en 3D | **Pas fait.** Étape 2 de la feuille de route |
+| Rework de l'intro | **Pas fait.** Étape 3 |
+| Metrocity : une ville où logent les programmes, un autre nom | **Pas fait.** Un nom proposé, aucune image |
+| Metrocity : la lumière touche des choses qui ne sont pas à son étage | **Pas corrigé là.** La règle existe dans l'essai de la forêt |
+| Memory Leak : où sont les emplacements mémoire ? | **Pas fait.** Une idée écrite, aucune image |
+| Data Mine : pousser plus loin | **Pas fait** |
+| LOST+FOUND : la mettre au thème | **Pas fait** |
+| Legacy, The Port | **Pas fait.** À retirer ou à refaire : Moussa décide |
+| Hell BIOS, à jeter | **Jeté**, remplacé par le fond |
+| Du matériel visible un peu partout | Retiré de la forêt et du fond. **Pas ailleurs** |
+
 ## Réponses de Moussa après la réunion, 31 décembre 2026
 
 | Note | Cause | Ce qu'on en fait | État |

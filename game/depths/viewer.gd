@@ -110,6 +110,9 @@ func _look_from(c: Vector2) -> void:
 	_scene.set_shader_parameter("bulb", bulb)
 	var eye: Dictionary = place.mood.get("rogue", {})      # l'œil de ROGUE, s'il est là
 	_post.set_shader_parameter("lamp", eye.at - c if eye else Vector2(-9000, -9000)); _post.set_shader_parameter("flick", 1.0 if eye else 0.0); _post.set_shader_parameter("gaze", Vector2.from_angle(eye.dir) if eye else Vector2.ZERO)
+	var evil: float = eye.get("evil", 0.0); var near_eye: float = eye.get("near", 0.0)      # il se retourne : l'œil rouge du jeu, et l'image va vers lui
+	_post.set_shader_parameter("evil", evil); _post.set_shader_parameter("iris", 1 - evil)
+	_post.set_shader_parameter("zoom", Vector3(800, 450, 1) if near_eye <= 0 else Vector3(lerpf(800, eye.at.x - c.x, near_eye * .4), lerpf(450, eye.at.y - c.y, near_eye * .4), 1 + .3 * near_eye))
 
 func go(i: int) -> void: if i != at and i < PLACES.size() and _next < 0: _next = i
 

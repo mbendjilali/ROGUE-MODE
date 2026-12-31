@@ -1,33 +1,30 @@
 # Chantier en cours : la direction du monde, en images
 
-Ouvert le 31 décembre 2026 par la réunion entre Moussa, le level designer (L.D.), le directeur artistique (D.A.) et le programmeur : `docs/REUNION.md`. Le chantier d'avant, les combos et le coup chargé, est livré et corrigé (`docs/ESSAIS.md`, huitième et neuvième essais).
+Ouvert le 31 décembre 2026 par la réunion entre Moussa, le level designer (L.D.), le directeur artistique (D.A.) et le programmeur : `docs/REUNION.md`.
 
 ## Pourquoi
 Les huit lieux de `docs/MONDE.md` sont beaux, mais la plupart pourraient sortir d'un autre jeu. **Le concept doit dicter l'image** [D]. Avant de construire la moindre carte, on se met d'accord en regardant des images.
 
-## Qui fait quoi
-**1. Le D.A. : Thread Forest sans matériel.** Une planche. Pour le sol en circuit, les bobines et les condensateurs : l'objet actuel, puis deux objets de logiciel très semblables [D]. En bas, un coin de forêt avec ses choix préférés, MODE 4 et une Sentinelle.
-- Vue de dessus, points de 3 unités, palette de la forêt. Même silhouette, même taille.
-- Bobines et condensateurs restent ronds : la règle de l'ombre en fait des disques.
-- L'ombre reste ce qu'il y a de plus sombre. Le sol guide encore les petits programmes.
-- On devine un logiciel de 1997 sans lire de légende.
+## Tranché par Moussa, 31 décembre 2026 [D]
+- Bouclier B. On descend sans jamais remonter.
+- **Les vrais volumes, partout**, y compris dans l'arène du Gatekeeper.
+- La première planche de forêt (des dossiers à la place des arbres) est refusée : « Ce n'est plus ma forêt. Ça ne ressemble pas à une forêt. »
+- La direction du fond est bonne, « mais pas assez flippant ».
 
-**2. Le L.D. : le fond de la machine.** Un seul écran, dans la visionneuse (`game/depths/`), à la place de Hell BIOS, qui est jeté [D]. Il sert à tester l'idée : plus on descend, plus la matière est déstructurée [D].
-- Fond gris éclairé, plein de lettres debout. Ce que ROGUE a relu devient noir, donc sûr. MODE 4 reste entière.
-- Réussi si, sans explication, on voit où elle est, où elle brûle, où elle s'abrite, et qu'on reconnaît une fenêtre dans les mots.
+## Deuxième version, à juger
+**1. Thread Forest et ses hauteurs** (`Essayer les hauteurs.bat`, `propositions/foret.png`)
+- D'abord une forêt : des troncs, des sapins, de l'herbe, un sentier. Les fils sont dans les détails : écorce tressée, racines où passent des signaux. Aucun matériel.
+- Trois étages : bleu sombre en bas, clair en haut. Les falaises se voient de face, les porteurs montent par les escaliers, une lampe n'éclaire que son étage.
+- Réussi si, sans explication, on montre du doigt l'étage du haut et le chemin pour y aller.
 
-**3. Le programmeur : une seule technique de relief.** Le jeu en a deux : celle de la forêt (touche P) et les vrais volumes de la visionneuse. Essayer les volumes sur un seul écran de forêt, avec les règles de l'ombre et des différences de hauteur du sol [D]. Le D.A. préfère les volumes, en gardant les arbres et la foule de la touche P. Une fois choisie, elle servira partout, y compris dans l'arène du Gatekeeper.
-
-## Où on en est
-Les trois images sont livrées. Moussa a tranché, le 31 décembre 2026 [D] : **bouclier B**, dans le jeu ; **on descend sans jamais remonter** ; **la foule se confondait encore avec le Gatekeeper**, corrigé, à écouter.
-
-## Ce que Moussa n'a pas encore tranché
-- **`foret.png` :** est-ce encore sa forêt, ou les dossiers et leurs noms en font-ils trop un bureau ?
-- **`fond.png` :** HALLWAY.BMP, est-ce encore une fenêtre du jeu, ou déjà seulement du texte ?
-- **`relief.png` :** les vrais volumes partout, avec des marches qui font de l'ombre ?
+**2. Le fond** (`Voir les profondeurs.bat`, touche 6, `propositions/fond.png`)
+- Des yeux dans le noir regardent MODE 4. Ils se ferment tous, la lumière s'arrête : ROGUE se retourne.
+- HALLWAY.BMP revient quatre fois, et quelqu'un s'y rapproche.
+- Les petits programmes pris par la lumière crient, puis il n'en reste qu'un mot.
+- Le noir reste l'abri. Réussi si Moussa retient son souffle quand les yeux se ferment.
 
 ## On ne touche pas
-Les attaques du Gatekeeper et de MODE 4, les musiques, les puzzles, la difficulté approuvée. Aucune carte du jeu ne change pendant ce chantier : on dessine, on montre, il décide.
+Les attaques du Gatekeeper et de MODE 4, les musiques, les puzzles, la difficulté approuvée. Aucune carte du jeu ne change pendant ce chantier.
 
-## Ensuite [D]
-Le premier quart d'heure (chantier B, `docs/ESSAIS.md`), puis la démo pour ses amies. Elle attend son accord.
+## Ensuite
+Si les deux images sont acceptées : la forêt et l'arène en vrais volumes, puis le premier quart d'heure. L'ordre complet est dans `docs/ROADMAP.md`.

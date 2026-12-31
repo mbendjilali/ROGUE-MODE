@@ -192,15 +192,15 @@ Propositions [P] :
 
 [P] Une proposition plus complète attend Moussa : `docs/MONDE.md`. Ce qui suit reste vrai jusque-là.
 
-[D] Des régions apparentées aux parties du matériel, où matériel et logiciel se mélangent.
+[D] **Le concept dicte l'image** (31 décembre 2026) : on voyage dans le logiciel d'une machine ; un lieu montre ce que la machine y fait. Le matériel se voit le moins possible. Le tableau garde l'idée de chaque région ; l'état de chacune est dans `docs/ROADMAP.md`.
 
 | Région | Matériel [P] | Effet sur le jeu [P] | Lumière [P] |
 |---|---|---|---|
 | The Desktop | L'écran | Les gestes de base | Chaude, sans danger |
-| **Thread Forest** [D] | Le processeur. [D] Une forêt matérielle, pas une simple forêt : arbres de fils, condensateurs, bobines, nappes de câbles sur un circuit imprimé | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
+| **Thread Forest** [D] | Le processeur. [D] Une vraie forêt au premier coup d'œil, faite de fils. [P] Trois hauteurs de sol, sans circuit ni composants | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
 | **Data Mine** [D] | Le disque dur | Des galeries. La tête de lecture balaie en cercle ; on remet les blocs en ordre pour ouvrir la voie | Blanche, tournante |
 | Memory Leak [P] | La mémoire vive | Région inondée, dont l'eau monte et descend. Ce qu'on quitte des yeux est oublié et reprend sa place. Les restes de MODE 1, 2 et 3 y vivent | Reflets bleutés, mouvants |
-| **Hell BIOS** [D], nom à confirmer | La carte mère | Presque tout est éclairé, l'ombre est rare. Le firewall est un mur de feu | Rouge |
+| Le fond, à la place de Hell BIOS, **jeté** [D] | Le démarrage [P] | Une page éclairée, des mots debout. ROGUE la relit ; ce qu'il a relu devient noir, donc sûr. Parfois, il se retourne | Blafarde, puis rouge |
 | The Port [P] | Le modem | Port de mer, au sens propre : là où la bouteille est arrivée, et par où l'on part | Une aube |
 
 Autres idées [P] : **le Bus**, une ligne de nuit qui relie les régions ; les **caches**, nom des lieux secrets ; **la corbeille**, cimetière des programmes supprimés.
@@ -345,7 +345,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
-- [?] **Le relief** : une fausse 3D, « un peu comme une ville à la Blade Runner ». Démonstration dans Thread Forest, touche P : arbres et composants dressés, et des crevasses qui montrent la ville de l'étage du dessous. Un décor seulement : le jeu reste en 2D, et l'image s'aplatit pendant les puzzles, pour que l'ombre reste vraie. À juger par Moussa.
+- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Un premier écran avec des hauteurs de sol existe hors du jeu, `Essayer les hauteurs.bat`. La démonstration de la forêt, touche P, reste jusqu'à son remplacement.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.
 - [P] Les menus de la barre du haut servent vraiment.

@@ -1,27 +1,39 @@
 # Feuille de route
 
-Une étape à la fois. Moussa joue et valide avant la suivante.
+Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide avant la suivante. Le jeu est décrit dans `docs/DESIGN.md`, le chantier en cours dans `docs/BRIEF.md`, chaque note d'essai dans `docs/ESSAIS.md`.
 
-**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Combos et coup chargé livrés, corrigés après le neuvième essai. En cours : la direction du monde, en images, `docs/BRIEF.md`, d'après la réunion, `docs/REUNION.md`. Ensuite : le premier quart d'heure, puis une démo pour ses amies [D].** Notes d'essai et ce qu'on en fait : `docs/ESSAIS.md`.
+## Où on en est
+| Dans le jeu, jouable | État |
+|---|---|
+| Le bureau, l'installation de MODE 4, l'attaque de ROGUE | Première version. **À refaire** : étape 3 |
+| Thread Forest, neuf écrans, ses puzzles et ses Sentinelles | Validée par Moussa. **Son image est à refaire** : étape 2 |
+| Le Gatekeeper et son arène | Combat validé. **L'arène est encore plate** : étape 2 |
+| Combos, coup chargé, bouclier B | Livrés. Dosage à juger |
+| Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |
 
-## Fait
-- **Le prototype** : passage à Godot 4, combat, nuit, interface, forêt. Il en reste les règles de l'ombre, le combat entier, le moniteur et les musiques. Ses niveaux ont été retirés le 30 décembre 2026 (repère git `anciens-niveaux`).
-- **Étape 1, la grande carte.** Thread Forest, 3 × 3 écrans d'un seul tenant. Quatre essais de Moussa le 30 décembre. Validés : les deux façons de se déplacer, l'alternance entre exploration et combat, la difficulté des puzzles, les arbres qui parlent, les fusibles, les dossiers reliés, les Sentinelles et la fréquence des combats, le Gatekeeper (dessin et combat), les documents, la musique et les bruits, MODE 4 en Wisp.
-  - *Quatrième avis, corrections livrées :* Wisp en plus gros pixels et sans crête au calme ; Gatekeeper un peu plus facile ; après l'avoir combattu, la première Sentinelle en patrouille devenait invisible, seul son faisceau restait : réparé.
+## L'ordre
+1. **Se mettre d'accord sur l'image.** *En cours.* La forêt avec ses hauteurs, et le fond de la machine. Moussa juge.
+2. **La forêt et l'arène en vrais volumes** [D]. Une seule technique partout ; la touche P disparaît. Les trois étages de l'essai entrent dans la grande carte, puis le colisée du Gatekeeper passe en 3D. Les puzzles validés gardent leurs règles.
+3. **Le premier quart d'heure** [D]. Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
+4. **La démo pour ses amies** [D], quand Moussa le dit. Un dossier à ouvrir sous Windows. Personne ne leur explique rien : on regarde où elles se perdent.
+5. **La forêt finie :** ses indices reliés à l'histoire, les dialogues, ce dont MODE 4 se souvient.
+6. **Les étages du dessous**, un à la fois : une image acceptée, puis la carte.
+7. **ROGUE, au fond, puis l'évasion et les fins.**
 
-## À faire
-1. *Fait, voir ci-dessus.*
-2. **L'orbe bleue** et ses états. Première version jouée : le changement ne se voyait pas. Refait avec l'étape 3, à juger.
-3. **Le début**, environ huit minutes [D]. *Cinquième avis (30 décembre) :* durée, début et musiques validés ; à refaire : les raisons de ROGUE, le choix de suivre MODE 4, le passage à la forêt, l'éveil, le fond d'écran. Deuxième version jouée deux fois. *Sixième avis (30 décembre) :* il lui manque un démarrage, un choc, une vraie fuite et un atterrissage. Ordre, dans `docs/ESSAIS.md` : l'arène du Gatekeeper (livrée), la forêt vivante (livrée), les combos (livrés), puis le premier quart d'heure, dont la chute apprend les gestes un à un.
-4. **Dialogues et artefacts.** Parler avec MODE 4, choisir, se souvenir des paroles et des actes (le rangement des lettres du début est déjà retenu) ; lire les traces des développeurs et des anciens MODE.
-5. **Thread Forest complète :** ses indices reliés à l'histoire et son objet (sa mécanique, arrêter un programme, est déjà en place). Le jeu se joue alors du lancement à la fin de la première région.
-6. **Data Mine**, un nouveau sbire, la révélation et le malware.
-7. **Memory Leak**, si le jeu a besoin d'une région de plus.
-8. **Hell BIOS et ROGUE.**
-9. **L'évasion et les fins**, puis export pour Windows et Linux.
+## Les étages, du haut vers le bas
+On descend sans jamais remonter [D]. Un lieu montre ce que la machine y fait, et ça se comprend au premier coup d'œil [D].
 
-**Avant l'étape 6** [P] : faire jouer l'intro et Thread Forest à deux ou trois personnes qui ne connaissent pas le jeu, sans rien leur expliquer. Moussa connaît déjà l'histoire, Claude aussi : ni l'un ni l'autre ne peut plus la découvrir. C'est ce qu'un studio appelle une « tranche verticale » : un petit morceau fini, à la qualité finale, avant de construire le reste.
+| Lieu | Avis de Moussa | Ce qu'il reste à faire |
+|---|---|---|
+| Thread Forest | « Ce n'est plus ma forêt », puis nouvelle image | À juger : `propositions/foret.png` |
+| La ville (Metrocity) | Superbe, mais elle pourrait venir d'un autre jeu | Nouvelle image : là où logent, vivent et se déplacent les programmes. Nouveau nom (UPTIME ? [P]). Garder le panneau, la hauteur, les niveaux. Une lampe n'éclaire que son étage |
+| LOST+FOUND | « Un grand oui » | La mettre au thème sans perdre le courrier, les fenêtres et la neige de disquettes |
+| Data Mine | La plus forte | La pousser : une tour de Babel à l'envers, creusée dans les données, en pleine activité |
+| Memory Leak | Où sont les emplacements mémoire ? | Nouvelle image : des cases numérotées, vides ou pleines |
+| Legacy, The Port | Faibles | [P] Retirer Legacy. Garder du Port la seule dernière image, la sortie |
+| Le fond (ex-Hell BIOS, jeté) | « Pas mal, mais pas assez flippant », puis nouvelle image | À juger : `propositions/fond.png`, et surtout en mouvement |
 
-**La carte du monde** [P] : `docs/MONDE.md` propose la forme de tout le monde, un foyer, Metrocity, et une forêt de 15 écrans. Rien n'est commencé, cinq décisions attendent Moussa. Si elle est acceptée, elle change les étapes 5 à 8.
+Pas de matériel visible (ventilateurs, puces) : « on est littéralement du code ». [P] On n'en voit que l'effet.
 
-À placer quand Moussa le voudra : les **vagues infinies** du mode DEBUG, et les **add-ons** à équiper.
+## Plus tard
+Les **vagues infinies** du mode DEBUG et les **add-ons** à équiper.

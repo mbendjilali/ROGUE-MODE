@@ -24,6 +24,8 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 - **Un trou se lit à sa paroi :** claire en haut, noire en bas, et le bord d'où l'on se penche reste éteint. Un liseré clair tout autour fait une plaque en relief.
 - **Aucun bruit en boucle, hors la musique et les machines.** Une foule qui tourne lasse tout de suite. Des cris courts, plusieurs versions, tirés au sort, et du silence entre eux.
 - **Deux êtres qui sonnent en même temps ne partagent pas le même registre.** La foule parlait dans le grave, on l'a prise pour le Gatekeeper. Le grave est à lui ; elle siffle dans l'aigu, sur les côtés. **Ça n'a pas suffi : ni le même moment.** Un cri seul, ou à l'image où il frappe, est attribué au gros personnage qu'on regarde. Une foule parle à plusieurs, après le coup.
+- **Une forêt reste une forêt.** Le thème se met dans les détails, pas à la place de ce qu'on doit reconnaître : des dossiers en guise d'arbres ont été refusés.
+- **La peur vient de ce qui change d'avis.** Un ennemi qui tourne le dos ne menace pas ; un signe discret, un silence, puis il se retourne.
 - **Un objet repeint oblige à regarder ses voisins :** les nouvelles attaques ont rendu l'épée et le bouclier pauvres. Tout ce que MODE 4 tient est en points de 3.
 - Musiques et bruitages actuels approuvés : ne pas y toucher sans demande. Un seul thème, tout le reste en est une variation. Un son par geste.
 

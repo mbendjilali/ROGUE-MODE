@@ -1,19 +1,22 @@
 extends RefCounted
-## Essai : le décor de l'écran, bâti une seule fois en vrais volumes à partir de la vraie carte. Dans les objets, x et y sont ceux du
-## jeu (y retourné pour Godot), z monte. Tout ce qui est à z = 0 tombe exactement où le jeu 2D le dessine.
+## Essai : le décor de l'écran, bâti une seule fois en vrais volumes. Dans les objets, x et y sont ceux du jeu (y retourné pour Godot),
+## z monte. Tout ce qui est à z = 0 tombe exactement où le jeu 2D le dessine.
 
 const Rules := preload("regles.gd")
-const H := 1000.0                          # hauteur de l'œil
+const Carte := preload("carte.gd")
+const Floor := preload("sous_bois.gd")
+const H := 1450.0                          # hauteur de l'œil
 
 var root := Node3D.new()
 var paper: ShaderMaterial                  # sol.gdshader
-var world: World
 var _v := PackedVector3Array(); var _n := PackedVector3Array(); var _u := PackedVector2Array(); var _a := PackedFloat32Array(); var _b := PackedFloat32Array(); var _i := PackedInt32Array()
-var _is := Vector4.ZERO
-var _of := Vector2.ZERO
+var _is := Vector4.ZERO                    # nature, rien, hauteur du sol à son pied, rayon ou hauteur
+var _of := Vector2.ZERO                    # le milieu de l'objet
+var _tint := 0.0
+var _r := RandomNumberGenerator.new()
 
 func point(p: Vector3, n: Vector3, uv: Vector2, k: float) -> void:
-	_v.append(Vector3(p.x, -p.y, p.z)); _n.append(Vector3(n.x, -n.y, n.z)); _u.append(uv); _a.append_array([_is.x, k, _is.z, _is.w]); _b.append_array([_of.x, _of.y, 0, 0])
+	_v.append(Vector3(p.x, -p.y, p.z)); _n.append(Vector3(n.x, -n.y, n.z)); _u.append(uv); _a.append_array([_is.x, k, _is.z, _is.w]); _b.append_array([_of.x, _of.y, _tint, 0])
 
 func quad(p: Array, n: Vector3, uv: Array, k: Array) -> void:
 	var o := _v.size()
@@ -25,17 +28,10 @@ func lid(line: PackedVector2Array, z: float) -> void:
 	for p in line: point(Vector3(p.x, p.y, z), Vector3(0, 0, 1), p, 0)
 	for i in Geometry2D.triangulate_polygon(line): _i.append(o + i)
 
-## Un disque à la hauteur z ; read : le rayon qu'il lit sur le circuit.
-func disc(c: Vector2, r: float, z: float, read: float, k: float, n := 28) -> void:
-	var o := _v.size(); point(Vector3(c.x, c.y, z), Vector3(0, 0, 1), c, k)
-	for i in n: var d := Vector2.from_angle(i * TAU / n); point(Vector3(c.x + d.x * r, c.y + d.y * r, z), Vector3(0, 0, 1), c + d * read, k); _i.append_array([o, o + 1 + i, o + 1 + (i + 1) % n])
-
-func can(c: Vector2, r: float, z: float, high: float, n := 28) -> void:
-	_is = Vector4(2, 0, z, r); _of = c
-	for i in n:
-		var d := Vector2.from_angle(i * TAU / n); var e := Vector2.from_angle((i + 1) * TAU / n); var m := (d + e).normalized()
-		quad([Vector3(c.x + d.x * r, c.y + d.y * r, z + high), Vector3(c.x + e.x * r, c.y + e.y * r, z + high), Vector3(c.x + e.x * r, c.y + e.y * r, z), Vector3(c.x + d.x * r, c.y + d.y * r, z)], Vector3(m.x, m.y, 0), [c + d * r * .96, c + e * r * .96, c + e * r * .96, c + d * r * .96], [1, 1, 0, 0])
-	_is.x = 3; disc(c, r, z + high, r, 1)
+## Un disque à la hauteur z ; from et read : le rond qu'il lit sur la feuille peinte.
+func disc(c: Vector2, r: float, z: float, from: Vector2, read: float, k: float, n := 28) -> void:
+	var o := _v.size(); point(Vector3(c.x, c.y, z), Vector3(0, 0, 1), from, k)
+	for i in n: var d := Vector2.from_angle(i * TAU / n); point(Vector3(c.x + d.x * r, c.y + d.y * r, z), Vector3(0, 0, 1), from + d * read, k); _i.append_array([o, o + 1 + i, o + 1 + (i + 1) % n])
 
 func _done() -> void:
 	var m := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX)
@@ -43,37 +39,70 @@ func _done() -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var o := MeshInstance3D.new(); o.mesh = m; o.material_override = paper; o.extra_cull_margin = 16384; root.add_child(o)
 
-func build(w: World) -> void:
-	world = w; var from: Vector2 = Rules.HERE; var t: float = Rules.STEP * Rules.tall
+func build() -> void:
+	var from: Vector2 = Rules.HERE; var t: float = Rules.STEP * Rules.tall; _r.seed = 8
 	var on := func(l: PackedVector2Array) -> PackedVector2Array: return Transform2D(0, from) * l
-	var all: PackedVector2Array = on.call(PackedVector2Array([Vector2(-420, -420), Vector2(2020, -420), Vector2(2020, 1320), Vector2(-420, 1320)]))
-	var low: PackedVector2Array = on.call(Rules.low_side()); var high: PackedVector2Array = on.call(Rules.high_side())
-	_is = Vector4.ZERO
+	var all: PackedVector2Array = on.call(PackedVector2Array([Vector2(-400, -400), Vector2(2000, -400), Vector2(2000, 1300), Vector2(-400, 1300)]))
 	if t == 0: lid(all, 0)
 	else:
+		var low: PackedVector2Array = on.call(Rules.low_side()); var high: PackedVector2Array = on.call(Rules.high_side())
 		for a: PackedVector2Array in Geometry2D.clip_polygons(all, low): for b: PackedVector2Array in Geometry2D.clip_polygons(a, high): lid(b, 0)
-		lid(low, -t)
-		var cut := Rect2(Rules.RAMPS[3][0].position + from, Rules.RAMPS[3][0].size)
-		for a: PackedVector2Array in Geometry2D.clip_polygons(high, PackedVector2Array([cut.position - Vector2(9, 0), Vector2(cut.end.x, cut.position.y), cut.end, Vector2(cut.position.x - 9, cut.end.y)])): lid(a, t)
+		for a: PackedVector2Array in Geometry2D.intersect_polygons(all, low): lid(a, -t)
+		for a: PackedVector2Array in Geometry2D.intersect_polygons(all, high): lid(a, t)
+		_is = Vector4(7, 0, 0, 0)
 		for r: Array in Rules.RAMPS:
-			var b := Rect2(r[0].position + from, r[0].size); var lo: float = r[2] * Rules.tall; var hi: float = r[3] * Rules.tall
-			var c := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
-			var z := [hi, hi, lo, lo] if r[1] == Vector2.UP else [lo, hi, hi, lo]
-			quad([Vector3(c[0].x, c[0].y, z[0]), Vector3(c[1].x, c[1].y, z[1]), Vector3(c[2].x, c[2].y, z[2]), Vector3(c[3].x, c[3].y, z[3])], Vector3(0, 0, 1), c, [0, 0, 0, 0])
+			var b := Rect2(r[0].position + from, r[0].size); var c := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
+			quad([0, 1, 2, 3].map(func(i: int) -> Vector3: return Vector3(c[i].x, c[i].y, r[1] + (Rules.STEP if i < 2 else 0.0))), Vector3(0, 0, 1), c, [0, 1, 1, 0])
 		for s: Array in Rules.stairs(): _face(s[0] + from, s[1] + from)
-	for l: PackedVector2Array in Under.edges(): _hole(l)
-	for q: Dictionary in w.harness: _cable(q.p, q.r)
-	for b in w.props:
-		var c := Vector2(b.x + b.w / 2, b.y + b.h / 2); var r := b.w / 2
-		if not Rect2(from, World.SCREEN).grow(380).has_point(c): continue
-		var z: float = Rules.ground(c); var h := (.10 if b.kind == "tree" else .05) + r * .0006; h = H * h / (1 + h)
-		if b.kind != "tree": can(c, r, z, h); continue
-		_is = Vector4(4, 0, z, r); _of = c
-		for i in 18: var k := i / 17.0; var wide := sqrt(1 - .62 * k * k); disc(c, r * wide, z + 1 + h * k, r * .99, k)
+	for i in Carte.TREES.size(): _tree(Carte.TREES[i], i)
+	for i in Carte.BUSHES.size():
+		var b: Array = Carte.BUSHES[i]; var c: Vector2 = b[0] + from
+		_crown(c, Rules.ground(c), b[1] * 1.25, 34, Floor.crown_at(Carte.TREES.size() + i), b[1] * 1.7, 9)
+	_grass()
 	_done()
+
+## Un arbre à threads, entier : des fils sortent de terre, se tressent en tronc, montent, et retombent.
+func _tree(t: Array, i: int) -> void:
+	var c: Vector2 = t[0] + Rules.HERE; var z: float = Rules.ground(c); var r: float = t[1]; const M := 9
+	var high: float = t[3] + 24
+	for j in M:
+		var u := j / float(M); var w := (j + 1) / float(M)
+		_ring(c, 2, z, r * (.40 + .64 * pow(1 - u, 4.0)), z + high * u, u, r * (.40 + .64 * pow(1 - w, 4.0)), z + high * w, w, t[6])
+	if t[2] == Carte.WIDE:
+		for q: Array in [[1.0, -26.0, .34], [.90, 2.0, .52]]: _ring(c, 5, z, t[4] * q[0], z + t[3] + q[1], 0, t[4] * .80, z + t[3] + t[5] * q[2] + 8, 1, t[6] + .3)      # les fils retombent tout autour
+		_crown(c, z + t[3], t[4], t[5], Floor.crown_at(i), minf(t[4], 88), 22, .34); return
+	const N := 7
+	for j in N:                              # chaque jupe couvre le haut de celle d'en dessous
+		var u := j / float(N); var foot: float = z + t[3] + t[5] * u * .86; var wide: float = t[4] * (1 - u * .86)
+		_ring(c, 5, z, wide, foot, 0, wide * .16, foot + t[5] * .30, 1, t[6] + .1 * j)
+
+## Un anneau de paroi, d'un cercle à l'autre.
+func _ring(c: Vector2, kind: float, z: float, r0: float, z0: float, k0: float, r1: float, z1: float, k1: float, tint: float) -> void:
+	_is = Vector4(kind, 0, z, r0); _of = c; _tint = tint; const N := 24
+	for k in N:
+		var d := Vector2.from_angle(k * TAU / N); var e := Vector2.from_angle((k + 1) * TAU / N); var m := (d + e).normalized()
+		quad([Vector3(c.x + d.x * r1, c.y + d.y * r1, z1), Vector3(c.x + e.x * r1, c.y + e.y * r1, z1), Vector3(c.x + e.x * r0, c.y + e.y * r0, z0), Vector3(c.x + d.x * r0, c.y + d.y * r0, z0)], Vector3(m.x, m.y, 0), [c, c, c, c], [k1, k1, k0, k0])
+
+func _crown(c: Vector2, z: float, r: float, high: float, from: Vector2, read: float, n: int, low := 0.0) -> void:
+	_is = Vector4(4, 0, Rules.ground(c), r); _of = c
+	for i in n:
+		var k := lerpf(low, 1, i / float(n - 1)); var wide := lerpf(.84, 1.0, minf(k / .22, 1)) * sqrt(maxf(0, 1 - .86 * pow(maxf(0, k - .22) / .78, 2)))
+		disc(c, r * wide, z + high * k, from, read * .90, k)
+
+## L'herbe : des brins debout, jamais sur le sentier.
+func _grass() -> void:
+	for i in 2200:
+		var p := Vector2(_r.randf_range(-60, 1660), _r.randf_range(150, 960)); var c: Vector2 = p + Rules.HERE; var z: float = Rules.ground(c)
+		if Carte.on_path(p) < 42 or Rules.RAMPS.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(10).has_point(p)) or Carte.LAMPS.any(func(l: Array) -> bool: return p.distance_to(l[0]) < 50): continue
+		_is = Vector4(8, 0, z, 0); _of = c; _tint = _r.randf()
+		for k in 4:
+			var x := c.x + (k - 1.5) * 4.5; var tip := x + (k - 1.5) * 3 + _r.randf_range(-3, 3); var o := _v.size(); var tall := _r.randf_range(16, 32)
+			for q: Array in [[Vector3(x - 1.8, c.y, z), 0.0], [Vector3(x + 1.8, c.y, z), 0.0], [Vector3(tip, c.y, z + tall), 1.0]]: point(q[0], Vector3(0, 1, 0), c, q[1])
+			_i.append_array([o, o + 1, o + 2])
 
 ## La paroi d'une marche : là où le sol n'est pas à la même hauteur des deux côtés du trait.
 func _face(a: Vector2, b: Vector2) -> void:
+	_tint = 0
 	var n := maxi(1, ceili(a.distance_to(b) / 10)); var d := a.direction_to(b); var s := d.orthogonal()
 	for i in n:
 		var p := a.lerp(b, i / float(n)); var q := a.lerp(b, (i + 1) / float(n)); var m := d * .5
@@ -82,27 +111,3 @@ func _face(a: Vector2, b: Vector2) -> void:
 		var out := -s if l[0] + l[1] > r[0] + r[1] else s; var top: Array = l if out == -s else r; var foot: Array = r if out == -s else l
 		_is = Vector4(1, 0, foot[0], maxf(3, top[0] - foot[0]))
 		quad([Vector3(p.x, p.y, top[0]), Vector3(q.x, q.y, top[1]), Vector3(q.x, q.y, foot[1]), Vector3(p.x, p.y, foot[0])], Vector3(out.x, out.y, 0), [p, q, q, p], [1, 1, 0, 0])
-
-## La tranche du circuit, au bord d'une crevasse.
-func _hole(l: PackedVector2Array) -> void:
-	if not Rect2(Rules.HERE, World.SCREEN).grow(100).has_point(l[0]): return
-	for i in l.size():
-		var a := l[i]; var b := l[(i + 1) % l.size()]; var s := a.direction_to(b).orthogonal(); if not Geometry2D.is_polygon_clockwise(l): s = -s
-		var za: float = Rules.ground(a); var zb: float = Rules.ground(b); if absf(za - zb) > 20: zb = za
-		_is = Vector4(6, 0, za, 78)
-		quad([Vector3(a.x, a.y, za), Vector3(b.x, b.y, zb), Vector3(b.x, b.y, zb - 78), Vector3(a.x, a.y, za - 78)], Vector3(s.x, s.y, 0), [a, b, b, a], [1, 1, 0, 0])
-
-## Une nappe de câbles : le dessin du sol, bombé.
-func _cable(line: PackedVector2Array, r: float) -> void:
-	if not Rect2(line[0], Vector2.ZERO).expand(line[-1]).grow(40).intersects(Rect2(Rules.HERE, World.SCREEN).grow(300)): return
-	var fine := PackedVector2Array()
-	for i in line.size() - 1: var n := maxi(1, int(line[i].distance_to(line[i + 1]) / 24)); for k in n: fine.append(line[i].lerp(line[i + 1], k / float(n)))
-	fine.append(line[-1]); r += 5; const N := 8
-	for k in N:
-		var a := PI * k / N; var b := PI * (k + 1) / N; var p := Board_beside(fine, -cos(a) * r); var q := Board_beside(fine, -cos(b) * r)
-		for i in fine.size() - 1:
-			var z: float = Rules.ground(fine[i]); var y: float = Rules.ground(fine[i + 1]); _is = Vector4(5, 0, z, r)
-			quad([Vector3(p[i].x, p[i].y, z + sin(a) * 40), Vector3(p[i + 1].x, p[i + 1].y, y + sin(a) * 40), Vector3(q[i + 1].x, q[i + 1].y, y + sin(b) * 40), Vector3(q[i].x, q[i].y, z + sin(b) * 40)], Vector3(0, 0, 1), [p[i], p[i + 1], q[i + 1], q[i]], [sin(a), sin(a), sin(b), sin(b)])
-	for e: Vector2 in [line[0], line[-1]]: for k in 6: var u := k / 5.0; _is = Vector4(5, 0, Rules.ground(e), r); disc(e, r * sqrt(1 - u * u * .98), Rules.ground(e) + 1 + 39 * u, r, u, 16)
-
-static func Board_beside(line: PackedVector2Array, off: float) -> PackedVector2Array: return preload("res://board.gd")._beside(line, off)

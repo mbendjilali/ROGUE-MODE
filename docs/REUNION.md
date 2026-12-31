@@ -8,6 +8,7 @@ Autour de la table : Moussa, qui décide ; le level designer (L.D.) ; le directe
 3. **Plus on descend, plus la matière du jeu est déstructurée, abstraite.** « Une bonne piste à suivre. Au moins, testons-la. »
 4. **Thread Forest :** le circuit, les bobines et les condensateurs peuvent devenir des objets très semblables, venus du logiciel. Propositions attendues. Des différences de hauteur du sol.
 5. **On descend dans un seul sens**, sans jamais remonter. Confirmé après la réunion.
+6. **De vrais volumes partout**, y compris dans l'arène du Gatekeeper. Et une forêt reste d'abord une forêt.
 
 ## Les huit lieux, jugés par Moussa
 | Lieu | Son avis |

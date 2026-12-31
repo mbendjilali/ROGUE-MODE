@@ -1,21 +1,19 @@
 extends World
-## Essai : la vraie forêt et ses vraies règles, sur un seul écran, avec trois hauteurs de sol. La carte du jeu n'est pas touchée :
-## on la charge, on ferme les bords de l'écran, on ajoute des marches, des rampes et une lampe.
+## Essai : les vraies règles du jeu, dans une clairière à trois hauteurs de sol (carte.gd). La carte du jeu n'est pas touchée.
 ##
 ## Une marche fait de l'ombre comme une fenêtre qu'on ne peut pas bouger : ce qui est derrière elle, vu de la lampe, est à l'abri.
 ## Une ampoule est plus basse qu'une marche (BULB < STEP) : la lumière ne monte jamais d'un étage. Dans l'autre sens, le pied de la
 ## marche reste noir, puis la lumière retombe plus loin. Même calcul dans sol.gdshader (stair) : changer l'un oblige à changer l'autre.
 
-const HERE := Vector2(1600, 1550)        # le coin de l'écran sur la carte
-const STEP := 90.0
-const BULB := 72.0                       # hauteur d'une ampoule au-dessus de son sol
-const FAR_OUT := 420.0                   # le décor continue hors de l'écran
-## Le bord de l'étage du bas, puis celui du haut : d'un bout à l'autre, dans l'écran.
-const LOW_EDGE := [Vector2(-420, 430), Vector2(300, 430), Vector2(360, 400), Vector2(890, 400), Vector2(890, 660), Vector2(942, 760), Vector2(942, 1320)]
-const HIGH_EDGE := [Vector2(850, -420), Vector2(850, 160), Vector2(808, 186), Vector2(1014, 398), Vector2(1014, 950), Vector2(1014, 1320)]
-## Une rampe : son rectangle, le sens de la montée, la hauteur en bas et en haut.
-const RAMPS := [[Rect2(60, 430, 70, 110), Vector2.UP, -STEP, 0.0], [Rect2(672, 400, 84, 110), Vector2.UP, -STEP, 0.0], [Rect2(780, 594, 110, 56), Vector2.RIGHT, -STEP, 0.0],
-	[Rect2(1014, 744, 110, 62), Vector2.RIGHT, 0.0, STEP]]
+const Carte := preload("carte.gd")
+const HERE := Carte.HERE
+const STEP := 110.0
+const BULB := 80.0                       # hauteur d'une ampoule au-dessus de son sol
+## Le bord de l'étage du milieu, puis celui du haut : d'un bout à l'autre, de gauche à droite. Le bas de l'écran est le plus bas.
+const LOW_EDGE := [Vector2(-420, 668), Vector2(60, 668), Vector2(130, 690), Vector2(260, 690), Vector2(310, 662), Vector2(400, 650), Vector2(590, 650), Vector2(650, 682), Vector2(850, 690), Vector2(900, 664), Vector2(1060, 664), Vector2(1120, 690), Vector2(1240, 690), Vector2(1290, 650), Vector2(1470, 650), Vector2(1530, 676), Vector2(2020, 676)]
+const HIGH_EDGE := [Vector2(-420, 410), Vector2(70, 410), Vector2(140, 386), Vector2(270, 386), Vector2(330, 412), Vector2(500, 412), Vector2(560, 384), Vector2(700, 370), Vector2(860, 370), Vector2(920, 396), Vector2(1060, 410), Vector2(1250, 410), Vector2(1310, 384), Vector2(1440, 384), Vector2(1500, 414), Vector2(2020, 414)]
+## Un escalier : son rectangle, posé contre la paroi, et la hauteur de son pied. On le monte vers le haut de l'écran.
+const RAMPS := [[Rect2(430, 650, 110, 110), -STEP], [Rect2(1320, 650, 110, 110), -STEP], [Rect2(1100, 410, 110, 110), 0.0]]
 
 static var tall := 1.0                   # 0 : le même écran, à plat
 static var _low := PackedVector2Array()
@@ -29,24 +27,17 @@ static func stairs() -> Array: plan(); return _stairs
 
 static func plan() -> void:
 	if _low: return
-	_low = PackedVector2Array(LOW_EDGE + [Vector2(-420, 1320)])
-	_high = PackedVector2Array(HIGH_EDGE + [Vector2(2020, 1320), Vector2(2020, -420)])
+	_low = PackedVector2Array(LOW_EDGE + [Vector2(2020, 1320), Vector2(-420, 1320)])
+	_high = PackedVector2Array(HIGH_EDGE + [Vector2(2020, -420), Vector2(-420, -420)])
 	for q: Array in [[LOW_EDGE, 0.0], [HIGH_EDGE, STEP]]: for i in q[0].size() - 1: _stairs.append([q[0][i], q[0][i + 1], q[1], q[1]])
-	for r: Array in RAMPS:               # les flancs d'une rampe montent avec elle ; creusée dans l'étage, ce sont ceux de l'étage
-		var b: Rect2 = r[0]; var cut := b.position.x > 1000
-		var side: Array = [[b.position, Vector2(b.position.x, b.end.y)], [Vector2(b.end.x, b.position.y), b.end]] if r[1] == Vector2.UP else [[Vector2(b.end.x, b.position.y), b.position], [b.end, Vector2(b.position.x, b.end.y)]]
-		for s: Array in side: _stairs.append([s[0], s[1], r[3], r[3] if cut else r[2]])
-	# creusée dans l'étage, elle ouvre son bord
-	_stairs = _stairs.filter(func(s: Array) -> bool: return not (s[0] == Vector2(1014, 398) and s[1] == Vector2(1014, 950)))
-	_stairs.append_array([[Vector2(1014, 398), Vector2(1014, 744), STEP, STEP], [Vector2(1014, 806), Vector2(1014, 950), STEP, STEP], [Vector2(1124, 744), Vector2(1124, 806), STEP, STEP]])
+	for r: Array in RAMPS:               # les flancs d'un escalier montent avec lui
+		var b: Rect2 = r[0]
+		for x: float in [b.position.x, b.end.x]: _stairs.append([Vector2(x, b.position.y), Vector2(x, b.end.y), r[1] + STEP, r[1]])
 
 ## Hauteur du sol, en un point de la carte.
 static func ground(p: Vector2) -> float:
 	plan(); var q := p - HERE
-	for r: Array in RAMPS:
-		if not (r[0] as Rect2).has_point(q): continue
-		var k: float = (q.x - r[0].position.x) / r[0].size.x if r[1] == Vector2.RIGHT else 1 - (q.y - r[0].position.y) / r[0].size.y
-		return lerpf(r[2], r[3], k) * tall
+	for r: Array in RAMPS: if (r[0] as Rect2).has_point(q): return (r[1] + STEP * (1 - (q.y - r[0].position.y) / r[0].size.y)) * tall
 	if Geometry2D.is_point_in_polygon(q, _low): return -STEP * tall
 	if Geometry2D.is_point_in_polygon(q, _high): return STEP * tall
 	return 0.0
@@ -66,28 +57,24 @@ static func behind_a_step(from: Vector2, p: Vector2) -> bool:
 	return false
 
 func _init() -> void:
-	super()
-	var l := Lamp.new(); l.at = HERE + Vector2(715, 552); l.r = 178; lamps.append(l)
+	super(Carte.write("user://essai_hauteurs.json"))
 	for i in nx: for j in ny:
 		var p := Vector2(i + .5, j + .5) * CELL
 		if _stone[j * nx + i]: continue
-		if not Rect2(HERE, SCREEN).grow_individual(-20, -46, -20, -20).has_point(p) or _on_a_step(p): _stone[j * nx + i] = 1; _star.set_point_solid(Vector2i(i, j))
-	saves[0] = HERE + Vector2(190, 690)
-	traces.clear(); _lay("chat", HERE + Vector2(1235, 420))
+		if not Rect2(HERE, SCREEN).grow_individual(-20, -196, -20, -50).has_point(p) or _on_a_step(p): _stone[j * nx + i] = 1; _star.set_point_solid(Vector2i(i, j))
 	for q in lamps: _shine(q)
 	_arrive(saves[0])
 
-## Trop près du bord d'une marche, hors des rampes.
+## Trop près du bord d'une marche, hors des escaliers.
 static func _on_a_step(p: Vector2) -> bool:
 	if tall == 0: return false
 	var q := p - HERE
-	for r: Array in RAMPS: if (r[0] as Rect2).grow_individual(-11 if r[1] == Vector2.UP else 14, 14 if r[1] == Vector2.UP else -11, -11 if r[1] == Vector2.UP else 14, 14 if r[1] == Vector2.UP else -11).has_point(q): return false
+	for r: Array in RAMPS: if (r[0] as Rect2).grow_individual(-11, 14, -11, 14).has_point(q): return false
 	for s: Array in stairs(): if q.distance_to(Geometry2D.get_closest_point_to_segment(q, s[0], s[1])) < 11: return true
 	return false
 
 func _shine(l: Lamp) -> void:
 	super(l)
-	if not Rect2(HERE, SCREEN).grow(300).has_point(l.at): return
 	if not _sheltered.has(l):
 		var dark_ := {}
 		for j in range(int((l.at.y - l.r) / CELL) - 1, int((l.at.y + l.r) / CELL) + 2): for i in range(int((l.at.x - l.r) / CELL) - 1, int((l.at.x + l.r) / CELL) + 2):

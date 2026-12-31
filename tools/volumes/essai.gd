@@ -1,12 +1,13 @@
 extends SceneTree
-## Un écran de Thread Forest en vrais volumes, avec trois hauteurs de sol. Ne touche ni au jeu, ni à la carte, ni à la sauvegarde.
+## Une clairière de Thread Forest en vrais volumes, avec trois hauteurs de sol et sans matériel. Ne touche ni au jeu, ni à sa carte, ni à la sauvegarde.
 ## Y marcher :        godot --path game -s "$PWD/tools/volumes/essai.gd"            (ou Essayer les hauteurs.bat)
 ##   clic ou ZQSD : elle marche ; glisser une fenêtre ; H : avec ou sans hauteurs ; R : recommencer ; Échap : sortir
 ## Photos et mesures : godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/volumes/essai.gd" -- <dossier absolu>
 
 const Rules := preload("regles.gd")
 const Decor := preload("decor.gd")
-const EYE := Vector2(800, 900)             # le point de fuite, à l'écran
+const Floor := preload("sous_bois.gd")
+const EYE := Vector2(800, 1700)            # le point de fuite, à l'écran : bien plus bas que lui, pour voir les parois de face et les troncs
 const LOW := Vector2i(536, 302)
 const MONO := preload("res://fonts/VT323.woff2")
 
@@ -15,9 +16,9 @@ var w: World
 var cam: Vector2 = Rules.HERE
 var time := 0.0
 var paper := ShaderMaterial.new(); var screen := ShaderMaterial.new(); var post := ShaderMaterial.new()
-var pix := SubViewport.new(); var view := SubViewport.new(); var panes := SubViewport.new(); var ink := SubViewport.new()
+var pix := SubViewport.new(); var view := SubViewport.new(); var panes := SubViewport.new(); var under_ := SubViewport.new(); var under_is := SubViewport.new()
 var lens := Camera3D.new()
-var decor: RefCounted; var city: DepthPlace
+var decor: RefCounted
 var shown := TextureRect.new(); var glass := Node2D.new(); var marks := Node2D.new()
 var lift := {}                             # hauteur de chaque fenêtre
 var photo := false
@@ -36,16 +37,17 @@ func _go() -> void:
 	pix.size = LOW; pix.own_world_3d = true; lens.environment = Environment.new(); lens.environment.background_mode = Environment.BG_COLOR; lens.environment.background_color = Color(.09, .19, .30); pix.add_child(lens)
 	for v: SubViewport in [view, panes]: v.disable_3d = true; v.size_2d_override = Vector2i(1600, 900); v.size_2d_override_stretch = true
 	panes.transparent_bg = true; panes.add_child(glass); glass.draw.connect(_windows); marks.draw.connect(_marks)
-	ink.disable_3d = true; ink.size = Vector2i(DepthPaint.HALF.x * 2, DepthPaint.HALF.y)
+	for v: SubViewport in [under_, under_is]:
+		v.disable_3d = true; v.size = Vector2i(Floor.SHEET / 3); var d := Floor.new(); d.is_map = v == under_is; v.add_child(d)
 	for v: SubViewport in [pix, panes, view]: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(v)
-	root.add_child(ink)
+	root.add_child(under_); root.add_child(under_is)
 	for m: ShaderMaterial in [screen, null, post]:
 		if m == null: view.add_child(marks); continue
 		var r := ColorRect.new(); r.material = m; r.size = Vector2(1600, 900); view.add_child(r)
 	shown.texture = view.get_texture(); shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; root.add_child(shown)
 	screen.set_shader_parameter("relief", pix.get_texture()); screen.set_shader_parameter("panes", panes.get_texture())
 	for k: Array in [["power", 1.0], ["evil", 0.0], ["iris", 1.0], ["cool", 1.0], ["flick", 0.0], ["burst", 0.0], ["gate_k", -1.0], ["lamp", Vector2(-9000, -9000)], ["veil", Vector3.ZERO]]: post.set_shader_parameter(k[0], k[1])
-	_city(); start(1.0)
+	start(1.0)
 	if photo: root.size = Vector2i(1600, 900)
 	else: root.mode = Window.MODE_MAXIMIZED; root.window_input.connect(_event)
 	_layout(); root.size_changed.connect(_layout)
@@ -61,19 +63,12 @@ func start(tall: float) -> void:
 	main.view.render_target_update_mode = SubViewport.UPDATE_DISABLED; main._repaint()
 	w = main.world; lift.clear()
 	if decor: decor.root.queue_free()
-	decor = Decor.new(); decor.paper = paper; pix.add_child(decor.root); decor.build(w)
-	for k: Array in [["board", main.get_node("Board").get_texture()], ["board_is", main.get_node("BoardIs").get_texture()], ["life", main.get_node("Life").get_texture()], ["here", cam], ["bulb_z", Rules.BULB]]: paper.set_shader_parameter(k[0], k[1])
+	decor = Decor.new(); decor.paper = paper; pix.add_child(decor.root); decor.build()
+	for v: SubViewport in [under_, under_is]: v.get_child(0).world = w; v.get_child(0).queue_redraw(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for k: Array in [["board", under_.get_texture()], ["board_is", under_is.get_texture()], ["life", main.get_node("Life").get_texture()], ["here", cam], ["bulb_z", Rules.BULB]]: paper.set_shader_parameter(k[0], k[1])
 	var at := PackedVector4Array(); var z := PackedVector2Array()
 	for s: Array in Rules.stairs() if tall > 0 else []: at.append(Vector4(s[0].x + cam.x, s[0].y + cam.y, s[1].x + cam.x, s[1].y + cam.y)); z.append(Vector2(s[2], s[3]))
-	paper.set_shader_parameter("nt", at.size()); at.resize(48); z.resize(48); paper.set_shader_parameter("step_at", at); paper.set_shader_parameter("step_z", z)
-
-## La ville, sous les crevasses : celle de la visionneuse (game/depths).
-func _city() -> void:
-	city = DepthPlace.new(); city.paint = DepthPaint.new(); ink.add_child(city.paint); city.root = Node3D.new(); pix.add_child(city.root); city.root.position = Vector3(cam.x - 300, -cam.y + 200, 0)
-	city.solid = ShaderMaterial.new(); city.solid.shader = load("res://depths/relief.gdshader"); city.light = ShaderMaterial.new(); city.light.shader = load("res://depths/glow.gdshader")
-	city.solid.set_shader_parameter("atlas", ink.get_texture()); city.solid.set_shader_parameter("half_size", Vector2(DepthPaint.HALF))
-	city.basics(); city.city_tiles(); city.rng.seed = 12; city.skyline(-1250); city.done(); city.paint.queue_redraw(); ink.render_target_update_mode = SubViewport.UPDATE_ONCE
-	for k: Array in [["sky", Vector3(.72, .76, .96)], ["face", Vector3(.74, .72, .90)], ["flank", Vector3(.46, .48, .68)], ["mist", Vector3(.05, .12, .21)], ["abyss", Vector3(.09, .17, .30)], ["abyss_b", Vector3(.32, .11, .24)], ["thick", .38], ["bottom", 1400.0], ["her_at", Vector2(-999, -999)]]: city.solid.set_shader_parameter(k[0], k[1])
+	paper.set_shader_parameter("nt", at.size()); at.resize(64); z.resize(64); paper.set_shader_parameter("step_at", at); paper.set_shader_parameter("step_z", z)
 
 func _layout() -> void:
 	var real := Vector2(root.size); var s := minf(real.x / 1600, real.y / 900); var fit := (Vector2(1600, 900) * s).floor(); var unit := root.get_visible_rect().size / real
@@ -110,11 +105,10 @@ func _draw_all() -> void:
 	light.resize(6); bulb.resize(6)
 	var box := PackedVector4Array(); for b in w.wins: if box.size() < 8 and Rect2(cam, World.SCREEN).grow(300).intersects(Rect2(b.x, b.y, b.w, b.h)): box.append(Vector4(b.x, b.y, b.w, b.h))
 	var nb := box.size(); box.resize(8)
-	var prop := PackedVector4Array(); for b in w.props: if prop.size() < 36 and Rect2(cam, World.SCREEN).grow(350).intersects(Rect2(b.x, b.y, b.w, b.h)): prop.append(Vector4(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, 0))
-	var np := prop.size(); prop.resize(36)
+	var prop := PackedVector4Array(); for b in w.props: if prop.size() < 48 and Rect2(cam, World.SCREEN).grow(350).intersects(Rect2(b.x, b.y, b.w, b.h)): prop.append(Vector4(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, 0))
+	var np := prop.size(); prop.resize(48)
 	var me := stand(w.at); var tail := PackedVector2Array(); for p in w.tail: tail.append(stand(p))
 	for q: Array in [["now", time], ["life_at", SwarmView_corner(cam)], ["nl", lamps.size()], ["light", light], ["nb", nb], ["box", box], ["np", np], ["prop", prop], ["body", Vector3(w.at.x, w.at.y, Rules.ground(w.at))], ["her_at", (me + cam - o) / 3]]: paper.set_shader_parameter(q[0], q[1])
-	city.solid.set_shader_parameter("now", time)
 	var over := 0.0
 	for i in w.wins.size(): var b := w.wins[i]; var want := _under_it(b); lift[i] = lerpf(lift.get(i, want), want, .25); if pane(i).has_point(me): over = 1
 	for q: Array in [["slip", cam - o], ["time", time], ["nl", lamps.size()], ["bulb", bulb], ["body", tail], ["look", main.realm._look], ["alive", w.born], ["danger", 1 - w.life], ["burst", w.burst], ["covered", over], ["wink", clampf(absf(fmod(time * .27 + .2 * sin(time * .4), 1) - .5) * 26, .08, 1)]]: screen.set_shader_parameter(q[0], q[1])
@@ -177,19 +171,9 @@ func shot(path: String) -> void:
 	view.get_texture().get_image().save_png(path)
 
 func _photos(out: String) -> void:
-	DirAccess.make_dir_recursive_absolute(out); var foot := cam + Vector2(428, 452)
-	start(0.0); w._arrive(foot); await frames(150); await shot(out + "/a_plat.png"); await _today(out + "/touche_p.png"); await check("à plat"); _way()
-	start(1.0); w._arrive(foot); await frames(150); await shot(out + "/hauteurs.png"); await check("trois hauteurs"); _way()
-	await _mouse(out); await _speed(); await _board(out)
-
-## Le même écran, avec le relief actuel du jeu.
-func _today(path: String) -> void:
-	main.view.size = view.size; main.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS; main.power = 1.0
-	main.realm._rise = 1.0; main.realm._deep = 1.0; main.realm.send_world(main.scene, false)
-	main._send(main.scene, {res = Vector2(view.size), time = time, burst = 0.0}); main._send(main.post, {res = Vector2(view.size), power = 1.0, time = time, burst = 0.0, seed = 3.0, veil = Vector3.ZERO, pane = Vector4.ZERO}); main.realm.send_eye(main.post, 0)
-	for i in 3: await process_frame
-	await RenderingServer.frame_post_draw
-	main.view.get_texture().get_image().save_png(path); main.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	DirAccess.make_dir_recursive_absolute(out)
+	start(1.0); w._arrive(cam + Vector2(300, 772)); await frames(150); await shot(out + "/hauteurs.png"); await check("trois hauteurs"); _way()
+	await _mouse(out); await _speed()
 
 ## La souris, avec les hauteurs : un aller-retour entre la carte et l'écran, puis un vrai clic sur la feuille, tout en haut.
 func _mouse(out: String) -> void:
@@ -214,33 +198,13 @@ func _way() -> void:
 
 func _speed() -> void:
 	for v: SubViewport in [pix, panes, view]: RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
-	RenderingServer.viewport_set_measure_render_time(main.view.get_viewport_rid(), true); main.view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var sum := {}; var n := 120; var rules := 0.0
 	for i in n:
 		var t0 := Time.get_ticks_usec(); step(1 / 60.0); rules += (Time.get_ticks_usec() - t0) / 1000.0
-		main.realm.send_world(main.scene, false); main._send(main.scene, {res = Vector2(main.view.size), time = time}); await process_frame
-		for q: Array in [["volumes", pix], ["écran", view], ["touche P (tout)", main.view]]: sum[q[0]] = sum.get(q[0], 0.0) + RenderingServer.viewport_get_measured_render_time_gpu(q[1].get_viewport_rid())
+		await process_frame
+		for q: Array in [["volumes", pix], ["écran", view]]: sum[q[0]] = sum.get(q[0], 0.0) + RenderingServer.viewport_get_measured_render_time_gpu(q[1].get_viewport_rid())
 	for q: String in sum: print("  carte graphique, %s : %.2f ms" % [q, sum[q] / n])
-	print("  processeur, une image : %.2f ms" % [rules / n]); main.view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-
-## La planche : le même écran, trois fois.
-func _board(out: String) -> void:
-	var v := SubViewport.new(); v.disable_3d = true; v.size = Vector2i(1600, 1480); v.render_target_update_mode = SubViewport.UPDATE_ONCE; var d := Node2D.new(); v.add_child(d); var title: Font = load("res://fonts/Jersey10.woff2")
-	var pics := {}; for k: String in ["touche_p", "a_plat", "hauteurs"]: var m := Image.load_from_file("%s/%s.png" % [out, k]); m.generate_mipmaps(); pics[k] = ImageTexture.create_from_image(m)
-	d.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tell := func(p: Vector2, t: String, c: Color, high: int) -> void: d.draw_string(title, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, high, c)
-	d.draw.connect(func() -> void:
-		d.draw_rect(Rect2(0, 0, 1600, 1480), Color("#120c16"))
-		for q: Array in [["touche_p", "Aujourd'hui : la touche P", 0], ["a_plat", "Vrais volumes, sol plat", 805]]: tell.call(Vector2(q[2] + 10, 34), q[1], Color("#ffcf9a"), 32); d.draw_texture_rect(pics[q[0]], Rect2(q[2], 46, 795, 447), false)
-		tell.call(Vector2(10, 538), "Vrais volumes, trois hauteurs de sol", Color("#ffcf9a"), 32); d.draw_texture_rect(pics.hauteurs, Rect2(0, 550, 1600, 900), false)
-		var y := 1472.0; var x := 10.0
-		for q: Array in [["1", Vector2(545, 480), "ce noir n'existe que grâce à la marche"], ["2", Vector2(690, 408), "une lampe n'éclaire pas l'étage du dessus"], ["3", Vector2(1160, 690), "l'étage du haut, plus clair"]]:
-			var p: Vector2 = q[1] + Vector2(0, 550); d.draw_circle(p, 17, Color("#120c16")); d.draw_circle(p, 14, Color("#ffcf9a")); tell.call(p + Vector2(-5, 9), q[0], Color("#120c16"), 28)
-			tell.call(Vector2(x, y), "%s  %s" % [q[0], q[2]], Color("#f3ece2"), 26); x += 535)
-	root.add_child(v); d.queue_redraw()
-	for i in 3: await process_frame
-	await RenderingServer.frame_post_draw
-	v.get_texture().get_image().save_png(out + "/relief.png")
+	print("  processeur, une image : %.2f ms" % [rules / n])
 
 ## L'image dit-elle la même chose que la règle ? Chaque case où elle peut marcher est cherchée dans l'image, éclairée (rouge) ou non (bleu).
 func check(what: String) -> void:
@@ -250,7 +214,7 @@ func check(what: String) -> void:
 	var img := pix.get_texture().get_image(); var o := (cam / 3).floor() * 3 - Vector2(3, 3); var same := 0; var bad: Array[Vector2] = []; var hidden := 0; var edge := 0; var hidden_lit := 0
 	for j in range(4, 88): for i in range(2, 158):
 		var p: Vector2 = cam + Vector2(i + .5, j + .5) * 10
-		if w._stone[w.cell(p)] or Under.edges().any(func(l: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, l)): continue
+		if w._stone[w.cell(p)]: continue
 		var lit := w.in_light(p)
 		if [Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5)].any(func(d: Vector2) -> bool: return w.in_light(p + d) != lit): edge += 1; continue
 		var q := Vector2i(((stand(p) + cam - o) / 3).floor())
