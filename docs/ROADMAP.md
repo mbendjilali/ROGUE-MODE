@@ -6,7 +6,7 @@ Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide
 | Dans le jeu, jouable | État |
 |---|---|
 | Le bureau, l'installation de MODE 4, l'attaque de ROGUE | Première version. **À refaire** : étape 3 |
-| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | **Le sol est accepté**, ouest et est [D]. La cime est jouable, à juger ; restent les corniches : étape 2 |
+| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | **Le sol est accepté**, ouest et est [D]. La cime est jouée, ses huit retours sont traités, à rejouer ; restent les corniches : étape 2 |
 | Le Gatekeeper et son arène | **Acceptés** [D], combat et arène en vrais volumes |
 | Combos, coup chargé, bouclier B | Livrés. Dosage à juger |
 | Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |

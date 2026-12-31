@@ -553,6 +553,7 @@ func knots() -> void:
 		if z.piece: check(w.pieces.has(z.piece), "%s : le morceau d'adresse est pris" % z.name)
 	check(w.pieces.size() == w.total() and w.total() == 2, "l'adresse est complete")
 	# la carte se parcourt en entier, sans toucher a une fenetre
+	for l in w.lamps.slice(10): l.off = INF; w._shine(l)      # les lampes libres s'ouvrent : c'est « finds » qui le prouve
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
 	var places: Array = w.saves.slice(1) + [w.exit.get_center() - Vector2(70, 0)]
 	for z in w.zones: if z.piece: places.append(z.entry)
@@ -649,8 +650,11 @@ func eye() -> void:
 	check(beside._blocked(Vector2(2000, 4240), Fight.BODY) and not f._blocked(f.at, Fight.BODY), "l'entree des noeuds est fermee")
 	var nook := w._free(Vector2(700, 2900))
 	f.at = nook; f.foes.clear(); f.to_come = 3; f.pause = 99; f.lamp = Vector2(3000, 1600); f.lost = 0
+	for i in 300: f.lamp = Vector2(3000, 1600); f.pause = 99; main._process(DT)
+	check(main.fight == f and f.lost == 0, "se cacher ne finit pas un combat avant que la premiere Sentinelle n'arrive")
+	var far_off := Fight.Foe.new(); far_off.state = Fight.STALK; f.foes.append(far_off)
 	for i in 300:
-		f.lamp = Vector2(3000, 1600); f.pause = 99; main._process(DT)
+		far_off.at = Vector2(3000, 1600); f.lamp = Vector2(3000, 1600); f.pause = 99; main._process(DT)
 		if main.fight == null: break
 	check(main.fight == null and w.hides == 1 and w.at.distance_to(nook) < 60, "hors de vue assez longtemps, elle leur echappe")
 	check(w.dazed > 3 and main.hud._banner == Texts.HID[0], "l'oeil reste ferme un moment")
@@ -835,6 +839,16 @@ func _gatekeeper() -> void:
 func _pump(main: Control, seconds: float) -> void:
 	for i in int(seconds / DT): main._process(DT)
 
+## Les cases sombres qu'on atteint depuis `from` sans sortir de `box`.
+func _near(w: World, from: int, box: Rect2i) -> Dictionary:
+	var o := {from: true}; var q := [from]
+	while q:
+		var c: int = q.pop_back()
+		for d in [1, -1, w.nx, -w.nx]:
+			var n: int = c + d
+			if not (o.has(n) or w._stone[n] or w._lit[n]) and box.has_point(Vector2i(n % w.nx, n / w.nx)): o[n] = true; q.append(n)
+	return o
+
 ## Ce qu'on trouve dans la foret, et ce qui y patrouille.
 func finds() -> void:
 	var main := await _forest()
@@ -846,8 +860,22 @@ func finds() -> void:
 	check(w.traces.size() == 5 and w.trace_count() == 6, "six traces, dont une que porte une Sentinelle et une a la cime")
 	check(w.programs.all(func(q: World.Program) -> bool: return Texts.PROGRAMS.has(q.name)) and w.patrols.all(func(q: World.Patrol) -> bool: return not w.hushed(q.at)), "programmes et patrouilles ont leur place")
 	# une fenetre deplacee a la souris eteint un bout de clairiere
-	var fuse := w.fuses[0]; var lit := Vector2(2400, 3400); check(w.in_light(lit) and w.burnt(lit), "la lampe de la clairiere brule")
-	var b := w.wins[1]; var to := Vector2(2338, 3214); w._arrive(Vector2(2560, 3290)); w.wait = 0; main.realm.follow(0, Vector2.ZERO, true); _pump(main, .7); _take(main, 1)
+	var gates := [[10, Vector2(2100, 3250), Vector2(1410, 2950), "photo", Vector2(1865, 3030)], [11, Vector2(3700, 5250), Vector2(3180, 6230)], [12, Vector2(5130, 1060), Vector2(5560, 520), "whoever", Vector2(5025, 805)],
+		[13, Vector2(7330, 4560), Vector2(8100, 4040), "night", Vector2(7375, 4075)], [14, Vector2(8700, 4600), Vector2(9700, 5110)], [15, Vector2(6420, 2560), Vector2(7160, 2790), "birthday", Vector2(6535, 2685)]]
+	check(gates.size() == w.lamps.size() - 10, "chaque lampe libre garde un passage")
+	for g: Array in gates:
+		var l := w.lamps[g[0]]; var a := w.cell(g[1]); var z := w.cell(g[2])
+		var box := Rect2i(Vector2i(l.at / 10), Vector2i.ONE).merge(Rect2i(Vector2i(g[1] / 10), Vector2i.ONE)).merge(Rect2i(Vector2i(g[2] / 10), Vector2i.ONE)).grow(25)
+		check(not _near(w, a, box).has(z), "lampe %d allumee, on n'en fait pas le tour" % g[0])
+		if g.size() > 3:
+			var k: int = range(w.wins.size()).filter(func(i: int) -> bool: return str(w.wins[i].kind) == g[3])[0]; var p := w.wins[k]; var home := Vector2(p.x, p.y)
+			for s in _glide_way(w, k, g[4]): p.x = s.x; p.y = s.y
+			w._shine(l); check(Vector2(p.x, p.y).distance_to(g[4]) < 8 and _near(w, a, box).has(z), "lampe %d : sa fenetre y va et ouvre le passage" % g[0])
+			p.x = home.x; p.y = home.y; w._shine(l)
+		else:
+			check(w.fuses.filter(func(f: World.Fuse) -> bool: return f.lamp == l and _near(w, a if f.at.distance_to(g[1]) < f.at.distance_to(g[2]) else z, box).has(w.cell(f.at))).size() == 2, "lampe %d : un fusible de chaque cote" % g[0])
+	var fuse := w.fuses[0]; var lit := Vector2(1930, 3220); check(w.in_light(lit) and w.burnt(lit), "la lampe de la cachette brule")
+	var b := w.wins[1]; var to := Vector2(1865, 3030); w._arrive(Vector2(2100, 3250)); w.wait = 0; main.realm.follow(0, Vector2.ZERO, true); _pump(main, .7); _take(main, 1)
 	for p in _glide_way(w, 1, to): _mouse(main, _pane(main, 1, p + Vector2(100, 14))); main._process(DT / 4)
 	for j in 8: _mouse(main, _pane(main, 1, to + Vector2(100, 14))); main._process(DT / 4)
 	_button(main, _pane(main, 1, to + Vector2(100, 14)), false)

@@ -97,7 +97,7 @@ func lay(w: World) -> void:
 	for n in root.get_children(): root.remove_child(n); n.queue_free()
 	_trees = []; _named = []; _ropes = []; reapers = []; mails = []; young = []; door = null
 	paper.set_shader_parameter("world_size", w.size)
-	_soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
+	paper.set_shader_parameter("wild", _woods()); _soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
 	for r: Array in w.ramps: _is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0; _cascade(r[0], r[1]); _done()
 	for l in w.lamps: _lamp(l.at); _done()
 	for q: Dictionary in w.harness: _fence(q.p, q.r); _done()
@@ -121,6 +121,22 @@ func refresh() -> void:
 		_tree(q.at, z, q.r, WIDE, 150, q.r * 1.12, 96, DEAD if q.dead else Ground.tint_of(q.at)); n[1] = _done()
 
 func _in_hole(p: Vector2) -> bool: return world.holes.any(func(h: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, h))
+
+## Où l'on ne marche pas, une case sur deux, sans la Chute : le shader y plante le sous-bois.
+func _woods() -> ImageTexture:
+	var wide := world.nx / 2; var im := Image.create_empty(wide, world.ny / 2, false, Image.FORMAT_L8); var all := im.get_data()
+	for i in all.size(): if world._wild[(i / wide * 2) * world.nx + i % wide * 2]: all[i] = 255
+	im.set_data(wide, world.ny / 2, false, Image.FORMAT_L8, all)
+	for h in world.holes:
+		var r := Rect2(h[0], Vector2.ZERO); for p in h: r = r.expand(p)
+		for y in range(int(r.position.y / 20), int(r.end.y / 20) + 1):      # par rangée : où le contour la coupe
+			var cuts := []; var at_ := y * 20 + 10.0
+			for i in h.size():
+				var a := h[i]; var b := h[(i + 1) % h.size()]
+				if (a.y > at_) != (b.y > at_): cuts.append(lerpf(a.x, b.x, (at_ - a.y) / (b.y - a.y)))
+			cuts.sort()
+			for k in range(0, cuts.size() - 1, 2): im.fill_rect(Rect2i(int(cuts[k] / 20) - 1, y, int(cuts[k + 1] / 20) - int(cuts[k] / 20) + 3, 1), Color.BLACK)
+	return ImageTexture.create_from_image(im)
 
 ## Le sol, étage par étage, par morceaux d'un demi-écran ; puis les falaises.
 func _soil() -> void:
@@ -197,20 +213,9 @@ func _colosseum() -> void:
 			pane.call(k, k + 1, w + 9, z + HIGH - 12, w + 9, z + HIGH, Color("#8a78e0"), .25)
 			pane.call(k, k + 1, w + 9, z + HIGH, w - 16, z + HIGH, Color("#a996f4"), .30)
 		pane.call(k, k + 1, r - 28, TOP_Z, r - 74, TOP_Z, Color("#8a78e0"), .20)
-		for i in 5:                          # les gradins, vers la fosse
-			var a := r - 74 - i * 38; var z := TOP_Z - i * 46
-			pane.call(k, k + 1, a, z - 46, a, z, Color("#5b2470") if i % 2 else Color("#6a2b80"), .12, true); pane.call(k, k + 1, a, z - 46, a - 38, z - 46, Color("#a348b4"), .22)
 		if k % 4 == 0:
 			var p: Vector3 = arc.call(k + .5, r - 50, TOP_Z); _box(p - Vector3(4, 4, 0), Vector3(8, 8, 80), Color("#2c3448")); _box(p + Vector3(4, -1, 46), Vector3(44, 3, 30), Color("#d8324a"), .5)
-	_done(); _is = Vector4(9, 0, LOW_Z, .3); _of = Vector2(.25, .28); _tint = .8; _foot = LOW_Z
-	disc(c, r - 260, TOP_Z - 230, Vector2.ZERO, 0, 1, N); _done()
-	if not world.beaten:                 # lui, endormi à plat dans son socle : on ne le voit que du balcon
-		var bed := TOP_Z - 230; _foot = bed
-		_box(Vector3(c.x - 118, c.y - 128, bed), Vector3(236, 256, 8), Color("#20183f"), .1)
-		for i in 8: var x := -1.0 if i < 4 else 1.0; var y: float = Keeper.REST_Y[i % 4] * .95; _box(Vector3(c.x + x * 112 - 34, c.y + y - 7, bed + 8), Vector3(68, 14, 12), Color("#e8b23c"), .45); _box(Vector3(c.x + x * 146 - 7, c.y + y - 9, bed), Vector3(14, 18, 12), Color("#ffd878"), .5)
-		_box(Vector3(c.x - 84, c.y - 104, bed + 8), Vector3(168, 208, 44), Color("#33363f"), .25); _box(Vector3(c.x - 74, c.y - 94, bed + 52), Vector3(68, 188, 8), Color("#565b68"), .3); _box(Vector3(c.x + 6, c.y - 94, bed + 52), Vector3(68, 188, 8), Color("#565b68"), .3)
-		for y: int in [-62, 0, 62]: _box(Vector3(c.x - 13, c.y + y - 9, bed + 60), Vector3(26, 18, 10), Color("#e8b23c"), .5)
-		_done()
+	_done(); _pit(c, r - 74, TOP_Z)
 	var e := world.exit; _foot = world.ground(e.get_center())      # le couloir, de la porte au mur
 	_box(Vector3(e.end.x + 6, e.position.y - 10, _foot), Vector3(c.x - r - e.end.x + 40, e.size.y + 20, 128), WALL[0], .10)
 	var long := c.x - r - e.end.x + 30; var south := e.end.y + 10
@@ -219,6 +224,68 @@ func _colosseum() -> void:
 		if i % 2 == 0: _box(Vector3(x + 5, south + 3, _foot + 10), Vector3(16, 2, 44), GOLD, .95)
 		_box(Vector3(x - 14, e.position.y - 18, _foot + 140), Vector3(9, e.size.y + 36, 9), Color("#a996f4"), .3)
 	_box(Vector3(e.end.x + 6, e.position.y - 18, _foot + 128), Vector3(c.x - r - e.end.x + 30, e.size.y + 36, 12), Color("#8a78e0"), .25); _done()
+
+## La fosse, vue du balcon : la vraie arène (bowl.gd, socket.gd) en petit. Les gradins passent du rectangle de la piste au rond du dehors.
+func _pit(c: Vector2, r: float, top: float) -> void:
+	const N := 44; const S := .56; const TIERS := 5; const STEP := 34.0; const WALL := 60.0
+	var half := Socket.PIT.size / 2 * S; var lip := top - TIERS * STEP; var bed := lip - WALL; _foot = bed
+	var at := func(k: int, t: float) -> Vector2:      # t : 0, le mur de la piste ; 1, le rond
+		var d := Vector2.from_angle(k * TAU / N); var on := d * minf(half.x / maxf(absf(d.x), .001), half.y / maxf(absf(d.y), .001))
+		if k % N in [3, 19, 25, 41]: on = half * d.sign()
+		return c + on.lerp(d * r, t)
+	var side := func(a: Vector2, b: Vector2, z0: float, z1: float, tint: Color, glow := 0.0) -> void:      # tournée vers le milieu
+		var n := (b - a).orthogonal().normalized(); if n.dot(c - a) < 0: n = -n
+		_is = Vector4(9, 0, bed, glow); _of = Vector2(tint.r, tint.g); _tint = tint.b
+		quad([Vector3(a.x, a.y, z1), Vector3(b.x, b.y, z1), Vector3(b.x, b.y, z0), Vector3(a.x, a.y, z0)], Vector3(n.x, n.y, 0), [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [1, 1, 0, 0])
+	var flat := func(p: Array, z: float, tint: Color, glow := 0.0) -> void:
+		_is = Vector4(9, 0, bed, glow); _of = Vector2(tint.r, tint.g); _tint = tint.b
+		quad(p.map(func(q: Vector2) -> Vector3: return Vector3(q.x, q.y, z)), Vector3(0, 0, 1), [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [1, 1, 1, 1])
+	var dice := RandomNumberGenerator.new(); dice.seed = 4
+	flat.call([c - half, c + half * Vector2(1, -1), c + half, c + half * Vector2(-1, 1)], bed, Color("#3a35c8"), .30)
+	for i in range(1, 9): _box(Vector3(c.x - half.x + 8, c.y - half.y + i * half.y * 2 / 9, bed), Vector3(half.x * 2 - 16, 2, 1), Color("#5a58e0"), .3)      # les pistes
+	for k in N:
+		var a: Vector2 = at.call(k, 0); var b: Vector2 = at.call(k + 1, 0)
+		if k in [43, 0, 21, 22]:             # les deux passages
+			flat.call([a, b, at.call(k + 1, 1), at.call(k, 1)], bed, Color("#1f1c66"), .15); side.call(at.call(k, 1), at.call(k + 1, 1), bed, top, Color("#2a2358"), .05)
+			continue
+		side.call(a, b, bed, lip, Color("#4fb3dc"), .15); var bays := maxi(1, roundi(a.distance_to(b) / 27))
+		for i in bays:
+			var m := a.lerp(b, (i + .5) / bays); var d := a.direction_to(b); m += (c - m).normalized() * 2
+			side.call(m - d * 8, m + d * 8, bed + 5, lip - 14, Color("#1b1238")); m += (c - m).normalized() * 2
+			side.call(m - d * 5, m + d * 5, bed + 5, bed + [26, 14, 20][(k + i) % 3], Color("#ffd27a"), .9)
+		for i in TIERS:
+			var z := lip + i * STEP; var t := i / float(TIERS); var u := (i + 1) / float(TIERS)
+			flat.call([at.call(k, t), at.call(k + 1, t), at.call(k + 1, u), at.call(k, u)], z, Color("#a348b4") if i % 2 else Color("#96409f"), .22)
+			flat.call([at.call(k, t), at.call(k + 1, t), at.call(k + 1, t + .02), at.call(k, t + .02)], z + 1, Color("#d07be0") if i else Color("#c9f1ff"), .4)
+			side.call(at.call(k, u), at.call(k + 1, u), z, z + STEP, Color("#6a2b80"), .12)
+			if dice.randf() < .8:            # le public, écrans éteints
+				var p: Vector2 = (at.call(k, t + .08) as Vector2).lerp(at.call(k + 1, t + .08), dice.randf_range(.2, .7)); _box(Vector3(p.x - 8, p.y - 5, z), Vector3(16, 10, 15), Color("#2c2450"), .1); _box(Vector3(p.x - 6, p.y + 5, z + 4), Vector3(12, 1, 8), [Color("#7d8fd0"), Color("#d8788a"), Color("#c9b070")][dice.randi() % 3], .35)
+	for k: int in [1, 43, 21, 23]:           # le flanc des passages
+		for i in TIERS: side.call(at.call(k, i / float(TIERS)), at.call(k, (i + 1.0) / TIERS), bed, lip + i * STEP, Color("#6b58c4"), .12)
+		var p: Vector2 = at.call(k, 0); _box(Vector3(p.x - 9, p.y - 9, bed), Vector3(18, 18, WALL + 14), Color("#6b58c4"), .15); _box(Vector3(p.x - 6, p.y - 6, lip + 14), Vector3(12, 12, 14), Color("#ffd27a"), .9)
+	var up := c.y - half.y                   # la loge
+	_box(Vector3(c.x - 146, up - 40, lip - 14), Vector3(292, 46, 10), Color("#a8762f"), .2); _box(Vector3(c.x - 146, up - 40, lip - 4), Vector3(292, 46, 48), Color("#7a1626"), .25)
+	_box(Vector3(c.x - 146, up + 6, lip + 18), Vector3(292, 2, 3), Color("#e8bd62"), .5); _box(Vector3(c.x - 150, up - 42, lip + 44), Vector3(300, 50, 6), Color("#e8bd62"), .4)
+	for way: float in [1, -1]:               # les deux blocs : des ailettes, de la pointe à la base
+		for i in 8:
+			var t := (i + .7) / 8; var wide := 236 * S * t; var y := c.y + way * (137 - 136 + 204 * t) * S; var x := c.x - way * 270 * S
+			_box(Vector3(x - wide / 2, y - 5, bed), Vector3(wide, 9, 30), Color("#a8233f"), .2); _box(Vector3(x - wide / 2, y - 5, bed + 30), Vector3(wide, 9, 3), Color("#ee5a72"), .4)
+	# le socle, et lui à plat dedans, comme dans l'arène avant qu'il se réveille : contacts dorés, coins blindés, deux volets sur une fente couchée
+	_box(Vector3(c.x - 80, c.y - 80, bed), Vector3(160, 160, 5), Color("#241d5e"), .1)
+	for i in 13:
+		for q: Vector2 in [Vector2(-72 + i * 12, -74), Vector2(-72 + i * 12, 74), Vector2(-74, -72 + i * 12), Vector2(74, -72 + i * 12)]: _box(Vector3(c.x + q.x - 3, c.y + q.y - 3, bed + 5), Vector3(6, 6, 2), Color("#e8bd62"), .5)
+	if not world.beaten:
+		_box(Vector3(c.x - 64, c.y - 64, bed + 5), Vector3(128, 128, 22), Color("#201c2a"), .15); var z := bed + 27
+		for i in 9:
+			for y: int in [-60, 57]: _box(Vector3(c.x - 38 + i * 9, c.y + y, z), Vector3(5, 4, 2), Color("#ffc557"), .6)
+			for x: int in [-61, 57]: _box(Vector3(c.x + x, c.y - 38 + i * 9, z), Vector3(4, 5, 2), Color("#ffc557"), .6)
+		for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:      # chaque coin : trois ailettes de plus en plus courtes
+			for i in 4: var long := 30.0 - i * 7; _box(Vector3(c.x + q.x * 62 - (long if q.x > 0 else 0.0), c.y + q.y * (58 - i * 7) - 3, z), Vector3(long, 5, 8 - i), Color("#d8324a") if i % 2 == 0 else Color("#6a6f80"), .3)
+		_box(Vector3(c.x - 44, c.y - 42, z), Vector3(88, 84, 6), Color("#121018"), .05)
+		for way: int in [-1, 1]:
+			for i in 4: _box(Vector3(c.x - 38, c.y + way * (12 + i * 7) - 3, z + 6), Vector3(76, 6, 5 + i % 2), Color("#8a8f9e") if i % 2 else Color("#6d7282"), .3)
+			_box(Vector3(c.x - 38, c.y + way * 6 - 2, z + 6), Vector3(76, 4, 7), Color("#c4602c"), .45)
+	_done()
 
 ## La porte du Gatekeeper : deux piliers, un linteau, et des barreaux qui s'effacent quand elle a l'adresse.
 func _door(z: float) -> void:

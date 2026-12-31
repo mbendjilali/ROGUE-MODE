@@ -113,6 +113,7 @@ const SLIP_CHANCE := .5
 const PLACES := [0.0, .9, -.9, 1.8, -1.8, 2.6]      # angles d'où elles encerclent MODE 4 ; 0 : à l'opposé de la lampe
 const STEP := 40.0                       # maille du plan qui leur sert à contourner les obstacles
 const FED_UP := 5.0                      # après ce temps sans pouvoir approcher, elle charge de plus loin, ou vient la chercher
+const GIVE_UP := 7.0                     # aucune n'atteint l'abri depuis ce temps : elles la perdent
 # MODE 4 est sous une fenêtre : la plus proche vient la pousser, les autres attendent autour
 const SHOVE_WARN := .45
 const SHOVE_SPEED := 900.0
@@ -155,8 +156,11 @@ const EXIT := Rect2(1520, 400, 80, 130)  # la faille qui s'ouvre après la derni
 const DESK := [[Vector2(430, 196), PANE_SIZE[0], 0, false], [Vector2(930, 300), PANE_SIZE[1], 1, true],
 	[Vector2(950, 600), PANE_SIZE[2], 2, false], [Vector2(400, 482), PANE_SIZE[3], 3, true]]
 const TRUNK := -8.0                      # on entre un peu sous le feuillage, pas dans le tronc
-# une poursuite sur la grande carte : une vague de plus en plus fournie, puis le calme
-const HUNTS := [[[2, 2, 1, 1, .42, .75, 0]], [[3, 2, 2, 1, .46, .80, 0]], [[4, 3, 2, 1, .50, .85, 0]], [[4, 3, 2, 2, .54, .90, 0]]]
+# une poursuite sur la grande carte : une vague, de plus en plus fournie à mesure qu'elle gagne et arrête des programmes (World.anger), puis le calme
+# En dernier, le rythme : des annonces et des repos plus courts, et une Sentinelle battue qui rend moins de vie. Plus de monde
+# sans cela rendait le combat plus facile : chacune en rendait un peu.
+const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .96]], [[4, 3, 2, 1, .50, .85, 0, .92]], [[4, 3, 2, 2, .54, .90, 0, .88]],
+	[[5, 3, 2, 2, .57, .95, 1, .86]], [[6, 3, 3, 2, .60, 1.0, 1, .84]], [[7, 4, 3, 2, .64, 1.05, 1, .82]], [[8, 4, 3, 2, .68, 1.1, 2, .80]]]
 # le colisée : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
 # il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
@@ -482,6 +486,9 @@ func _gather() -> void:
 	props = _world.props.filter(func(o: Logic.Win) -> bool: return at.distance_to(Vector2(o.x + o.w / 2, o.y + o.h / 2)) < 1500)
 	ducts.assign((_world.walls + _world.mouths + _world.shores).filter(func(a: PackedFloat64Array) -> bool: return World._to_line(at, a) < 1300))
 
+## Le rythme de la vague : 1, ou moins quand ROGUE s'énerve.
+func pace() -> float: return waves[wave][7] if waves and waves[wave].size() > 7 else 1.0
+
 ## La voient-ils encore ? Assez longtemps hors de vue, ils abandonnent.
 func _watch(dt: float) -> void:
 	_near_t -= dt
@@ -490,8 +497,9 @@ func _watch(dt: float) -> void:
 	if sealed or light > 0 or rampage > 0 or foes.any(func(f: Foe) -> bool: return f.there() and (f.state == SHOVE or f.at.distance_to(at) < far * (1.15 if f.big else 1.0) and _sight(f.at, at))):
 		known = at; lost = maxf(0, lost - dt * 4)
 		return
+	if to_come > 0 and not foes.any(func(f: Foe) -> bool: return f.there()): return      # aucune n'est encore là : se cacher ne finit pas un combat à peine ouvert
 	var roof := covered()
-	if roof and roof == _roof(): return      # elles l'ont vue s'y glisser : elles viennent la chercher
+	if roof and roof == _roof() and foes.any(func(f: Foe) -> bool: return f.there() and f.patience < GIVE_UP): return      # elles l'ont vue s'y glisser : elles viennent la chercher, sauf si aucune n'y arrive
 	lost += dt
 	if lost < LOSE: return
 	won = true; outcome = &"hid"
@@ -1303,7 +1311,7 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 	if f.big:                            # sans lui, les autres se figent un instant
 		for o in foes: if o.state != ARRIVE: _stun(o, STUN_PARRY)
 		lamp_off = maxf(lamp_off, 1.8); ink = minf(full, ink + 20); spark.emit(f.at, Vector2.ZERO, 2, 40)
-	ink = minf(full, ink + KILL_GAIN); burst = .35
+	ink = minf(full, ink + KILL_GAIN * maxf(0, pace() * 5 - 4)); burst = .35
 	noise.emit(&"kill"); spark.emit(f.at, dir, 1, 34)
 
 func _stun(f: Foe, seconds: float) -> void:
@@ -1390,10 +1398,10 @@ func _move_foe(f: Foe, dt: float) -> void:
 				_aim(f, SNAP_WARN)
 				return
 			var busy := foes.filter(func(o: Foe) -> bool: return o.state in [AIM, CHARGE]).size()
-			var free := roof == null and f.clear or f.big and (roof == null or f.patience > 1.8)      # le super-sbire, lui, passe à travers les fenêtres
+			var free := roof == null and f.clear or f.big and (roof == null or f.patience > 1.8) and not _walled(f.at, at)      # le super-sbire, lui, passe à travers les fenêtres, pas à travers un mur
 			if not f.boss and there == at and f.clock <= 0 and busy < waves[wave][2] and (to.length() < 470 or f.patience > FED_UP) and free:
 				f.patience = 0; f.chain = BIG_CHAIN if f.big else waves[wave][3] - 1
-				_aim(f, BIG_WARN * (.7 if f.raging else 1.0) if f.big else WARN * TEMPOS.pick_random())
+				_aim(f, (BIG_WARN * (.7 if f.raging else 1.0) if f.big else WARN * TEMPOS.pick_random()) * pace())
 		SHOVE:                           # elle pousse la fenêtre qui cache MODE 4 ; les autres n'attendaient que ça
 			f.v *= exp(-dt * 9)
 			var roof := _roof()
@@ -1420,7 +1428,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 			if f.left <= 0:
 				if f.chain > 0: f.chain -= 1; _aim(f, (BIG_WARN_AGAIN if f.big else WARN_AGAIN) * (.7 if f.raging else 1.0))
 				elif f.boss: _finish(f)
-				else: f.state = REST; f.clock = RECOVER if f.landed or not f.big else BIG_REST; f.snap = false
+				else: f.state = REST; f.clock = (RECOVER if f.landed or not f.big else BIG_REST) * pace(); f.snap = false
 		REST, STUNNED:
 			f.v *= exp(-dt * 6)
 			if f.clock <= 0: f.state = STALK; f.clock = randf_range(.15, .55)
@@ -1467,6 +1475,12 @@ func _open_way(a: Vector2, b: Vector2) -> bool:
 	var n := ceili(a.distance_to(b) / 30)
 	for i in range(1, n + 1): if _blocked(a.lerp(b, float(i) / n), FOE * .6): return false
 	return true
+
+## Un mur, une falaise ou l'eau entre deux points : même un super-sbire n'y passe pas.
+func _walled(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 15)
+	for i in range(1, n): if ducts.any(func(d: PackedFloat64Array) -> bool: return World._to_line(a.lerp(b, float(i) / n), d) < d[4] + FOE * .6): return true
+	return false
 
 func _blocked(p: Vector2, r: float) -> bool:
 	if sealed and _keep(p, r) != p: return true

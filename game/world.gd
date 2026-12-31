@@ -959,12 +959,12 @@ func _fade(dt: float) -> void:
 	if grip:
 		grip_t += dt
 		if grip_t >= HOLD: var q := grip; grip = null; stop(q)
-	for f in fuses:
-		if f.lamp.off <= 0: continue
-		var was := f.lamp.off
-		f.lamp.off -= dt
-		if f.lamp.off <= 0: f.lamp.off = 0; _shine(f.lamp); noise.emit(&"day")
-		elif int(was * (2 if was < 3 else 1)) != int(f.lamp.off * (2 if was < 3 else 1)): noise.emit(&"tick")
+	for l in lamps:                      # deux fusibles peuvent tenir la même lampe
+		if l.off <= 0: continue
+		var was := l.off
+		l.off -= dt
+		if l.off <= 0: l.off = 0; _shine(l); noise.emit(&"day")
+		elif int(was * (2 if was < 3 else 1)) != int(l.off * (2 if was < 3 else 1)): noise.emit(&"tick")
 
 func _reach_out() -> void:
 	for t: Trace in traces.duplicate():
@@ -998,6 +998,9 @@ func _climb(r: Rope) -> void:
 
 ## Le monde dont on raconte le voyage à la fin : celui-ci, ou la forêt, vue du colisée.
 func trip() -> World: return self
+
+## Ce que ROGUE envoie : un cran par combat gagné, un tous les deux programmes arrêtés, puisqu'ils la renforcent. Perdre ou fuir ne durcit rien.
+func anger() -> int: return maxi(0, fights - 1 - hides - falls) + int(process() / PROCESS) / 2
 
 ## Le « glitched process » accumulé : les ressources des programmes arrêtés.
 func process() -> float: return PROCESS * programs.filter(func(q: Program) -> bool: return q.dead).size()

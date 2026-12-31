@@ -6,6 +6,18 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Septième retour, 31 décembre 2026 : la cime et toute la carte jouées
+| Note | Tri | Ce qu'on en fait |
+|---|---|---|
+| « Les câbles se superposent aussi sur les puzzles » | Bug | La cime disparaît au-dessus d'un puzzle, et le câble du nord fait un détour. **Corrigé** |
+| « Certaines énigmes se contournent (exemple du fusible) » | Conception | Vrai pour les 9 lampes posées hors des puzzles : on faisait le tour de toutes. Il en reste 6, chacune en travers d'un passage étroit, avec une fenêtre ou un fusible de chaque côté pour l'ouvrir. Un test le vérifie. **Refait**, à juger |
+| « Certaines fenêtres ne semblent plus cacher de la lumière » | Conception | L'ombre marchait, mais ces fenêtres n'avaient plus de lampe près d'elles. Cinq ont été déplacées près d'une lampe ou d'une ronde. **Corrigé** |
+| « Certaines sources lumineuses sont non-bloquantes. Faut-il les enlever ? » | Conception | Oui [P] : une lampe qui ne barre rien est retirée ou déplacée |
+| « Colisée rond, arène carrée. GATEKEEPER n'a pas la même apparence » | Conception | Le dehors reste rond [D]. Dedans, c'est maintenant la vraie arène : fosse rectangulaire bleu roi, gradins violets, blocs rouges, et la même puce géante, endormie. **Refait**, à juger |
+| « Certains espaces sont visiblement accessibles, mais ne le sont pas » | Compréhension | L'herbe où l'on ne marche pas avait l'air d'une clairière : 265 taches. Un sous-bois serré la couvre. Plus grande tache restante : 57 cases de 10 px. **Corrigé** |
+| « La zone accessible est sans doute plus petite que prévu » | Compréhension | Mesuré dans sa sauvegarde : 99 % du sol a été vu. Le sol ne fait que 25 % du rectangle de la carte ; l'herbe trompeuse promettait le reste |
+| « Les combats sont devenus simples. Suis-je juste meilleur ? » | Réglage | Les deux, mais surtout le jeu : la difficulté s'arrêtait au 4e combat, et chaque Sentinelle battue rendait de la vie. Voir `DESIGN.md`. **Refait**, à juger |
+
 ## Sixième retour, 31 décembre 2026 : l'est et le colisée joués
 | Note | Tri | Ce qu'on en fait |
 |---|---|---|

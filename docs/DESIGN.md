@@ -167,7 +167,8 @@ Propositions [P] :
 - **Programmes.** Six arbres portent un nom et parlent quand elle passe. Maintenir le bouton de la souris sur l'un d'eux l'arrête : un passage s'ouvre, une ombre disparaît, ROGUE vient voir, et MODE 4 garde ses ressources (10 de vie en combat). Trois programmes arrêtés doublent les chances d'un joueur moyen contre le Gatekeeper. Rien n'y oblige : c'est un premier choix, que l'histoire pourra retenir.
 - **Traces.** Cinq documents à lire, pour l'histoire seulement.
 - **Dossiers reliés.** Entrer par l'un, sortir par l'autre. L'un d'eux mène à une cache.
-- **Fusible.** Il éteint une lampe pendant 6 secondes.
+- **Lampes libres.** Six, hors des puzzles. [P] Chacune barre un passage étroit : une lampe qu'on peut contourner n'a pas sa place. Elle s'ouvre avec une fenêtre posée à côté ou un fusible, et on peut toujours revenir.
+- **Fusible.** Il éteint une lampe pendant 6 secondes. Il y en a un de chaque côté.
 - **Fenêtres.** Posée sur une Sentinelle en patrouille, une fenêtre l'aveugle 7 secondes.
 
 ### La vie de Thread Forest
@@ -180,6 +181,7 @@ Propositions [P] :
 ### Le danger en exploration
 [D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller. [D] Les Sentinelles plus dangereuses et les combats plus fréquents sont un bon point : garder ce niveau.
 [P], en place :
+- **ROGUE s'énerve** : huit combats de plus en plus durs au lieu de quatre. Chaque combat gagné et chaque paire de programmes arrêtés fait monter d'un cran ; s'échapper ou tomber, non. Plus haut : un super-sbire, des annonces et des repos plus courts, moins de vie rendue. Une Sentinelle qui n'atteint pas son abri finit par renoncer.
 - Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
 - L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
 - L'adresse complète, ROGUE se tait et l'attend derrière la porte.
@@ -348,7 +350,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
-- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Thread Forest et le colisée sont en jeu. Dans le colisée, le sol reste à plat et le combat ne change pas : le mur, les gradins et les blocs montent autour.
+- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Thread Forest et le colisée sont en jeu. Dans le colisée, le sol reste à plat et le combat ne change pas : le mur, les gradins et les blocs montent autour. [P] Vu de la forêt, il est rond dehors et montre dedans la même fosse rectangulaire et le même Gatekeeper.
 - [D] **Les points d'arrêt sont des abris** : ni l'œil ni les patrouilles n'y voient. Un rond au bord net, qui protège aussi en combat de la lumière de ROGUE, pas des Sentinelles.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.

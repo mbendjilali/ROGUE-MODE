@@ -151,7 +151,7 @@ func _enter(v: Node2D, make: Callable) -> void:
 
 ## La grande carte : ses combats, et son sol, peint une seule fois.
 func _prepare(w: World, v: Node2D) -> void:
-	w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.fights, Fight.HUNTS.size()) - 1]))
+	w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.anger(), Fight.HUNTS.size() - 1)]))
 	w.guarded.connect(_through.bind(start_socket))
 	w.repaint.connect($Forest.refresh)
 	w.stopped.connect(v.on_stop)

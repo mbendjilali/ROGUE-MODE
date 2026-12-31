@@ -1,9 +1,9 @@
 extends SceneTree
 ## Joue les poursuites de la forêt, sans image et sans la sauvegarde : 21 combats, avec un robot qui fonce, un habile, un qui se cache sous
-## la fenêtre la plus proche, ou un qui fuit sans jamais frapper. plan : la composition, de 0 à 3 (Fight.HUNTS).
+## la fenêtre la plus proche, ou un qui fuit sans jamais frapper. plan : la composition, de 0 à 7 (Fight.HUNTS).
 ##   godot --headless --path game -s "$PWD/tools/hunt.gd" -- <fonceur|habile|cache|fuyard> <plan> [lieu, de 0 à 6 : lui seul]
-## Repère, le 31 décembre 2026, plans 1 et 3, sur 21 : fonceur 15 et 11 victoires, habile 18 et 19 (plus 2 fuites chaque fois), le fuyard
-## s'échappe 11 et 5 fois. Le robot « cache » perd toujours au lieu 5, où il n'y a aucune fenêtre. Un combat qui ne finit pas compte dans
+## Repère, le 31 décembre 2026, plans 0, 3 et 7, sur 21 : fonceur 18, 17 et 10 victoires ; habile 21, 21 et 20, en 4, 6 et 11 s ; le fuyard
+## s'échappe environ 9 fois à tous les plans. Un combat qui ne finit pas compte dans
 ## « sans fin » : il doit rester à 0 (avec un seul lieu choisi, les 18 combats non joués y sont comptés).
 
 const DT := 1 / 60.0

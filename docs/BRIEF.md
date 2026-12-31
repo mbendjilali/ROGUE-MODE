@@ -1,42 +1,28 @@
-# Brief : la cime de Thread Forest
+# Brief : la forêt tient ses promesses
 
-Étape 2 de `ROADMAP.md`, sur le plan accepté du level designer (`tools/monde/foret.py`, étage 1). Demandé par Moussa le 31 décembre 2026 : « Tu peux continuer ton dev. » La moitié est et le colisée sont acceptés : ils ne bougent plus.
+Septième retour de Moussa, 31 décembre 2026 (`ESSAIS.md`). La cime, brief précédent, est jouée ; elle reste comme elle est.
 
 ## Ce que le joueur doit vivre
-Grimper à une corde, sortir au-dessus des arbres, et voir d'un coup toute la forêt sous elle. Puis comprendre qu'un câble est court, mais nu : **on y court entre deux feuillages, quand ROGUE regarde ailleurs.** Au bout, voir l'arène du Gatekeeper avant d'avoir de quoi ouvrir sa porte.
+Ce qui a l'air ouvert est ouvert, ce qui a l'air fermé est fermé. Une lampe en travers du chemin est une question, et la réponse est à portée de vue. ROGUE devient plus dangereux à mesure qu'on lui résiste.
 
-## Le geste
-En bas, elle fabrique l'ombre avec des fenêtres. En haut il n'y a rien à déplacer : l'ombre, ce sont les feuillages, et il faut **choisir le moment**.
-
-| Règle | Valeur |
+## Les règles
+| Sujet | Règle |
 |---|---|
-| Hauteur de la cime | 400, la même partout |
-| Feuillage | Un rond. L'œil n'y voit rien, comme à un point d'arrêt |
-| Câble | Le seul autre endroit où marcher. L'œil l'y voit, elle y marche moins vite (70 %), et il grince quand elle y pose le pied : l'œil vient voir. 450 à 700 entre deux feuillages, 2 à 3 s |
-| Lampes et patrouilles | Ne montent pas jusque-là |
-| Monter à une corde | Fait du bruit : l'œil vient voir |
-| Prendre une corde | Seulement si on l'y envoie, ou si elle s'arrête dessus : passer devant ne suffit pas |
-| Vue sur un câble | Elle tombe au plus près, et le combat commence en bas, comme d'habitude |
-| Corde roulée | Se déroule d'en haut, une fois pour toutes (gardée dans la sauvegarde) |
-
-## Le plan
-| Feuillage | Centre | Ce qui y mène |
-|---|---|---|
-| Nord | 43, 9,5 | Corde, près du pont nord |
-| RECALL | 24,8, 17 | Corde, au nord-est de voice_memo |
-| THE HOLLOW | 76,6, 14,8 | Corde |
-| Couronne d'INIT | 51, 33 | Un anneau, au croisement de trois câbles |
-| CLEARING | 30,8, 38,8 | Corde **roulée** : le raccourci, à ouvrir d'en haut |
-| Le balcon | 87, 18,5 | Cul-de-sac : la vue plonge sur l'arène, où dort le Gatekeeper, et une trace [P] |
+| Sol interdit | Couvert d'un sous-bois serré. L'herbe nue veut dire : on peut marcher |
+| Lampe hors d'un puzzle | Barre un passage étroit. S'ouvre par une fenêtre voisine, ou un fusible de chaque côté |
+| Fenêtre | Près d'une lampe ou d'une ronde : elle sert à quelque chose |
+| Au-dessus d'un puzzle | Ni câble ni feuillage de la cime |
+| Combats de la forêt | Huit crans. Gagner et arrêter des programmes fait monter, fuir et tomber non |
+| Colisée vu de la forêt | Rond dehors, l'arène du combat dedans, avec le même Gatekeeper |
 
 ## Mesuré
-150 trajets par robot. En fonçant sans regarder : 20 % de chutes (8 % avant que le câble grince et la ralentisse). En attendant que l'œil s'éloigne : 11 %.
+Robots, 21 combats par cran : celui qui fonce gagne 18 fois au premier, 10 au dernier. L'habile gagne presque toujours ; ses combats passent de 4 à 11 secondes.
 
 ## Ce qu'on ne touche pas
-Le sol, les arbres de l'ouest, les puzzles, la règle de l'ombre, les combats. Une ancienne sauvegarde s'ouvre. Rien n'oblige à monter : le jeu se finit sans la cime.
+Les puzzles, l'arène et le combat du Gatekeeper, la règle de l'ombre, les sons. Une ancienne sauvegarde s'ouvre.
 
 ## Pas dans ce chantier
-Les corniches sous le bord, le saut vers THE SAG, un ennemi propre à la cime.
+Les corniches sous le bord, le saut vers THE SAG.
 
 ## Réussi si
-Moussa monte sans qu'on lui dise où, comprend seul que le feuillage protège, et retrouve la corde du CLEARING déroulée.
+Moussa ne se cogne plus à une fausse clairière, ouvre une lampe au lieu d'en faire le tour, et sent la différence entre le premier combat et le sixième.

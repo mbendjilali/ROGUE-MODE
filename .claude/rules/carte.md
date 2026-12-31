@@ -31,6 +31,9 @@ paths:
 - **Grande carte :** cases de 10 px sur 10400 × 6600, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 19 fenêtres au plus sur la carte (il y en a 19) : l'emplacement 19 de l'atlas (2880 × 2600, `ATLAS`, `main.gd`, `windows.gd`, `world_view.gd`) sert au dialogue de fin.
 - **L'ouest est figé [D] :** `tools/west.json` garde ses abris, sentiers et arbres, `map.py` ne tire au hasard qu'à l'est de `SEAM`. Dans `lamps`, `saves`, `links`, ajouter à la fin : les index servent aux fusibles, aux sauvegardes et aux tests. `ring` : le colisée vu du dehors, rien n'y pousse. `rooms` : la poche que garde `lock_4`.
 - Position d'une fenêtre en `float` séparés (double précision), pas en `Vector2`, pour rester d'accord avec `knots.js`.
+- **Lampes libres** (hors des nœuds : `lamps[FREE:]` dans `map.py`, à partir de la 10) : chacune barre un passage étroit et ne se contourne pas, sauf la 13, un raccourci. Elle s'ouvre par une fenêtre ou par un de ses deux fusibles, un de chaque côté. Le test `finds` (tableau `gates`) le prouve : une lampe ajoutée s'y ajoute. Elles sont posées après le tirage des arbres, pour ne pas les déplacer.
+- Toute fenêtre de la carte sert : près d'une lampe ou d'une ronde.
+- `World.anger()` : le cran du prochain combat (`Fight.HUNTS`).
 
 ## Pièges déjà rencontrés
 - Le premier point d'arrêt (`saves[0]`) est coupé du reste du sol : pour savoir si un endroit est accessible, partir de `saves[1]`. La chute de la cime ramenait toujours au dernier point d'arrêt.
@@ -58,3 +61,4 @@ paths:
 - Le tablier d'un pont dépasse le sol de 3 : à la même hauteur, l'herbe le coupait en biais selon la caméra. Un nom peint au sol (`Texts.SIGNS`) fait environ 30 de large par lettre : le garder loin des arbres et des fenêtres.
 - `world.gd` lit la carte en trois temps : `_raise` et `_survey` d'abord, puis nœuds, lampes, points d'arrêt. Ce qui dépend d'eux se calcule après.
 - Une fenêtre posée trop près d'une lampe est « illégale » dès le départ : toute position voisine est refusée, et elle paraît clouée. Le test `finds` les essaie toutes.
+- `Desktop` étend `World` : un nouveau nom de fonction dans `world.gd` peut déjà y être pris, et le jeu ne s'ouvre plus. Lancer aussi le test `desk`.

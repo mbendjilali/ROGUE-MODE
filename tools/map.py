@@ -176,6 +176,23 @@ for r0,n in [(70,30000),(44,30000),(26,30000)]:
         if any(math.hypot(x-a,y-b)<(r+c)*gap*.5+40 for i in (-1,0,1) for j in (-1,0,1) for a,b,c in cells[k[0]+i,k[1]+j]): continue
         cells[k].append((x,y,r)); woods.append([x,y,round(r)])
 
+# ---------- les lampes libres ----------
+# Les arbres viennent d'être tirés autour des anciennes places : les changer plus haut déplacerait toute la forêt.
+# Règle : une lampe se pose là où le chemin se resserre, devant quelque chose à gagner, et on n'en fait pas le tour (test « finds »).
+FREE=10
+lamps[FREE:]=[{"x":1930,"y":3350,"r":180},    # la cachette de l'ouest : la photo, ou le fusible
+ {"x":3570,"y":5620,"r":240},                 # celle du sud
+ {"x":4940,"y":840,"r":240},                  # celle du nord
+ {"x":7490,"y":3980,"r":180},                 # le raccourci vers l'est
+ {"x":9400,"y":4950,"r":210},                 # la cachette de l'est : le fusible
+ {"x":6700,"y":2940,"r":180}]                 # l'entrée de SCHEDULER
+breakers=[{"at":[2020,3120],"lamp":FREE},{"at":[1420,3060],"lamp":FREE},      # un de chaque côté : on ne reste pas enfermé
+ {"at":[9240,4730],"lamp":FREE+4},{"at":[9640,5060],"lamp":FREE+4},
+ {"at":[3840,5480],"lamp":FREE+1},{"at":[3240,5960],"lamp":FREE+1}]
+# Une fenêtre se pose près d'une lampe à couvrir ou sur le chemin d'une ronde : ailleurs elle ne cache rien.
+for w in wins:
+    w["x"],w["y"]={"uptime":(8900,4640),"birthday":(6360,2660),"memo":(4310,1205),"core":(5955,4175),"whoever":(4775,1080)}.get(w["file"],(w["x"],w["y"]))
+
 # ---------- le contour du trou ----------
 def outline(m):
     e={}; h,w=m.shape
@@ -205,8 +222,8 @@ for j in range(NY):
 # la cime : des feuillages (x, y, rayon, rayon du vide au milieu), des câbles de l'un à l'autre, des cordes (1 : roulée, elle ne s'ouvre que d'en haut).
 # À part de saves et de traces : y ajouter quelque chose ne déplace aucun arbre.
 sky={"decks":[[4300,950,240,0],[2480,1700,190,0],[7660,1480,230,0],[5100,3300,460,300],[3080,3880,220,0],[8700,1850,180,0],
-  [4600,1850,95,0],[4900,2380,90,0],[3080,1470,90,0],[3700,1210,95,0],[4080,3500,90,0],[3580,3650,90,0],[5960,2930,90,0],[6430,2500,95,0],[6930,2080,90,0],[8090,1820,90,0]],
- "lines":[[[4300,950],[4600,1850],[4900,2380],[5010,2920]],[[4300,950],[3700,1210],[3080,1470],[2480,1700]],[[4730,3380],[4080,3500],[3580,3650],[3080,3880]],[[5430,3120],[5960,2930],[6430,2500],[6930,2080],[7660,1480]],[[7660,1480],[8090,1820],[8700,1850]]],
+  [4600,1850,95,0],[4900,2380,90,0],[3500,1660,90,0],[3740,1290,95,0],[4080,3500,90,0],[3580,3650,90,0],[5960,2930,90,0],[6430,2500,95,0],[6930,2080,90,0],[8090,1820,90,0]],
+ "lines":[[[4300,950],[4600,1850],[4900,2380],[5010,2920]],[[4300,950],[3740,1290],[3500,1660],[2980,1760],[2480,1700]],[[4730,3380],[4080,3500],[3580,3650],[3080,3880]],[[5430,3120],[5960,2930],[6430,2500],[6930,2080],[7660,1480]],[[7660,1480],[8090,1820],[8700,1850]]],
  "ropes":[[4360,1080,0],[2550,1570,0],[7760,1400,0],[3150,4050,1]],"traces":[{"id":"view","at":[8760,1800]}]}
 d={"size":[W,H],"pieces":2,"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":[{"box":[6500,6120,420,330],"by":"lock_4"}],"exit":exit_,"eye":{"nodes":nodes,"roads":roads},
  "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky}

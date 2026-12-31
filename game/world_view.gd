@@ -254,8 +254,8 @@ func _balcony() -> float: var q := world.decks[World.BALCONY] if world.decks.siz
 
 func _sleeper() -> void:
 	var k := smoothstep(.5, 1, _balcony()) * (.7 + .3 * sin(_t * 2)); if k <= 0 or world.beaten: return
-	var p: Vector2 = forest.seen(Vector2(world.ring.x, world.ring.y), 176) + cam; _flat()
-	for q: Array in [[34, .18], [22, .3], [8, 1.0]]: draw_rect(Rect2(p - Vector2(q[0] * .5 + 4, 38 + q[0] * .5), Vector2(q[0] + 8, 76 + q[0])), Color("#ff5a3c" if q[0] > 8 else "#ffe0a0", q[1] * k))
+	var p: Vector2 = forest.seen(Vector2(world.ring.x, world.ring.y), 156) + cam; _flat()
+	for q: Array in [[18, .14], [10, .25], [4, .9]]: draw_rect(Rect2(p - Vector2(46 + q[0] * .5, q[0] * .5), Vector2(92 + q[0], q[0])), Color("#38e0d0" if q[0] > 4 else "#c8fff4", q[1] * k))
 
 ## Le pied d'une corde : un anneau de points, une flèche. Roulée : éteint.
 func _hold(p: Vector2, off: bool) -> void:

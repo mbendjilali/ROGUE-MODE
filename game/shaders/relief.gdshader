@@ -10,6 +10,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D board : filter_nearest, repeat_enable;
 uniform sampler2D board_is : filter_nearest, repeat_enable;
 uniform sampler2D sheet : filter_nearest, repeat_disable;
+uniform sampler2D wild : filter_linear, repeat_disable;      // 1 : la forêt épaisse, où l'on ne va pas
 uniform vec2 world_size;
 uniform vec2 cam;                         // le coin de l'écran sur la carte. Lampes, fenêtres, obstacles et marches sont comptés depuis lui, comme dans scene.gdshaderinc
 uniform float eye_x;                      // l'axe de l'œil
@@ -76,6 +77,12 @@ float haven(vec2 P) {
 	for (int i = 0; i < 4; i++) { vec4 h = hush[i]; vec2 q = abs(P - h.xy - h.zw * .5) - h.zw * .5; o = min(o, h.w < 0. ? length(P - h.xy) - h.z : length(max(q, 0.)) + min(max(q.x, q.y), 0.)); }
 	return o;
 }
+// Distance à la clôture d'un puzzle, pour un point de l'écran.
+float fence(vec2 P) {
+	float o = 1e4;
+	for (int i = 0; i < 4; i++) { vec4 h = hush[i]; if (h.z > 0. && h.w > 0.) { vec2 q = abs(P - h.xy - h.zw * .5) - h.zw * .5; o = min(o, length(max(q, 0.))); } }
+	return o;
+}
 // Ce que reçoit un point : la teinte des lampes, et la distance au bord de la lumière.
 vec3 lit(vec2 P, float zp, bool solid, out float sd) {
 	vec3 L = vec3(0.); sd = -1e5; float open_ = haven(P);
@@ -104,6 +111,32 @@ vec3 lit(vec2 P, float zp, bool solid, out float sd) {
 	return L;
 }
 
+// Le sous-bois : là où l'on ne marche pas, des buissons serrés, rangée par rangée, qui montent vers le haut de l'écran.
+// Rend sa couleur, et 1 s'il couvre ce point ; sinon, dans a, moins que rien : l'ombre à son pied.
+vec4 bush(vec2 p) {
+	const float ROW = 15., WIDE = 33.; p = floor(p / 3.) * 3. + 1.5;
+	if (texture(wild, p / world_size).r + texture(wild, (p + vec2(0., 20.)) / world_size).r + texture(wild, (p + vec2(0., 44.)) / world_size).r < .1) { return vec4(0., 0., 0., -.45 * step(.5, texture(wild, (p - vec2(0., 12.)) / world_size).r)); }
+	float row = floor((p.y + 44.) / ROW);
+	for (int i = 0; i < 4; i++) {
+		float y = row * ROW - p.y; if (y < 0.) { break; }
+		float slide = .5 * mod(row, 2.) + .3 * h1(vec2(row, 5.)), n = floor(p.x / WIDE + slide), id = h1(vec2(n, row)), dx = (p.x / WIDE + slide - n - .5) * 2.;
+		vec2 foot = vec2((n + .5 - slide) * WIDE, row * ROW);
+		if (texture(wild, foot / world_size).r > .5) {
+			float top = mix(24., 43., id) * (1. - .5 * dx * dx) - 6. * h1(vec2(floor(p.x / 6.), row));
+			if (y < top) {
+				float k = y / top; vec2 q = vec2(p.x + 6. * floor(y / 9.), y), leaf_ = floor(q / vec2(12., 9.)), in_ = floor(mod(q, vec2(12., 9.)) / 3.); float one = h1(leaf_ + row * 7.);
+				vec3 low = id > .975 ? vec3(.30, .20, .46) : id > .94 ? vec3(.46, .26, .18) : id > .45 ? vec3(.12, .33, .34) : vec3(.15, .35, .22), high = id > .975 ? vec3(.54, .44, .78) : id > .94 ? vec3(.72, .48, .32) : id > .45 ? vec3(.26, .64, .61) : vec3(.38, .68, .38);
+				vec3 c = mix(low, high, k * k * (.45 + .55 * one)) * (dx < -.2 ? 1.12 : dx > .5 ? .80 : 1.);
+				if (in_.y > 1.5 && one > .5) { c = mix(c, high, .30 + .35 * k); }      // une feuille est une petite fenêtre : sa barre de titre
+				if (y > top - 3.) { c = high * 1.12; }
+				return vec4(c, 1.);
+			}
+		}
+		row -= 1.;
+	}
+	return vec4(0.);
+}
+
 void vertex() {
 	is = CUSTOM0; of = CUSTOM1.xyz; tall_ = CUSTOM0.y; vec3 V = VERTEX, O = MODEL_MATRIX[3].xyz;
 	is.z += O.z; if (is.x < 8.5 || is.x > 12.5 || abs(is.x - 10.) < .5) { of.xy += vec2(O.x, -O.y); }      // un modèle copié ailleurs
@@ -127,7 +160,7 @@ vec2 ledge(vec3 p) {
 void fragment() {
 	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_, up_ = rise / 400.;
 	bool rope = is.x > 2.5 && is.x < 3.5 && is.z == 300., sky = is.z > 345. && !rope;                  // la cime : une trame légère vue d'en bas, pleine quand on y est
-	if (sky && bayer(pix) > mix(is.x > 2.5 && is.x < 3.5 ? .60 : .22, 1.1, up_)) { discard; }
+	if (sky && bayer(pix) > mix((is.x > 2.5 && is.x < 3.5 ? .42 : .22) * smoothstep(0., 60., fence(pix * 3.)), 1.1, up_)) { discard; }      // vue d'en bas, elle s'efface au-dessus d'un puzzle
 	if (!sky && !rope && at.z > 385. && up_ > .5) { discard; }
 	bool steps = is.x > 6.5 && is.x < 7.5, floor_ = is.x > 15.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, cable = is.x > 2.5 && is.x < 3.5, thing = is.x > 8.5 && is.x < 15.5, live_leaf = is.x > 12.5 && is.x < 13.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
 	if (is.x > 14.5 && is.x < 15.5) {                       // UPTIME, tout en bas : des toits noirs, des fenêtres allumées, des rues qui bougent
@@ -142,6 +175,9 @@ void fragment() {
 	} else {
 	if ((leaf || trunk || skirt || pane) && at.z > is.z + 14. && length(pix - her_at) < 27. + 14. * by) { discard; }      // ce qui passe devant elle s'écarte
 	vec3 a = texture(board, g / world_size).rgb, w = texture(board_is, g / world_size).rgb, glow = vec3(0.);
+	vec4 wood = is.x < .5 ? bush(g) : vec4(0.);
+	if (wood.a > .5) { a = wood.rgb; w = vec3(0.); } else { a *= 1. + wood.a; }
+	if (blade && texture(wild, vec2(of.x, of.y) / world_size).r > .4) { discard; }
 	if (!ground) { a = texture(sheet, g / 3. / SHEET).rgb; w = vec3(0., 0., 0.); }
 	float level = clamp((ground ? at.z : is.z) / 110., -1., 1.);
 	if (cliff) {                            // une falaise : l'herbe qui déborde, la terre claire en colonnes, des racines, le pied sombre
@@ -212,7 +248,7 @@ void fragment() {
 	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid || floor_, sd);
 	if (sky && !cable) { L = vec3(0.); }      // l'œil ne voit rien dans un feuillage
 	if (thing && !pane) { L = min(L, vec3(1.)) * .55; }
-	if (probe > .5) { ALBEDO = ground ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
+	if (probe > .5) { ALBEDO = ground && wood.a < .5 ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
 	else {
 		// un étage se reconnaît à sa teinte : bleu et sombre en bas, vert au milieu, clair et chaud en haut
 		vec3 air = level < 0. ? mix(vec3(1.15), vec3(.62, .84, 1.26), -level) : mix(vec3(1.15), vec3(1.85, 1.62, .95), level);
