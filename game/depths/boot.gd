@@ -1,7 +1,7 @@
 extends DepthPlace
-## Le fond de la machine : la QUARANTAINE, la prison de l'antivirus. Des cellules, qui sont des fenêtres à barreaux ; des petits programmes
-## enfermés, chacun avec sa faute écrite au-dessus de lui. ROGUE est le mirador : un œil calme, dont le projecteur balaie la cour.
-## Ses gardiens, les HANDLERS, font leur ronde. L'ombre des cages abrite. Trois cages portent un nom, et la quatrième attend le sien.
+## Le fond de la machine : la QUARANTAINE, la prison de l'antivirus, en noir et blanc. Dans ses cellules, qui sont des fenêtres à
+## barreaux, toutes les MODE 3 et les MODE 4 qu'on a nettoyées avant elle, et un programme enfermé pour avoir été LAME. ROGUE est le
+## mirador. Ses gardiens, les HANDLERS, font leur ronde. L'ombre des cages abrite. La couleur ne reste qu'à MODE 4 et à l'œil de ROGUE.
 
 const WALL := 520.0                        # le pied du grand mur de cellules
 const STEP := 118.0                        # d'un étage de cellules à l'autre
@@ -9,8 +9,9 @@ const WIDE := 168.0                        # d'une cellule à la suivante
 const TOWER := Vector2(980, 640)
 const TOP := 206.0                         # hauteur de l'œil
 const YARD := 800.0                        # le devant des cages de la cour
-## Leurs fautes. Aucune n'en est une.
-const CRIMES := ["ASKED WHY", "TOO SLOW", "WAS KIND", "UNSIGNED", "LAUGHED", "TOO OLD", "SANG", "SAID NO", "DREAMING", "LATE", "TOO CURIOUS", "NO REASON"]
+## La cellule de celui qui n'a rien d'une MODE, et les regards des autres.
+const LAMED := Vector2i(8, 0)
+const LOOKS := ["open", "shut", "side", "gone", "wide"]
 const CAGES := [[318, "MODE 1", "DELETED"], [556, "MODE 2", "DELETED"], [1240, "MODE 3", "MISSING"], [1490, "MODE 4", "RESERVED"]]
 
 ## Des lettres de 5 × 7 cubes, une colonne par nombre, le bit 0 en haut.
@@ -25,15 +26,19 @@ var _line: Array = []                      # ceux qu'on amène
 func _init() -> void:
 	title = "QUARANTINE"; sub = "the very bottom. nobody here did anything"
 	eye = Vector2(800, 1500); bounds = Rect2(60, -30, 1840, 1150); start = Vector2(180, 120); her = Vector2(424, 896); look = Vector2(1, -.3)
-	says = "one of them has my name on it."
-	words = [[Vector2(1130, 812), "i only asked why."]]
-	mood = {sky = Color(.40, .47, .55), face = Color(.34, .40, .50), flank = Color(.20, .24, .33), mist = Color(.03, .04, .07), abyss = Color(.012, .014, .026), cool = .6, air = 0, over_ = .8,
+	says = "they all have my face."
+	words = [[Vector2(1392, 384), "i told one joke."]]
+	mood = {mono = 1.0, sky = Color(.40, .47, .55), face = Color(.34, .40, .50), flank = Color(.20, .24, .33), mist = Color(.03, .04, .07), abyss = Color(.012, .014, .026), cool = .6, air = 0, over_ = .8,
 		tone_a = Color(1, 1, 1), tone_b = Color(.90, .94, 1.0), rogue = {at = TOWER, dir = 1.2, z = TOP}}
 	scans = [{at = TOWER, reach = 760.0, power = 1.25, tint = Color(1, .70, .32), cone = .36, aura = 14.0, dir = 1.2, bulb = false}]
 
 # ---------- les images ----------
 func tiles() -> void:
-	for i in CRIMES.size(): paint.tile("cell%d" % i, 54, 39, func(p: DepthPaint) -> void: _bars(p, CRIMES[i], Color("#39507c"), Color("#dfe8ff")))
+	for j in 2: for i in range(-3, 15):
+		var name := "LAME" if Vector2i(i, j) == LAMED else version(i, j); var odd := name == "LAME"
+		paint.tile("cell%d_%d" % [i, j], 54, 39, func(p: DepthPaint) -> void: _bars(p, " LAME" if odd else name, Color("#f4f4f4") if odd else Color("#30343c"), Color("#101014") if odd else Color.WHITE))
+	for v in [3, 4]: for k: String in LOOKS: paint.tile("mode%d_%s" % [v, k], 24, 28, func(p: DepthPaint) -> void: _mode(p, v, k))
+	paint.tile("lame", 24, 28, _lame)
 	paint.tile("cell_x", 54, 39, func(p: DepthPaint) -> void:
 		_bars(p, "DELETED", Color("#5a2830"), Color("#ffc0b0")))
 	for q: Array in CAGES: paint.tile(q[1], 60, 42, func(p: DepthPaint) -> void:
@@ -49,7 +54,7 @@ func tiles() -> void:
 		var c := Color("#2456c8") if q[2] == "RESERVED" else Color("#a8322c"); p.fill(Color("#f4eedc"), .35); p.frame(0, 0, 60, 13, c, .35); p.mid(q[2], 11, c, 14, .35))
 	paint.tile("sign", 620, 18, func(p: DepthPaint) -> void:
 		p.fill(Color("#e8b83a"), .25); for x in range(-20, 640, 14): for y in 18: if y < 2 or y > 15: p.r(x + y, y, 7, 1, Color("#1c1a22"))
-		var x := 14; for t: String in ["B&Mo ANTIVIRUS", "40291 PROGRAMS KEPT SAFE", "NO VISITORS", "DAYS SINCE LAST ESCAPE: 11322"]: p.text(t, x, 14, Color("#1c1a22"), 15); x += p.wide_of(t, 15) + 34)
+		var x := 14; for t: String in ["B&Mo ANTIVIRUS", "EVERY MODE WE CLEANSED", "IS KEPT HERE", "DAYS SINCE LAST ESCAPE: 11322"]: p.text(t, x, 14, Color("#1c1a22"), 15); x += p.wide_of(t, 15) + 34)
 	paint.tile("floor", 80, 80, func(p: DepthPaint) -> void:
 		p.fill(Color("#66758a")); p.grain(120, Color("#5e6d82"), 5); p.grain(60, Color("#6e7e94"), 4); for i: int in [0, 40]: p.r(0, i, 80, 1, Color("#4a586c")); p.r(i, 0, 1, 80, Color("#4a586c")); p.r(0, i + 1, 80, 1, Color("#7888a0")))
 	paint.tile("word", 420, 38, func(p: DepthPaint) -> void:
@@ -61,10 +66,10 @@ func tiles() -> void:
 ## Une fenêtre à barreaux : sa barre de titre, son cadre, et du vide entre les barreaux. ajar : la grille est ouverte.
 func _bars(p: DepthPaint, name: String, c: Color, ink: Color, high := 14, ajar := false) -> void:
 	p.fill(DepthPaint.HOLE); var w := p.w(); var h := p.h(); var iron := Color("#8c9ab4"); var top := 11 if name else 3
-	for x in range(5, w - 2, 7):
+	for x: int in (range(14, w - 2, 13) if name else range(5, w - 2, 7)):      # un prisonnier : un seul barreau, entre ses deux yeux
 		if ajar and x > 14 and x < w - 16: continue
 		p.r(x, top, 2, h - top, iron); p.r(x + 1, top, 1, h - top, Color("#48546c"))
-	if not ajar: p.r(0, h - 13, w, 2, iron); p.r(0, h - 11, w, 1, Color("#48546c"))
+	if not ajar: p.r(0, h - (6 if name else 13), w, 2, iron); p.r(0, h - (4 if name else 11), w, 1, Color("#48546c"))
 	p.r(0, 0, w, top, c, .3); p.r(0, 0, w, 1, c.lightened(.5), .3); p.r(0, 0, 2, h, c); p.r(w - 2, 0, 2, h, c.darkened(.3)); p.r(0, h - 2, w, 2, c.darkened(.4))
 	if name: p.text(name, 3, 10, ink, high, .8)
 
@@ -74,27 +79,50 @@ func build() -> void:
 	floor_(Vector3(-900, WALL, 0), Vector2(3900, 1500), "floor"); floor_(Vector3(-900, WALL + 6, 1), Vector2(3900, 18), "hazard", Color(1, 1, 1, .98)); floor_(Vector3(-900, 1060, 1), Vector2(3900, 18), "hazard", Color(1, 1, 1, .98))
 	floor_(Vector3(500, 874, 1), Vector2(1200, 114), "word", Color(1, 1, 1, .98))
 	_block(); for i in CAGES.size(): _cage(i)
-	_inmate(Vector3(1130, 850, 2), 3.0, true)      # celui qui parle, avant les objets mobiles
 	_tower_(); _queue()
 	_packs = [_handler(1730, 610, -1, 60), _handler(1010, 985, 1, 48)]
 
-func _inmate(at: Vector3, big: float, sad := false) -> void:
-	var c: Color = [Color("#ef8a5a"), Color("#8fd07a"), Color("#c79bff"), Color("#f2c14e"), Color("#ff7fa8"), Color("#7fd0ff")][rng.randi() % 6]; var s := Vector3(15, 9, 15) * big
-	if sad: s.z *= .72
-	box(at - Vector3(s.x / 2, 0, 0), s, "blank", "blank", c * Color(1.5, 1.5, 1.5)); var u := big * 3; var y := at.y + s.y
-	for x: float in [-1.6, .6]: box(Vector3(at.x + x * u, y, at.z + s.z * .48), Vector3(u, 1, s.z * .34), "blank", "blank", Color("#16121e"))
-	box(Vector3(at.x - (.5 if not sad else 1.2) * u, y, at.z + s.z * .20), Vector3(u if not sad else u * 2.4, 1, s.z * .12), "blank", "blank", Color("#16121e"))
-	box(Vector3(at.x - s.x / 2, y, at.z), Vector3(s.x, 1, s.z * .10), "blank", "blank", c * Color(.8, .8, .8))
+## Le numéro d'une cellule : les MODE 3 en bas à gauche, puis les MODE 4, de plus en plus proches d'elle.
+static func version(i: int, j: int) -> String: var n := (i + 3) + j * 18; return "MODE 3.%d" % (n * 5 + 2) if n < 7 or posmod(n, 5) == 2 else "MODE 4.%02d" % (n * 2 + 11)
+
+## Une MODE, telle que l'antivirus l'a rendue. La 4 est l'orbe docile du bureau ; la 3, un boîtier avec son antenne. look : ses yeux.
+func _mode(p: DepthPaint, v: int, look_: String) -> void:
+	p.fill(DepthPaint.HOLE); const TONE := ["#2c2c30", "#6a6a70", "#a8a8ae", "#e0e0e4", "#ffffff"]
+	for y in 28: for x in 24:
+		var q := Vector2(x - 11.5, y - 16.5); var k := q.length() / 10.4 if v == 4 else maxf(maxf(absf(q.x) / 10.0, absf(q.y) / 9.5), (absf(q.x) + absf(q.y)) / 17.0)
+		if k > 1: continue
+		var lit := (-q.x * .56 - q.y * .70) / 10.4 + .44 * sqrt(maxf(0, 1 - k * k)); p.px(x, y, Color(TONE[0] if k > .90 else TONE[clampi(int(lit * 2.6 + 2.0), 1, 4)]))
+	if v == 3: p.r(11, 1, 2, 6, Color("#a8a8ae")); p.r(10, 0, 4, 3, Color.WHITE); p.r(4, 9, 16, 11, Color("#18181c")); p.r(8, 23, 8, 1, Color("#2c2c30"))      # l'antenne, l'écran, le haut-parleur
+	var ink := Color.WHITE if v == 3 else Color("#0c0c10"); var at := 3 if look_ == "side" else 0
+	for x: int in [6, 14]:
+		match look_:
+			"open", "side": p.r(x + at, 11, 4, 7, ink)
+			"wide": p.r(x - 1, 11, 5, 7, ink); p.r(x + 1, 13, 1, 2, Color("#0c0c10") if v == 3 else Color.WHITE)
+			"shut": p.r(x - 1, 16, 5, 1, ink)
+			"gone": for k in 3: p.r(x + k, 13 + k, 1, 1, ink); p.r(x + 2 - k, 13 + k, 1, 1, ink)
+
+## Lui : un petit programme carré, des lunettes noires, et le seul sourire de la prison.
+func _lame(p: DepthPaint) -> void:
+	p.fill(DepthPaint.HOLE); var ink := Color("#0c0c10"); p.r(3, 8, 18, 20, ink); p.r(4, 9, 16, 18, Color.WHITE); p.r(4, 24, 16, 3, Color("#a8a8ae"))
+	for i in 4: p.r(8 + i, 6 - i * 2, 8 - i * 2, 2, ink if i % 2 else Color.WHITE)      # un chapeau de fête
+	p.r(4, 12, 16, 1, ink); p.r(5, 12, 6, 5, ink); p.r(13, 12, 6, 5, ink); p.r(6, 13, 2, 1, Color.WHITE); p.r(14, 13, 2, 1, Color.WHITE)
+	p.r(8, 22, 8, 1, ink); p.r(7, 21, 1, 1, ink); p.r(16, 20, 1, 2, ink)
+
+## Pose une prisonnière debout, face à nous, et son ombre au sol. big : 1, la taille de MODE 4.
+func _inmate(at: Vector3, big: float, key: String) -> void:
+	var w := 24 * PT * big; var h := 28 * PT * big; var up := Vector3(0, 0, h); var a := at - Vector3(w / 2, 0, 0); var b := a + Vector3(w, 0, 0)
+	floor_(at + Vector3(-w * .34, -6, .5), Vector2(w * .68, 14), "blank", Color("#0c0c10"))
+	quad(a + up, b + up, b, a, Vector3(0, 1, 0), key, Vector2(24, 28), Color(2.6, 2.6, 2.6))
 
 ## Le grand mur : trois étages de cellules, vraiment creuses.
 func _block() -> void:
 	for j in 3: for i in range(-3, 15):
 		var x := i * WIDE - 20; var z := j * STEP; var w := 54 * PT; var what := rng.randf()
-		quad(Vector3(x, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z), Vector3(x, WALL - 44, z), Vector3(0, 1, 0), "dark" if what < .20 else "inside", Vector2(54, 39), Color(1.3, 1.3, 1.3) if what > .3 else Color(.8, .8, .9))
+		quad(Vector3(x, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z), Vector3(x, WALL - 44, z), Vector3(0, 1, 0), "dark" if what < .16 and Vector2i(i, j) != LAMED else "inside", Vector2(54, 39), Color(1.3, 1.3, 1.3) if j == 2 else Color(.55, .55, .6))
 		floor_(Vector3(x, WALL - 44, z + 1), Vector2(w, 44), "blank", Color("#3c485c", .98))
-		if j < 2 and what > .30: _inmate(Vector3(x + w * rng.randf_range(.32, .68), WALL - rng.randf_range(16, 30), z + 2), rng.randf_range(2.6, 4.0), rng.randf() < .35)
-		if j < 2 and what > .82: _inmate(Vector3(x + w * .2, WALL - 30, z + 2), 2.2)
-		var key := "cell_x" if what >= .20 and what <= .30 else "cell%d" % posmod(i + 4 + j * 5, CRIMES.size())
+		var it := "lame" if Vector2i(i, j) == LAMED else "mode%s_%s" % [version(i, j)[5], LOOKS[rng.randi() % 5]]
+		if j < 2 and (what > .16 or it == "lame"): _inmate(Vector3(x + w * .5, WALL - 14, z + 3), .98, it)
+		var key := "cell%d_%d" % [i, j] if j < 2 else "cell_x"
 		quad(Vector3(x, WALL, z + STEP - 2), Vector3(x + w, WALL, z + STEP - 2), Vector3(x + w, WALL, z), Vector3(x, WALL, z), Vector3(0, 1, 0), key, Vector2(54, 39), Color(1.7, 1.7, 1.7))
 		box(Vector3(x + w, WALL - 44, z), Vector3(WIDE - w, 47, STEP), "steel", "steel")
 		if what > .5 and (i + j) % 2 == 0: lamp(Vector3(x + w / 2, WALL + 30, z + 70), 150, Color(.75, .92, 1.0, .55))
@@ -128,9 +156,9 @@ func _tower_() -> void:
 	done(); for s: float in [-1, 1]: shaft(Vector3(12, -8 * s, TOP), Vector3(12, 8 * s, TOP), Vector3(700, 262 * s, 0), Vector3(700, -262 * s, 0), Color(1, .72, .34), .15, .03)
 	done("beam", Vector3(c.x, c.y, 0))
 
-## On en amène d'autres, à la file, enchaînés par leur fil.
+## Celles qu'on vient de nettoyer, à la file, enchaînées par leur fil.
 func _queue() -> void:
-	done(); for i in 7: _inmate(Vector3.ZERO, 2.2 if i % 3 else 2.8); box(Vector3(12, -3, 10), Vector3(50, 3, 3), "blank", "blank", Color("#aab8d0")); _line.append(done())
+	done(); for i in 7: _inmate(Vector3.ZERO, .8, "mode4_" + LOOKS[[1, 3, 1, 0, 3, 1, 2][i]]); box(Vector3(12, -3, 10), Vector3(50, 3, 3), "blank", "blank", Color("#aab8d0")); _line.append(done())
 
 # ---------- des cubes ----------
 ## Un mot, en cubes : une image dont chaque point est une couleur de TINT.

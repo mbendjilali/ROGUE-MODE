@@ -10,6 +10,7 @@ uniform int air = 0;                      // 1 pluie, 2 poussière, 3 eau, 4 bra
 uniform vec3 air_tint = vec3(1.);
 uniform vec3 grade_low = vec3(0.);        // les couleurs du lieu : ombres et clairs
 uniform vec3 grade_high = vec3(1.);
+uniform float mono = 0.;                  // 1 : le lieu a perdu ses couleurs. Seule MODE 4 garde les siennes
 uniform vec4 bulb[4];                     // les lampes qui menacent : x, y, présence, 1 : dans une douille
 uniform vec2 body[7];
 uniform vec2 look;
@@ -73,6 +74,7 @@ void fragment() {
 	float l = dot(c, vec3(.3, .59, .11));
 	c = grade_low + c * (grade_high - grade_low);
 	c = floor(max(c, 0.) * 21. + .5 + by * .95) / 21.;      // une trame fine : les dégradés sont des points
+	if (mono > 0.) { float k = clamp((dot(c, vec3(.3, .59, .11)) - .07) / .48, 0., 1.); k = k * k * (3. - 2. * k); c = mix(c, vec3(floor(k * 6. + .5 + by * .9) / 6.), mono); }
 	c = her(c, P, 0.);
 	COLOR = vec4(c, 1.);
 }

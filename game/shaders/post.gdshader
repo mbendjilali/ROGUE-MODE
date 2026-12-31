@@ -17,6 +17,7 @@ uniform float evil;                     // 1 en combat : la lampe est un œil ro
 uniform float sun = 0.;                 // 1 : ce n'est encore que le soleil du fond d'écran
 uniform float iris;                     // 1 : l'œil de ROGUE au repos, ambré, pupille ronde
 uniform float cool;                     // 1 sur la grande carte : couleurs de nuit
+uniform float mono = 0.;                // 1 : un lieu en noir et blanc, aux blancs éclatants. La couleur des êtres reste
 uniform vec4 pane;                      // carte ouverte : elle passe par-dessus la lampe, et rien ne la déchire
 uniform vec3 veil;                      // passage d'un lieu à l'autre : direction, et part de l'écran couverte de noir
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
@@ -47,7 +48,7 @@ void fragment() {
 	// la lampe : une boule de verre
 	vec2 q = P - lamp;
 	float R = 33., d = length(q);
-	vec3 warm = mix(vec3(1., .70, .42), vec3(1., .13, .08), evil);
+	vec3 warm = mix(mix(vec3(1., .70, .42), vec3(1.), mono), vec3(1., .13, .08), evil);
 	c += warm * (.50 * exp(-max(d - R, 0.) / 15.) + .22 * exp(-max(d - R, 0.) / 75.) + .07 * exp(-max(d - R, 0.) / 250.)) * flick * bare;
 	if (d < R + 1. && bare > 0.) {
 		float u = clamp(d / R, 0., 1.), lens = 1. - sqrt(max(1. - u * u * .99, 0.));
@@ -68,7 +69,7 @@ void fragment() {
 		if (iris > 0.) {
 			vec2 e = z - gaze * .36;
 			float open_eye = dot(gaze, gaze), l = length(e);
-			g = mix(g, g * .45 + vec3(1., .60, .20) * (.55 + .5 * smoothstep(.62, .30, l)), iris * open_eye * smoothstep(.70, .60, l));
+			g = mix(g, g * mix(.45, .08, mono) + mix(vec3(1., .60, .20), vec3(1., .50, .06), mono) * (.55 + .5 * smoothstep(.62, .30, l)), iris * open_eye * smoothstep(.70, .60, l));
 			g = mix(g, vec3(.05, .02, .02), iris * open_eye * smoothstep(.31, .25, l));
 			g += vec3(1., .95, .85) * .8 * iris * open_eye * smoothstep(.10, .04, length(e - vec2(-.12, -.14)));
 			g = mix(g, vec3(.10, .06, .07), iris * (1. - open_eye) * (.72 + .28 * step(abs(z.y - .10 + .12 * z.x * z.x), .06)));      // paupière close, une fente d'ambre
@@ -91,12 +92,14 @@ void fragment() {
 
 	// halo et couleurs
 	vec3 b = S(P, 3.) * .3 + S(P, 4.) * .35 + S(P, 5.) * .35;
-	c += b * b * .30 + max(b - .45, 0.) * mix(mix(vec3(.62, .22, .08), vec3(.62, .06, .05), evil), vec3(.14, .24, .52), cool * .7 * (1. - evil)) * .5;
+	c += b * b * .30 + max(b - .45, 0.) * mix(mix(vec3(.62, .22, .08), vec3(.62, .06, .05), evil), vec3(.14, .24, .52), cool * .7 * (1. - evil)) * .5 * (1. - mono);
 	c = mix(c, 1. - .3 * exp(-(c - .7) / .3), step(.7, c));
 	float l = dot(c, vec3(.3, .59, .11));
 	c = mix(vec3(l), c, .84);
 	c = mix(c, c * c * (3. - 2. * c), .30);
 	c = vec3(.030, .020, .036) + c * (mix(vec3(1., .955, .875), vec3(.93, .97, .98), cool) - vec3(.030, .020, .036));
+
+	if (mono > 0.) { float w = max(c.r, max(c.g, c.b)), grey = 1. - smoothstep(.04, .14, w - min(c.r, min(c.g, c.b))); c = mix(c, vec3(mix(w * w * 1.1, 1.06, smoothstep(.62, .84, w))), mono * grey); }
 
 	// tube : lignes de balayage, triades, bande qui défile
 	l = clamp(dot(c, vec3(.3, .59, .11)), 0., 1.);

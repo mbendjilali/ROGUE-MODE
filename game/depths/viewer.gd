@@ -59,7 +59,7 @@ func enter(i: int) -> void:
 	place.paint.queue_redraw(); _ink.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_base = place.start; cam = _base; _tail.clear(); over.place = place; over.number = i + 1; over.of = PLACES.size()
 	_scene.set_shader_parameter("air", 0); for k: String in ["air_tint", "grade_low", "grade_high"]: _scene.set_shader_parameter(k, Vector3.ZERO if k == "grade_low" else Vector3.ONE)
-	_post.set_shader_parameter("cool", 1.0); _post.set_shader_parameter("evil", 0.0)
+	_post.set_shader_parameter("cool", 1.0); _post.set_shader_parameter("evil", 0.0); for m: ShaderMaterial in [_scene, _post]: m.set_shader_parameter("mono", 0.0)
 	for k: String in place.mood:
 		var v: Variant = place.mood[k]; if v is Color: v = Vector3(v.r, v.g, v.b)
 		for m: ShaderMaterial in [place.solid, _scene, _post]: m.set_shader_parameter(k, v)

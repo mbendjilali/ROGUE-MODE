@@ -6,6 +6,15 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Quatrième retour, 31 décembre 2026
+| Note | Ce qu'on en fait | État |
+|---|---|---|
+| « La forêt répond entièrement à mes attentes. Elle est validée. » | Elle devient la référence [D] et entre dans le jeu | Étape 2 |
+| « Le fond : c'est une prison au premier coup d'œil. » Tout en noir et blanc, avec des blancs très blancs | Le décor perd ses couleurs. MODE 4 et l'œil de ROGUE gardent les leurs | **Livré**, à juger |
+| Les prisonniers : les précédentes MODE 3 et MODE 4, plus un, pour avoir été LAME | Une cellule par version, avec son numéro ; une seule cellule LAME | **Livré**, à juger |
+| ROGUE paroxysmique : dégoûtant et terrifiant, mais « rien à voir avec le style graphique du jeu » | Même dessin, repeint comme le jeu : points de 3 unités, cinq tons par matière, trame, contour | **Livré**, à juger |
+| « Puis on passe à l'étape 2 » | La grande carte en vrais volumes | En cours |
+
 ## Troisième retour, 31 décembre 2026
 
 | Note | Cause | Ce qu'on en fait | État |

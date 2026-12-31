@@ -35,6 +35,9 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 - **Un objet repeint oblige à regarder ses voisins :** les nouvelles attaques ont rendu l'épée et le bouclier pauvres. Tout ce que MODE 4 tient est en points de 3.
 - Musiques et bruitages actuels approuvés : ne pas y toucher sans demande. Un seul thème, tout le reste en est une variation. Un son par geste.
 
+- **Même un boss partage le style du jeu :** points de 3 unités, cinq tons par matière, trame, contour. ROGUE paroxysmique, rendu en volumes lisses, était terrifiant mais « rien à voir avec le jeu ».
+- **Un lieu peut n'avoir qu'une idée de couleur.** QUARANTINE est en noir et blanc : MODE 4 y devient la seule chose vivante.
+
 ## Méthode
 1. Regarder l'image d'avant, puis celle d'après, à taille réelle, agrandie, et en vignette.
 2. Pour une affaire de goût (personnage, boss), montrer deux à quatre propositions : Moussa juge en voyant.
