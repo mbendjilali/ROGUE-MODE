@@ -3,7 +3,7 @@ extends Control
 ## Une image de 536 x 302 points montre le décor en volume (relief.gdshader) ; screen.gdshader la pose à l'écran avec MODE 4 ; puis
 ## le verre du moniteur, celui du jeu (post.gdshader).
 
-const PLACES: Array[String] = ["forest", "city", "west", "leak", "mine", "hell", "home", "port"]
+const PLACES: Array[String] = ["forest", "city", "west", "leak", "mine", "boot", "home", "port"]
 const LOW := Vector2i(536, 302)
 const Over := preload("res://depths/over.gd")
 
