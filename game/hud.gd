@@ -315,7 +315,7 @@ func _goal(p: Vector2, n: int, name: String, c: Color, done: bool, side := 0.0) 
 	_rect(x, p.y - 49, w, 26, Color(.05, .03, .07, .88)); _rect(x, p.y - 25, w, 3, c)
 	_text(name, x + w / 2, p.y - 36, 24, PAPER if not done else MUTED, TITLE, 0, 1)
 
-## Le terrain, sur la carte : le haut plus clair, le bas plus bleu, la falaise, le trou noir, les escaliers rayés, les ponts jusqu'où ils vont.
+## Le terrain, sur la carte : le haut plus clair, le bas plus bleu, la falaise, le trou noir, les escaliers rayés, les ponts.
 func _relief(r: Rect2, k: float) -> void:
 	var t := Transform2D(0, Vector2(k, k), 0, r.position)
 	var frame := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
@@ -327,9 +327,7 @@ func _relief(r: Rect2, k: float) -> void:
 		var b: Rect2 = t * (a[0] as Rect2); draw_rect(b.grow(3), Color("#140a10"))
 		for i in 4: draw_rect(Rect2(b.position + Vector2(0, i * b.size.y / 4), Vector2(b.size.x, b.size.y / 4 - 2)), Color("#dfe6ff"))
 	for a: Array in world.bridges:
-		var b: Rect2 = a[0]; var s := b.size
-		if a[2] < 1: s.x *= a[2]             # inachevé : il s'arrête dans le vide
-		draw_rect(t * Rect2(b.position, s), Color("#a08cc8"))
+		draw_rect(t * (a[0] as Rect2), Color("#a08cc8"))
 
 func _draw_region() -> void:
 	_rect(0, BAR, 1600, 864, Color(.04, .02, .06, .55))

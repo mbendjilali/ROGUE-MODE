@@ -23,7 +23,6 @@ static func tier_at(tint: int, w: int, odd: int) -> Vector2: return Vector2(452 
 static func body_at(tint: int) -> Vector2: return Vector2(452 + (tint % 2) * 54, 306 + tint / 2 * 38) * 3
 static func leaf_at(tint: int, i: int) -> Vector2: return Vector2(452 + i * 21, 384 + tint * 15) * 3
 const LOADING := Vector2(452, 460) * 3    # 34 × 14 points
-const SHUT := Vector2(488, 460) * 3       # la pancarte des ponts pas encore ouverts, même taille
 const EDGE := Vector2(452, 446) * 3       # la barre de titre des falaises, 140 × 13. Même place dans sol.gdshader
 
 static func panel_at(i: int) -> Vector2: return Vector2(452 + (i % 4) * 36, 20 + (i / 4) * 24) * 3
@@ -92,7 +91,6 @@ func _plates() -> void:
 	_box(EDGE, 0, 0, 140, 13, Color("#2f57a8")); _box(EDGE, 0, 0, 140, 1, Color("#a4c4ff")); _box(EDGE, 0, 1, 140, 1, Color("#5a88dc")); _box(EDGE, 0, 12, 140, 1, Color("#142450"))
 	_write("FOREST.EXE", EDGE + Vector2(4, 2) * 3, Color.WHITE, 2)
 	for k in 3: _box(EDGE, 104 + k * 10, 3, 8, 7, Color("#e8dcc0") if k < 2 else Color("#ff9a5a")); _box(EDGE, 106 + k * 10, [8, 5, 6][k], 4, 1, Color("#2a2030"))
-	_box(SHUT, 0, 0, 34, 14, Color("#5a2020")); _box(SHUT, 1, 1, 32, 12, Color("#c8a23c")); _write("NOT YET", SHUT + Vector2(3, 4) * 3, Color("#2a1a10"))
 	_box(LOADING, 0, 0, 34, 14, Color("#1f6a3c")); _box(LOADING, 1, 1, 32, 7, Color("#2f8a3c")); _write("LOADING", LOADING + Vector2(3, 2) * 3, Color.WHITE); _box(LOADING, 1, 8, 32, 5, Color("#f0ead8")); _box(LOADING, 2, 9, 30, 3, Color("#24343c"))
 
 ## Un arbre à threads : des fils jaillissent du tronc, une bobine, et retombent en tournant. Leur bout luit.

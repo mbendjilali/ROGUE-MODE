@@ -1,43 +1,37 @@
-# Brief : Thread Forest sur le plan du level designer, moitié ouest
+# Brief : Thread Forest, moitié est, puis le colisée en vrais volumes
 
-Étape 2 de `ROADMAP.md`. Décidé par Moussa le 31 décembre 2026 : **la carte suit le plan du L.D.** (`docs/monde/foret_plan.png`), par moitiés [D]. D'abord l'ouest et la Chute, qu'il joue ; le reste ensuite. Une première carte, l'ancien rectangle avec des falaises, s'en était écartée sans le dire : elle est abandonnée.
+Étape 2 de `ROADMAP.md`. Demandé par Moussa le 31 décembre 2026 : « Tu peux faire la moitié, puis le colisée. » L'ouest est joué et accepté : il ne bouge plus (`tools/west.json` garde ses arbres et ses sentiers).
 
-## Ce que le joueur doit vivre
-- Sortir de BOOT dans une vraie forêt, puis, à THE RIM, voir le sol s'ouvrir : la Chute, INIT dressé au milieu, les lumières d'UPTIME tout en bas.
-- Se repérer à INIT. Reconnaître chaque quartier. Choisir entre plusieurs chemins.
-- Lire une hauteur d'un coup d'œil : on monte et on descend par des escaliers.
+## 1. La moitié est
+**Ce que le joueur doit vivre :** passer un pont qu'il avait vu fermé ; faire le tour complet d'INIT ; voir le colisée se dresser derrière la porte avant d'avoir de quoi l'ouvrir.
 
-## Ce qui est dans cette moitié
-Une unité du plan de `tools/monde/foret.py` vaut 100 unités du jeu. Carte : 62 × 66.
+Une unité du plan de `tools/monde/foret.py` vaut 100 unités du jeu. Carte : 104 × 66.
 
 | Lieu | Centre | Hauteur | Ce qu'on y trouve |
 |---|---|---|---|
-| BOOT | 4, 38 (coin) | 0 | L'arrivée, puzzle inchangé |
-| Clairière | 27, 43 | 0 | Premier point d'arrêt, premier programme |
-| Ouest | 24, 32 | 0 | Une lampe, une patrouille ; pont vers le nord |
-| THE RIM | 40, 37 et 45, 45 | 0 | Premier regard dans le trou, point d'arrêt |
-| Le bas | 35, 54 | −110 | Deux escaliers y descendent ; lampe, programme |
-| Seuil de RECALL | 25,5, 18 | 0 | Point d'arrêt |
-| RECALL | 18, 6 (coin) | 0 | Puzzle inchangé, l'adresse (`tail`) |
-| Nord | 47, 13 | +110 | Un escalier y monte ; patrouille, programme |
-| Rebord nord | 49, 23,5 | 0 | Un escalier y descend ; INIT vu de l'autre côté |
-| Trois culs-de-sac | 13,5, 30 ; 31, 61,4 ; 55,5, 6 | | Une trace au fond de chacun |
+| Rive est du RIM | 61, 42 | 0 | Bout du pont central, patrouille |
+| THE SHADE | 69, 46 | 0 | `shade_d`, une lampe, un point d'arrêt ; escalier vers le bas |
+| THE SAG | 87, 46 | −110 | `zombie_9`, une patrouille, un point d'arrêt |
+| Cul-de-sac est | 96,5, 51 | −110 | Le dossier jumeau de celui de l'ouest |
+| La serrure | 61, 57 | −110 | `lock_4` bouche un passage : l'arrêter donne la trace `lunch.chat` |
+| Seuil de SCHEDULER | 65, 29 | 0 | Pont depuis le sud, escalier depuis le nord, un point d'arrêt |
+| SCHEDULER | 72, 24 (coin) | 0 | Puzzle inchangé, l'autre moitié de l'adresse (`host`) |
+| THE HOLLOW | 71, 13 | +110 | Bout du pont nord, un point d'arrêt |
+| La porte | 82, 13 | +110 | Et derrière elle, le colisée vu du dehors |
 
-- Les dossiers des culs-de-sac sud et nord sont jumeaux : c'est le deuxième chemin entre le bas et le nord. Celui de l'ouest attend l'est.
-- Trois ponts partent vers l'est : on les voit, ils ne sont pas encore ouverts, et le jeu le dit.
-- **Provisoire :** la porte du Gatekeeper est au bout du pont nord, et la moitié d'adresse de RECALL suffit à l'ouvrir. Sans cela, la forêt n'aurait pas de fin avant la moitié est.
-- Les petits programmes sont partis : leurs files iront à UPTIME [D].
-- Les puzzles restent à la hauteur 0 : règles et visée inchangées.
+- La porte demande de nouveau **les deux moitiés** de l'adresse.
+- [P] Un chemin en bas relie la serrure au SAG : il tient lieu de second accès tant que les corniches du plan n'existent pas.
 
-- [P] Les points d'arrêt sont des abris : ni l'œil ni les patrouilles n'y voient. Celui de THE RIM est au bord même du trou, INIT en face.
-- [P] La carte (TAB) montre le trou, les étages, les escaliers, les ponts, et INIT dès le début.
-- [P] Les Sentinelles abandonnent après 1,5 s sans la voir (2,3 avant) : dans des couloirs, on a moins de directions où fuir.
+## 2. Le colisée du Gatekeeper en vrais volumes
+**Ce que le joueur doit vivre :** entrer dans la fosse, lever les yeux sur les gradins. Le même lieu que celui vu de la forêt.
+- Même technique que la forêt : volumes, gros points, fenêtres nettes.
+- Le combat validé ne change pas d'un chiffre : mêmes murs, mêmes blocs, mêmes attaques, même lisibilité.
 
 ## Ce qu'on ne touche pas
-Les puzzles, la règle de l'ombre, le style validé de `propositions/foret.png`, la sauvegarde.
+Les puzzles, la règle de l'ombre, l'ouest, le style validé, le combat du Gatekeeper, la sauvegarde.
 
-## Pas dans cette moitié
-Scheduler, la seconde moitié de l'adresse, la vraie place de la porte ; la cime et ses câbles, les corniches, les raccourcis à ouvrir.
+## Pas dans ce chantier
+La cime et ses câbles, les corniches, les raccourcis à ouvrir.
 
 ## Réussi si
-Moussa, sans explication, dit où est INIT, prend deux chemins différents pour aller au même endroit, et n'hésite jamais entre un trou, une falaise et un mur.
+Moussa trouve SCHEDULER sans demander où il est, reconnaît le colisée avant d'y entrer, et retrouve dans l'arène le combat qu'il a validé.

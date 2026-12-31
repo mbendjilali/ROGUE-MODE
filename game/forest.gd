@@ -53,7 +53,7 @@ func under(s: Vector2) -> Vector2:
 
 func look(to: Vector2) -> void:
 	cam = to; var o := (cam / 3).floor() * 3 - Vector2(3, 3); slip = cam - o
-	var e := cam + EYE; var mid := o + LOW * 1.5; const NEAR := 20.0; const K := NEAR / H
+	var e := o + Vector2(3, 3) + EYE; var mid := o + LOW * 1.5; const NEAR := 20.0; const K := NEAR / H
 	lens.position = Vector3(e.x, -e.y, H); lens.set_frustum(LOW.y * 3 * K, Vector2(mid.x - e.x, e.y - mid.y) * K, NEAR, 6000)
 	paper.set_shader_parameter("eye_x", e.x)
 
@@ -92,7 +92,7 @@ func lay(w: World) -> void:
 	for n in root.get_children(): root.remove_child(n); n.queue_free()
 	_trees = []; _named = []; reapers = []; mails = []; young = []; door = null
 	paper.set_shader_parameter("world_size", w.size)
-	_soil(); _hole(); _init_tree()
+	_soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
 	for r: Array in w.ramps: _is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0; _cascade(r[0], r[1]); _done()
 	for l in w.lamps: _lamp(l.at); _done()
 	for q: Dictionary in w.harness: _fence(q.p, q.r); _done()
@@ -152,26 +152,57 @@ func _hole() -> void:
 			_is = Vector4(15, 0, DEEP, tall); _of = p; _tint = _r.randf(); _block(Vector3(p.x, p.y, DEEP), Vector3(_r.randf_range(44, 78), _r.randf_range(44, 78), tall))
 			if i % 150 == 149: _done()
 		_done()
-	for b: Array in world.bridges: _bridge(b[0], b[1], b[2])
+	for b: Array in world.bridges: _bridge(b[0], b[1])
 
-## Un pont est une barre de chargement : des fenêtres posées bout à bout. Là où elle s'arrête, il s'arrête.
-func _bridge(b: Rect2, z: float, to: float) -> void:
+## Un pont est une barre de chargement : des fenêtres posées bout à bout.
+func _bridge(b: Rect2, z: float) -> void:
 	var along := b.size.x > b.size.y; var far := b.size.x if along else b.size.y; var n := ceili(far / 62); var wide := b.size.y if along else b.size.x; var part := far / n
 	for i in n:
-		if (i + 1.0) / n > to + .5 / n: break
 		var p := b.position + (Vector2(i * part, 0) if along else Vector2(0, i * part)); var s := Vector2(part - 4, wide) if along else Vector2(wide, part - 4)
 		_is = Vector4(7, 0, z, 0); _of = Vector2.ZERO; _tint = 0
 		_block(Vector3(p.x, p.y, z - 24), Vector3(s.x, s.y, 24), Rect2(Leaves.bar_at(i % 4), Vector2(Leaves.BAR * 3)), Rect2(Leaves.bar_at(5), Vector2(Leaves.BAR * 3)))
 		_foot = z
 		for k: float in [0.0, wide - 8]:     # le garde-corps
 			var o := p + (Vector2(0, k) if along else Vector2(k, 0)); _box(Vector3(o.x, o.y, z), Vector3(8, 8, 26), Color("#5c6a90")); _box(Vector3(o.x, o.y, z + 22), Vector3(part if along else 6.0, 6.0 if along else part, 5), Color("#8fa4dc"), .18)
-	if b.intersects(world.exit): _door(z)
-	elif to < 1:                             # au bord du vide, ce qu'il attend
-		var e := b.position + (Vector2(far * to, 0) if along else Vector2(wide / 2 - 51, far * to)); _is = Vector4(13, 0, z, 1.5); _of = e + Vector2(51, 0)
-		_sheet(e + (Vector2(20, wide / 2) if along else Vector2(51, 0)), z + 6, Leaves.SHUT, Vector2(34, 14), 1.25, 1.5, z)
 	_done()
 
-## La porte du Gatekeeper, au bout de son pont : deux piliers, un linteau, et des barreaux qui s'effacent quand elle a l'adresse.
+## Le colisée du Gatekeeper, vu du dehors : trois étages d'arcades allumées, et par-dessus le mur, ses gradins. On y entre par la porte.
+func _colosseum() -> void:
+	if world.ring == Vector3.ZERO: return
+	var c := Vector2(world.ring.x, world.ring.y); var r := world.ring.z - 90; const N := 44; const HIGH := 118.0; const LOW_Z := -4.0
+	const WALL := [Color("#4a3f9c"), Color("#5a4bb0"), Color("#6b58c4")]; const GOLD := Color("#ffc55c"); const TOP_Z := LOW_Z + HIGH * 3
+	var arc := func(k: float, wide: float, z: float) -> Vector3: var d := Vector2.from_angle(k * TAU / N) * wide; return Vector3(c.x + d.x, c.y + d.y, z)
+	var pane := func(k0: float, k1: float, r0: float, z0: float, r1: float, z1: float, tint: Color, glow: float, inside := false) -> void:
+		var m := Vector2.from_angle((k0 + k1) * PI / N) * (-1 if inside else 1); var n := Vector3(m.x, m.y, absf(r1 - r0) / maxf(1, absf(z1 - z0))).normalized() if z1 != z0 else Vector3(0, 0, 1)
+		_foot = LOW_Z; _is = Vector4(9, 0, LOW_Z, glow); _of = Vector2(tint.r, tint.g); _tint = tint.b
+		quad([arc.call(k0, r1, z1), arc.call(k1, r1, z1), arc.call(k1, r0, z0), arc.call(k0, r0, z0)], n, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [1, 1, 0, 0])
+	for k in N:
+		for i in 3:
+			var z := LOW_Z + i * HIGH; var w := r - i * 14
+			pane.call(k, k + 1, w, z, w, z + HIGH, WALL[i], .10)
+			pane.call(k + .22, k + .78, w + 3, z + 12, w + 3, z + 74, Color("#1b1238"), 0.0)      # l'arcade, et la lumière au fond
+			pane.call(k + .32, k + .68, w + 3, z + 74, w + 3, z + 86, Color("#1b1238"), 0.0)
+			if (k * 5 + i * 3) % 7 < 4: pane.call(k + .32, k + .68, w + 5, z + 12, w + 5, z + 48, GOLD, .95)
+			pane.call(k, k + 1, w + 9, z + HIGH - 12, w + 9, z + HIGH, Color("#8a78e0"), .25)
+			pane.call(k, k + 1, w + 9, z + HIGH, w - 16, z + HIGH, Color("#a996f4"), .30)
+		pane.call(k, k + 1, r - 28, TOP_Z, r - 74, TOP_Z, Color("#8a78e0"), .20)
+		for i in 5:                          # les gradins, vers la fosse
+			var a := r - 74 - i * 38; var z := TOP_Z - i * 46
+			pane.call(k, k + 1, a, z - 46, a, z, Color("#5b2470") if i % 2 else Color("#6a2b80"), .12, true); pane.call(k, k + 1, a, z - 46, a - 38, z - 46, Color("#a348b4"), .22)
+		if k % 4 == 0:
+			var p: Vector3 = arc.call(k + .5, r - 50, TOP_Z); _box(p - Vector3(4, 4, 0), Vector3(8, 8, 80), Color("#2c3448")); _box(p + Vector3(4, -1, 46), Vector3(44, 3, 30), Color("#d8324a"), .5)
+	_done(); _is = Vector4(9, 0, LOW_Z, .3); _of = Vector2(.25, .28); _tint = .8; _foot = LOW_Z
+	disc(c, r - 260, TOP_Z - 230, Vector2.ZERO, 0, 1, N); _done()
+	var e := world.exit; _foot = world.ground(e.get_center())      # le couloir, de la porte au mur
+	_box(Vector3(e.end.x + 6, e.position.y - 10, _foot), Vector3(c.x - r - e.end.x + 40, e.size.y + 20, 128), WALL[0], .10)
+	var long := c.x - r - e.end.x + 30; var south := e.end.y + 10
+	for i in int(long / 42):
+		var x := e.end.x + 20 + i * 42; _box(Vector3(x, south, _foot + 10), Vector3(26, 3, 70), Color("#1b1238")); _box(Vector3(x + 5, south, _foot + 80), Vector3(16, 3, 12), Color("#1b1238"))
+		if i % 2 == 0: _box(Vector3(x + 5, south + 3, _foot + 10), Vector3(16, 2, 44), GOLD, .95)
+		_box(Vector3(x - 14, e.position.y - 18, _foot + 140), Vector3(9, e.size.y + 36, 9), Color("#a996f4"), .3)
+	_box(Vector3(e.end.x + 6, e.position.y - 18, _foot + 128), Vector3(c.x - r - e.end.x + 30, e.size.y + 36, 12), Color("#8a78e0"), .25); _done()
+
+## La porte du Gatekeeper : deux piliers, un linteau, et des barreaux qui s'effacent quand elle a l'adresse.
 func _door(z: float) -> void:
 	_done(); var r := world.exit; var x := r.end.x - 34; var iron := Color("#2c3448"); var pale := Color("#5c6a90"); var amber := Color("#ffb648"); _foot = z
 	for y: float in [r.position.y - 22, r.end.y - 14]:

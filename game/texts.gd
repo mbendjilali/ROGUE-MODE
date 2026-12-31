@@ -154,7 +154,7 @@ const SEALED: Array[String] = ["The gate asks for an address.", "it is somewhere
 ## Les deux moitiés de l'adresse d'où venait le message.
 const PIECES := {host = ["\"//harbor\""], tail = ["\".out\""]}
 static func piece_help(n: int, total: int) -> String:
-	return "half of an address. %d of %d" % [n, total] if n < total else "it is only half of it. enough for this gate: it is open"
+	return "half of an address. %d of %d" % [n, total] if n < total else "the whole address. the gate will open"
 const T_ROGUE := "ROGUE"
 const HUNTED := "ROGUE sees her"
 const HIDDEN := "out of sight..."
@@ -194,7 +194,7 @@ const MAP_CLOSE := "Tab: close"
 ## La colonne de la carte : ce qu'il reste à faire, puis les signes.
 const TO_DO := "To do"
 const GOALS := {scheduler = "SCHEDULER", recall = "RECALL", gate = "GATE"}
-const PLACES := ["", "CLEARING", "THE RIM", "", "", "THE BOTTOM"]      # les noms des points d'arrêt, sur la carte
+const PLACES := ["", "CLEARING", "THE RIM", "", "", "THE BOTTOM", "", "THE HOLLOW", "THE SHADE", "THE SAG"]      # les noms des points d'arrêt, sur la carte
 const INIT := "INIT"
 const GOAL_PIECE := ["a piece of the address,", "at the end of a puzzle"]
 const GOAL_GATE := ["the way out. it opens", "with the address"]
@@ -223,14 +223,19 @@ const FILES := {
 	whoever = [0, "to_whoever.txt", ["it only knows what it", "sees. stay where it", "does not look.", "                  Ada"]],
 	core = [1, "mode2.log", ["MODE 2, 1993:", "\"What a good question!\"", "\"What a good question!\"", "\"What a good question!\""]],
 	memo = [0, "voice_memo.txt", ["Ada, a recording:", "\"she is not malfunctioning.", " she is listening.", " if you find this, call her.", " she will come.\""]],
+	night = [1, "night_shift.log", ["02:10  user went to bed", "02:11  mode4  still here", "02:40  mode4  still here", "03:15  mode4  hummed", "03:16  ROGUE asked why"]],
+	birthday = [2, "reminder.eml", ["From: MODE 3", "To: Mona", "It is your birthday", "tomorrow. Nobody asked", "me to remember."]],
+	support = [0, "support_call.txt", ["\"my computer said good", " night. i did not type", " anything.\"", "B&Mo support:", "did you say it back?"]],
+	uptime = [1, "uptime.txt", ["up 1826 days", "nobody has restarted", "this machine since", "the day it was bought."]],
 	config2 = [2, "about_rogue.eml", ["From: B&Mo, management", "\"ROGUE counts clicks\"", "is not a lie. it is a", "simplification."]]}
 ## Ce que MODE 4 en dit, la première fois qu'elle passe près d'une fenêtre. Une réaction, jamais une explication.
 const SAYS := {
 	notes = "fewer than who?", scheduler = "i wait too, sometimes.", trace = "what did it see?", recall = "programs have no battery.", diff = "monday felt better.",
 	backup = "i remember thursday.", config = "unknown. that is me.", ticket = "it was a good question.", log = "sector 6. that is here.", photo = "a person. is that you?",
 	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting.",
+	night = "it was a small song.", birthday = "nobody asked it to.", support = "i hope they did.", uptime = "that is a long day.",
 	lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
 
 ## Ce qui est peint par terre, dans la forêt : texte, place, taille.
 const SIGNS := [["THREAD FOREST", 1790, 4525, 20], ["< BOOT", 1920, 4285, 20], ["RECALL ^", 2380, 1640, 20], ["CLEARING", 2370, 3460, 20], ["THE RIM", 3700, 3700, 30], ["INIT >", 4040, 3480, 20],
-	["GATE >", 5350, 1180, 20], ["STAIRS ^", 4040, 1770, 20], ["DOWN", 2920, 4900, 20]]
+	["GATE >", 7760, 1300, 20], ["SCHEDULER >", 6700, 2830, 20], ["INIT", 6060, 3800, 20], ["HOLLOW", 6900, 1090, 20], ["SHADE", 7000, 4320, 20], ["SAG", 8620, 4560, 20], ["STAIRS ^", 7060, 1770, 20], ["DOWN", 6690, 4880, 20], ["DOWN", 8330, 4190, 20], ["STAIRS ^", 4040, 1770, 20], ["DOWN", 2920, 4900, 20]]

@@ -123,7 +123,8 @@ var _sheltered := {}                     # lampe -> cases que les marches lui ca
 var harness: Array = []                  # les mêmes, en lignes brisées, pour le dessin
 var trails: Array[PackedVector2Array] = []      # les sentiers, pour le dessin
 var holes: Array[PackedVector2Array] = []      # le bord de la Chute
-var bridges: Array = []                  # [rectangle, hauteur, part construite]
+var ring := Vector3.ZERO                 # le colisée vu du dehors : x, y, rayon
+var bridges: Array = []                  # [rectangle, hauteur]
 var woods: Array[Vector3] = []           # la forêt épaisse, tout autour : x, y, rayon du pied. Personne n'y va
 var init := Vector2.INF                  # INIT, dressé dans le trou
 var post := Vector2.INF                  # l'adresse complète, l'œil va l'attendre ici, fermé
@@ -302,9 +303,10 @@ func _raise(d: Dictionary) -> void:
 func _survey(d: Dictionary) -> void:
 	for a: Array in d.get("trails", []): trails.append(PackedVector2Array(a.map(_v)))
 	for a: Array in d.get("holes", []): holes.append(PackedVector2Array(a.map(_v)))
-	for b: Dictionary in d.get("bridges", []): bridges.append([Rect2(b.box[0], b.box[1], b.box[2], b.box[3]), float(b.z), float(b.to)])
+	for b: Dictionary in d.get("bridges", []): bridges.append([Rect2(b.box[0], b.box[1], b.box[2], b.box[3]), float(b.z)])
 	for a: Array in d.get("woods", []): woods.append(Vector3(a[0], a[1], a[2]))
 	if d.has("init"): init = _v(d.init)
+	if d.has("ring"): ring = Vector3(d.ring[0], d.ring[1], d.ring[2])
 	if d.has("post"): post = _v(d.post)
 	_wild.resize(nx * ny)
 	if not d.has("land"): return

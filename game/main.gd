@@ -181,7 +181,7 @@ func _set_world(w: World) -> void:
 	arena.visible = w == null
 	scene = _flat if w == null else _woods if realm == $View/World else _wide
 	$View/Scene.material = scene
-	atlas.size = Vector2i(2880, 2080) if w else Vector2i(2048, 2048)
+	atlas.size = Vector2i(2880, 2600) if w else Vector2i(2048, 2048)
 	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0})
 	facade.set_fighting(w == null)
 	if w: facade.set_night(0.0 if w is Desktop else .55)

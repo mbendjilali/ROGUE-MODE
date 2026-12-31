@@ -27,7 +27,7 @@ uniform float gate_k = -1.;             // son ouverture ; -1 : aucune
 #ifdef WORLD
 const int PROPS = 36;
 const int EDGES = 108;
-const vec2 ATLAS = vec2(2880., 2080.);   // seize emplacements
+const vec2 ATLAS = vec2(2880., 2600.);   // vingt emplacements
 const float COLS = 4.;
 const float FAR = 50.;                   // World.FAR
 const float INSET = 9.;                  // Logic.INSET

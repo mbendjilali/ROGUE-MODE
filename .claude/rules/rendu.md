@@ -19,6 +19,7 @@ paths:
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
 
 ## Pièges déjà rencontrés
+- Tout ce qui place une chose à l'écran doit lire la caméra **de la même image** : `forest.look(cam)` passe en premier dans `follow()`. Un décalage d'une image ne se voit pas à l'arrêt, et fait trembler l'écran à chaque changement de direction (test `eye`).
 - Sur une fenêtre claire, une annonce ajoutée à la couleur du fond devient blanche : la mélanger, pas l'ajouter (`path` dans `scene.gdshaderinc`).
 - Un `uniform` d'un fichier `.gdshaderinc` ne peut pas porter le nom d'une variable locale du shader qui l'inclut : « Redefinition », et tout l'écran devient noir.
 - Un tableau (`PackedVector4Array`…) donné à un matériau est partagé, pas copié : modifié ensuite pour un autre, il change aussi dans le premier. `.duplicate()` avant de l'envoyer (disques de lumière dessinés trop haut).

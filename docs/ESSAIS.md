@@ -6,6 +6,16 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Cinquième retour, 31 décembre 2026 : la moitié ouest jouée
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| « Visuellement très sympa ! Le fond est super cool aussi ! » | | La prison en noir et blanc est acceptée [D] | Acquis |
+| « Je sais où est INIT sans hésiter, pareil pour la falaise et les murs. » | | Trou, falaise et mur se distinguent : on n'y touche plus | Acquis |
+| « Le reste m'était inaccessible. Est-ce voulu ? » | Compréhension | Oui : l'est n'existait pas encore, ses ponts disaient NOT YET. Les ponts sont finis, les pancartes retirées | **Livré**, à juger |
+| L'écran saccade quand on change de direction | Bug | Le sol était dessiné d'après la caméra de l'image d'avant : jusqu'à 3 px d'écart. Mesuré à 0 après correction, test `eye` | **Corrigé** |
+| « Traces 5 of 4 » (vu sur sa capture) | Bug | La trace de l'ancienne carte manquait dans l'ouest seul. Elle est à l'est : 5 sur 5 | **Corrigé** |
+| « Garde les abris » | | Les points d'arrêt sont des abris [D] | Acquis |
+
 ## Quatrième retour, 31 décembre 2026
 | Note | Ce qu'on en fait | État |
 |---|---|---|

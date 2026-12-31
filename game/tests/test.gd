@@ -48,7 +48,7 @@ func rules() -> void:
 	check(bad == 0, "l'ombre d'une ligne est celle de chacune de ses cases : %d ecarts sur %d" % [bad, n])
 	var w := World.new(); bad = 0
 	for i in 4000:                       # la grille et la lumière point par point disent la même chose, à INSET près
-		var p := Vector2(randf_range(20, 4780), randf_range(40, 2680))
+		var p := Vector2(randf_range(20, w.size.x - 20), randf_range(40, w.size.y - 20))
 		if not w._stone[w.cell(p)] and not w._lit[w.cell(p)] and w.in_light((Vector2(w._id(w.cell(p))) + Vector2(.5, .5)) * 10): bad += 1
 	check(bad == 0, "une case sombre n'est jamais eclairee")
 	w.wins[0].x += 4                     # …et l'inverse : ce qui l'arrête se voit. in_light et le shader font le même calcul
@@ -232,7 +232,7 @@ func screen() -> void:
 	click.call(Vector2(80, 18)); _pump(main, .5); check(t > 0 and main.fight.time == t, "un menu met le combat en pause")
 	main.hud.close(); main._on_chosen(&"threads", 0); _pump(main, 1.5)
 	check(main.world == w and main.fight == null and not main.arena.visible, "et l'on retrouve la foret")
-	w.pieces = {tail = true}; w.save = 2
+	w.pieces = {host = true, tail = true}; w.save = 2
 	click.call(Vector2(240, 18)); click.call(Vector2(260, 36 + 6 + 32 * 3 + 16))
 	_pump(main, .3); check(main.hud.open == &"menu" and main.world == w, "New game demande confirmation")
 	click.call(Vector2(260, 36 + 6 + 32 * 3 + 16)); _pump(main, 1.5)
@@ -549,12 +549,15 @@ func knots() -> void:
 		_untie(main, i, all[i - 1].solution)
 		check(w.at.distance_to(z.goal) < 60 and w.falls == 0 and z.moves == int(all[i - 1].par), "%s : denoue en %d gestes, batterie %d sur %d" % [z.name, z.moves, z.energy, z.energy_max])
 		if z.piece: check(w.pieces.has(z.piece), "%s : le morceau d'adresse est pris" % z.name)
-	check(w.pieces.size() == w.total() and w.total() == 1, "l'adresse est complete")
+	check(w.pieces.size() == w.total() and w.total() == 2, "l'adresse est complete")
 	# la carte se parcourt en entier, sans toucher a une fenetre
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
 	var places: Array = w.saves.slice(1) + [w.exit.get_center() - Vector2(70, 0)]
 	for z in w.zones: if z.piece: places.append(z.entry)
-	check(w.traces.all(func(t: World.Trace) -> bool: return g[w.cell(t.at)]) and w.links.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "traces et dossiers se trouvent a pied")
+	var kept: Array = w.traces.filter(func(t: World.Trace) -> bool: return not g[w.cell(t.at)])
+	check(kept.size() == 1 and kept[0].id == "chat" and w.shut(kept[0].at), "lock_4 garde sa trace, on n'y entre pas")
+	w.stop(w.programs.filter(func(q: World.Program) -> bool: return q.name == "lock_4")[0], true); g = _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
+	check(w.traces.all(func(t: World.Trace) -> bool: return g[w.cell(t.at)]) and w.links.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "traces et dossiers se trouvent a pied : %s" % [w.links.filter(func(p: Vector2) -> bool: return not g[w.cell(p)])])
 	check(places.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "tout le terrain ouvert communique : %d places" % places.size())
 	check(w.nodes.all(func(p: Vector2) -> bool: return w.zone_at(p) == 0), "l'oeil ne patrouille que dans le terrain ouvert")
 	# une fenetre d'un noeud ne se deplace pas du dehors, et ne sort pas de son noeud
@@ -576,6 +579,12 @@ func eye() -> void:
 	check(w.target.distance_to(aim) < 3, "un clic au sol l'appelle")
 	for i in 90: main._process(DT)
 	check(w.at.distance_to(aim) < 16 and w.clicks > 0, "elle vient")
+	# pendant qu'elle marche, tout ce qui est dessine suit la camera de la meme image : sinon l'ecran saccade
+	var late := 0; var woods: SubViewport = main.get_node("Forest")
+	w.steer = Vector2.LEFT
+	for i in 40:
+		main._process(DT); late += int(woods.cam != main.realm.cam or (main._woods.get_shader_parameter("slip") as Vector2) != woods.slip)
+	w.steer = Vector2.ZERO; check(late == 0, "le sol et ce qui est pose dessus bougent ensemble : %d images decalees" % late); w._arrive(aim); w.wait = 0
 	var x := w.at.x
 	for down in [true, false]:
 		var e := InputEventKey.new(); e.physical_keycode = KEY_LEFT; e.pressed = down
@@ -677,7 +686,7 @@ func gate() -> void:
 	w.pieces.clear(); w.dazed = 1e6; w._arrive(w.exit.get_center())
 	for i in 60: main._process(DT)
 	check(main.fight == null and main.hud._banner == Texts.SEALED[0], "sans l'adresse, la sortie reste fermee")
-	w.pieces = {tail = true}
+	w.pieces = {host = true, tail = true}
 	_until(main, 3, func() -> bool: return main.world is Socket)
 	var pit := main.world as Socket; var f: Fight = main.fight
 	check(pit != null and f != null and f.sealed and w.duels == 1, "avec elle, la porte mene au colisee")
@@ -691,7 +700,7 @@ func gate() -> void:
 	w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; f = main.fight; _until(main, 7, func() -> bool: return f.trap <= 0)
 	# tombee : dehors, devant la porte, sans y retomber
 	f.ink = 0; f.safe_for = 0; f.dead = .01; _until(main, 3, func() -> bool: return main.world == w); _pump(main, 2)
-	check(main.world == w and main.fight == null and w.falls == 1 and w.at.distance_to(w.exit.get_center()) < 300 and w.pieces.size() == 1 and main.hud._banner == Texts.THROWN[0], "tombee : elle se retrouve devant la porte")
+	check(main.world == w and main.fight == null and w.falls == 1 and w.at.distance_to(w.exit.get_center()) < 300 and w.pieces.size() == 2 and main.hud._banner == Texts.THROWN[0], "tombee : elle se retrouve devant la porte")
 	check(main.hud._under == Texts.THROWN_SHY, "il ne s'est jamais fige : on lui redit la regle, pas d'aller chercher des process")
 	w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; f = main.fight
 	check(f != null and f.trap_long == Fight.TRAP_AGAIN and w.duels == 3 and pit.fallen.is_empty() and pit.blocks.size() == 2, "elle y retourne : une entree plus courte, et des blocs neufs")
@@ -713,7 +722,7 @@ func gate() -> void:
 	main.hud.close(); w.pieces = {tail = true}; w.save = 2; w.found = {todo = true, session = true}; w.stop(w.programs[1]); w.visited[70] = 1
 	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
 	check(other.pieces.has("tail") and other.at == w.saves[2], "la partie est retrouvee")
-	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 2 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
+	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 3 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
 	main.start_desk(); main.start_world()
 	check(main.world == w and w.pieces.has("tail") and w.save == 2, "on retrouve la foret ou on l'a laissee")
 	main._kept = {"3": 2, "seen": {"9": "l"}}; main._save_records()
@@ -823,7 +832,7 @@ func finds() -> void:
 	var w: World = main.world
 	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[1])
 	for q in w.patrols: q.away = 1e6
-	check(w.traces.size() == 3 and w.trace_count() == 4, "quatre traces, dont une que porte une Sentinelle")
+	check(w.traces.size() == 4 and w.trace_count() == 5, "cinq traces, dont une que porte une Sentinelle")
 	check(w.programs.all(func(q: World.Program) -> bool: return Texts.PROGRAMS.has(q.name)) and w.patrols.all(func(q: World.Patrol) -> bool: return not w.hushed(q.at)), "programmes et patrouilles ont leur place")
 	# une fenetre deplacee a la souris eteint un bout de clairiere
 	var fuse := w.fuses[0]; var lit := Vector2(2400, 3400); check(w.in_light(lit) and w.burnt(lit), "la lampe de la clairiere brule")
@@ -881,13 +890,13 @@ func finds() -> void:
 	for i in 200:
 		main._process(DT)
 		if main.fight == null: break
-	check(main.fight == null and q.away > 0 and w.traces.size() == 1 and w.traces[0].id == "session" and main.hud._under == Texts.DROPPED, "battue, elle laisse tomber sa trace")
-	_walk(main, w.traces[0].at, 5); main.hud.close()
+	check(main.fight == null and q.away > 0 and w.traces[-1].id == "session" and main.hud._under == Texts.DROPPED, "battue, elle laisse tomber sa trace")
+	_walk(main, w.traces[-1].at, 5); main.hud.close()
 	check(w.found.size() == 4, "les quatre traces")
 	q.away = .01; w._walk(q, DT); check(q.away == 0 and q.at.distance_to(w.at) > 400, "une autre prend sa place, loin d'elle")
-	w.pieces = {tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
+	w.pieces = {host = true, tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
 	check(w.posted and not w.eye_open() and w.eye == w.post, "l'adresse complete : ROGUE va attendre a la sortie")
-	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 3 and not w.posted, "tout se remet en place")
+	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 4 and not w.posted, "tout se remet en place")
 	main.queue_free()
 
 ## Trois etages, un trou, des ponts ; et ce qu'elle sent d'un premier regard.
@@ -897,7 +906,7 @@ func life() -> void:
 	var up := 0; for r: Array in w.ramps: var b: Rect2 = r[0]; var x := b.get_center().x; up += int(is_equal_approx(w.ground(Vector2(x, b.position.y + 1)) - w.ground(Vector2(x, b.end.y - 1)), World.STEP * (b.size.y - 2) / b.size.y))
 	check(up == w.ramps.size(), "un escalier relie deux etages sans saut")
 	check(w.stone(w.init) and w.stone(Vector2(4900, 3900), 0) and not w.stone(Vector2(2500, 2500)), "la Chute ne se traverse pas, le pont entier oui")
-	check(not w.stone(Vector2(5080, 4365)) and w.stone(Vector2(5500, 4365)), "un pont qui charge s'arrete au-dessus du vide")
+	check(w.bridges.all(func(b: Array) -> bool: var c: Rect2 = b[0]; var d := Vector2(c.size.x / 2 - 20, 0) if c.size.x > c.size.y else Vector2(0, c.size.y / 2 - 20); return not (w.stone(c.get_center() - d) or w.stone(c.get_center()) or w.stone(c.get_center() + d))), "les ponts se traversent d'un bord a l'autre")
 	check(w.saves.all(func(p: Vector2) -> bool: return w.hushed(p)) and not w.hushed(w.saves[1] + Vector2(300, 0)), "leur regard s'arrete autour d'un point d'arret")
 	# un combat peut finir dans une poche fermee par une lampe : elle revient la ou il a commence
 	w.at = w.saves[5]; var h := Fight.new(); h.hunt(w, Fight.HUNTS[1]); h.at = Vector2(3800, 5800); w.resume(h, &"won"); w.call_to(w.saves[1], true)

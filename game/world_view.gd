@@ -36,6 +36,7 @@ func follow(dt: float, pointer: Vector2, now := false) -> void:
 	else: goal += world.v * .35
 	goal = goal.clamp(Vector2.ZERO, world.size - Vector2(1600, 900))
 	cam = goal if now else cam.lerp(goal, 1 - exp(-dt * (3.4 if z.knot and not fight else 5.0)))
+	if forest: forest.look(cam)              # tout de suite : ce qui suit place les choses d'après elle
 	position = -cam; shift = cam; _mouse = pointer + cam
 
 func step(dt: float) -> void:
@@ -108,7 +109,7 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := lift(me); var shield: Vector4 = m.get_shader_parameter("shield")
 	for i in body.size(): body[i] += by
 	for k: Array in [["light", light], ["box", box], ["foe", foe], ["body", body], ["shield", shield + Vector4(by.x, by.y, 0, 0)], ["relief", forest.get_texture()], ["slip", forest.slip]]: m.set_shader_parameter(k[0], k[1])
-	forest.look(cam); forest.work(0.0 if still else _t)
+	forest.work(0.0 if still else _t)
 
 ## Près d'une fenêtre qu'elle n'a pas encore vue, elle en dit un mot : le joueur sait ce qu'elle en a compris.
 func _remark() -> void:
@@ -178,7 +179,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 		b.glow = lerpf(b.glow, 1.0 if (world.held if world.held >= 0 else world.hover) == i and world.reachable(i) else 0.0, .25)
 		if n < 7 and Rect2(cam, World.SCREEN).grow(400).intersects(Rect2(b.x, b.y, b.w, b.h)):
 			box[n] = Vector4(b.x - cam.x, b.y - cam.y, b.w, b.h); info[n] = Vector4(b.t, i, b.glow, 0); n += 1
-	if world.modal: box[n] = _vec(Windows.DLG); info[n] = Vector4(-1, 15, 0, 0); n += 1
+	if world.modal: box[n] = _vec(Windows.DLG); info[n] = Vector4(-1, 19, 0, 0); n += 1
 	var body := PackedVector2Array()
 	for p in world.tail: body.append(p - cam)
 	var t := 0.0 if still else _t

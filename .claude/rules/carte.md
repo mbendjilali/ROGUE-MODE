@@ -26,7 +26,8 @@ paths:
 
 ## Moteur
 - **Fenêtre qu'on traîne :** `_glide` dans `world.gd` avance par petits pas et longe les obstacles, elle ne traverse jamais. `knots.js` fait pareil : une place légale mais sans chemin ne compte pas.
-- **Grande carte :** cases de 10 px sur 6200 × 6600, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 15 fenêtres au plus sur la carte, l'emplacement 15 de l'atlas (2880 × 2080) sert au dialogue de fin.
+- **Grande carte :** cases de 10 px sur 10400 × 6600, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 19 fenêtres au plus sur la carte (il y en a 19) : l'emplacement 19 de l'atlas (2880 × 2600, `ATLAS`, `main.gd`, `windows.gd`, `world_view.gd`) sert au dialogue de fin.
+- **L'ouest est figé [D] :** `tools/west.json` garde ses abris, sentiers et arbres, `map.py` ne tire au hasard qu'à l'est de `SEAM`. Dans `lamps`, `saves`, `links`, ajouter à la fin : les index servent aux fusibles, aux sauvegardes et aux tests. `ring` : le colisée vu du dehors, rien n'y pousse. `rooms` : la poche que garde `lock_4`.
 - Position d'une fenêtre en `float` séparés (double précision), pas en `Vector2`, pour rester d'accord avec `knots.js`.
 
 ## Pièges déjà rencontrés

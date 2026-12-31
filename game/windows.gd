@@ -30,7 +30,7 @@ func _draw() -> void:
 		for i in world.wins.size():
 			_o = Vector2(i % 4, i / 4) * SLOT
 			_file(world.wins[i].w, world.wins[i].h, world.file(i))
-		_o = Vector2(3, 3) * SLOT
+		_o = Vector2(3, 4) * SLOT
 		if world.modal: _gate_end(DLG.size.x, DLG.size.y)
 		return
 	for p in fight.panes:
