@@ -2,7 +2,7 @@
 
 Une étape à la fois. Moussa joue et valide avant la suivante.
 
-**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Combos et coup chargé livrés, corrigés après le neuvième essai. En cours : la réunion sur le monde, `docs/REUNION.md`. Ensuite : le premier quart d'heure, puis une démo pour ses amies [D].** Notes d'essai et ce qu'on en fait : `docs/ESSAIS.md`.
+**Refonte du 29 décembre 2026, acceptée par Moussa.** Le nouveau jeu est décrit dans `docs/DESIGN.md`. **Combos et coup chargé livrés, corrigés après le neuvième essai. En cours : la direction du monde, en images, `docs/BRIEF.md`, d'après la réunion, `docs/REUNION.md`. Ensuite : le premier quart d'heure, puis une démo pour ses amies [D].** Notes d'essai et ce qu'on en fait : `docs/ESSAIS.md`.
 
 ## Fait
 - **Le prototype** : passage à Godot 4, combat, nuit, interface, forêt. Il en reste les règles de l'ombre, le combat entier, le moniteur et les musiques. Ses niveaux ont été retirés le 30 décembre 2026 (repère git `anciens-niveaux`).

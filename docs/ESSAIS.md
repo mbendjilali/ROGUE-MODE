@@ -103,7 +103,7 @@ En passant, trouvé par les tests au hasard : sur le bureau du début, une lettr
 
 **Ensuite, la forêt vivante**, demandée par Moussa [D]. **Livrée le 30 décembre.**
 
-**Puis les combos et le coup chargé** (`docs/BRIEF.md`), demandés par Moussa [D]. **Livrés le 30 décembre.**
+**Puis les combos et le coup chargé**, demandés par Moussa [D]. **Livrés le 30 décembre.**
 
 **Chantier B, le premier quart d'heure**, en deux livraisons :
 1. **Avant la chute.** Le joueur appuie sur le bouton du moniteur. Le PC démarre, et son écran de démarrage est le menu du jeu. Installation de MODE 4 : le joueur donne son nom, B&Mo présente son assistante. Pas de film à regarder : à chaque étape, il clique. Puis le bureau, le choc musical, et la fuite.
