@@ -98,6 +98,12 @@ func _strike(f: Fight.Foe, i: int, n: int, dt: float) -> void:
 ## Sa voisine : deux pattes côte à côte ne quittent jamais le sol ensemble.
 func _twin(i: int) -> int: return i - i % 4 + (i % 4 ^ 1)
 
+## Déjà vaincu, par terre.
+func lie(at: Vector2) -> void:
+	_at = at; up = 1; _out.fill(1); _k.fill(1); wreck = WRECK / 2; doors = .55
+	for i in LEGS: foot[i] = at + _rest(i)
+	_from = foot.duplicate()
+
 func shown() -> bool: return _grown > 0 or wreck > .01
 
 func send(m: ShaderMaterial, f: Fight.Foe, shift: Vector2) -> void:

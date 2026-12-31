@@ -50,4 +50,6 @@ paths:
 - `World.thick(a, b)` : la forêt épaisse (`_dense`, rempli au chargement) arrête le regard des Sentinelles, pas celui des lampes.
 - Un arbre cache ce qui est derrière lui, vers le haut de l'écran. Relancer `tools/map.py` après un réglage déplace tous les arbres : revoir sur photo les mots au sol (`Texts.SIGNS`).
 - La carte (TAB) dessine le relief dans `hud._relief` : étages, falaises, trou, escaliers, ponts ; INIT passe par-dessus le brouillard.
+- Changer la largeur de la carte ne perd pas le brouillard d'une ancienne sauvegarde (`recall`) ; en changer la hauteur, si.
+- Le tablier d'un pont dépasse le sol de 3 : à la même hauteur, l'herbe le coupait en biais selon la caméra. Un nom peint au sol (`Texts.SIGNS`) fait environ 30 de large par lettre : le garder loin des arbres et des fenêtres.
 - `world.gd` lit la carte en trois temps : `_raise` et `_survey` d'abord, puis nœuds, lampes, points d'arrêt. Ce qui dépend d'eux se calcule après.

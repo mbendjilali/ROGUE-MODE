@@ -10,6 +10,9 @@ var hot := 0.0                           # le trou qu'il laisse dans le processe
 
 func begin() -> void: Strikes.sheet(); eyes = 0; cheer = 0; shut = 0; way_out = 0; left = 0; hot = 0; keeper = Keeper.new()
 
+## Elle revient après sa victoire : la carcasse est là, les gradins sont vides, la sortie est ouverte.
+func after() -> void: begin(); eyes = 1; shut = 1; way_out = 1; left = 1; keeper.lie(Socket.CENTER + Vector2(210, 110))
+
 func step(dt: float) -> void:
 	super(dt)
 	hot = move_toward(hot, 0, dt / 5)

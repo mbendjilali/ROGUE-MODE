@@ -42,6 +42,7 @@ func _open(p: Vector2) -> bool:
 ## Gagné : la porte est ouverte, elle sort quand elle veut.
 func resume(f: Fight, _how: StringName) -> void:
 	at = f.at; v = f.v; tail = f.trail.duplicate(); eye = LOGE
+	trip().beaten = true
 	life = 1; born = 1; wait = 0; busy = false; target = Vector2.INF
 	_build()                             # un bloc brisé ne gêne plus
 

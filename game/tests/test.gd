@@ -708,12 +708,16 @@ func gate() -> void:
 	_until(main, 5, func() -> bool: return main.fight == null)
 	check(main.fight == null and main.world == pit and not pit.modal and main.realm.keeper.shown(), "gagne : elle est libre dans l'arene, la carcasse reste")
 	check(main.scene.get_shader_parameter("keep_at") == -1, "et le shader l'oublie : une patrouille ne perd plus son dessin")
+	# partie avant de sortir, ou le jeu quitté : il reste vaincu
+	check(JSON.parse_string(JSON.stringify(main._kept.threads)).get("beaten", false), "la victoire est enregistree tout de suite")
+	main.start_world(); _pump(main, .2); w._arrive(w.exit.get_center()); _until(main, 3, func() -> bool: return main.world is Socket); pit = main.world; _pump(main, 1)
+	check(main.fight == null and main.world == pit and main.realm.way_out > .5 and main.realm.keeper.shown(), "elle revient : pas de second combat, la sortie est ouverte")
 	_pump(main, 2); pit.call_to(pit.exit.get_center()); _until(main, 9, func() -> bool: return pit.modal)
 	check(pit.modal and w.time > 5, "elle sort par la porte d'en face, dialogue de fin")
 	var space := InputEventKey.new(); space.keycode = KEY_SPACE; space.physical_keycode = KEY_SPACE; space.pressed = true; root.push_input(space); _pump(main, .3)
 	check(main.world == pit and pit.modal, "ESPACE, martelee pendant le combat, n'efface pas tout")
 	_button(main, main.hud.BUTTON.get_center(), true); _button(main, main.hud.BUTTON.get_center(), false); _until(main, 3, func() -> bool: return main.world == w)
-	check(not w.modal and w.pieces.is_empty() and w.at == w.saves[0] and w.zones[2].energy == w.zones[2].energy_max, "« Again » recommence tout")
+	check(not w.modal and w.pieces.is_empty() and w.at == w.saves[0] and w.zones[2].energy == w.zones[2].energy_max and not w.beaten, "« Again » recommence tout")
 	# carte, sauvegarde
 	_click(main.facade.world_key.get_global_rect().get_center())
 	var t := w.time
@@ -723,6 +727,9 @@ func gate() -> void:
 	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
 	check(other.pieces.has("tail") and other.at == w.saves[2], "la partie est retrouvee")
 	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 3 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
+	var narrow := PackedByteArray(); narrow.resize(21 * 22); narrow[21 * 5 + 7] = 1      # la carte de l'ouest seul : 6200 x 6600
+	other.recall({fog = Marshalls.raw_to_base64(narrow)})
+	check(other.visited[other.plots.x * 5 + 7] == 1 and other.visited.count(1) <= 10, "une carte d'avant l'est garde ce qu'on y a explore")
 	main.start_desk(); main.start_world()
 	check(main.world == w and w.pieces.has("tail") and w.save == 2, "on retrouve la foret ou on l'a laissee")
 	main._kept = {"3": 2, "seen": {"9": "l"}}; main._save_records()

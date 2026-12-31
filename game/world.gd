@@ -208,6 +208,7 @@ var time := 0.0
 var fights := 0
 var hides := 0
 var falls := 0
+var beaten := false                      # le Gatekeeper est vaincu : on ne le refait pas
 var duels := 0                           # entrées dans le colisée
 var clicks := 0.0                        # secondes passées à marcher, appelée d'un clic
 var keys := 0.0                          # …et au clavier
@@ -370,7 +371,7 @@ func _add_win(d: Dictionary, zone: int) -> void:
 
 ## Le jeu commence, ou recommence.
 func begin() -> void:
-	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; duels = 0; clicks = 0; keys = 0
+	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; duels = 0; beaten = false; clicks = 0; keys = 0
 	over = false; modal = false; gone = 0; awake = false; mercy = 0; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
@@ -1094,7 +1095,7 @@ func rest() -> void:
 func leave() -> void: over = true; burst = 1; noise.emit(&"swallow")
 
 func memo() -> Dictionary:
-	return {pieces = pieces.keys(), save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
+	return {pieces = pieces.keys(), beaten = beaten, save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
 		fog = Marshalls.raw_to_base64(visited)}
 
 func recall(d: Dictionary) -> void:
@@ -1105,7 +1106,10 @@ func recall(d: Dictionary) -> void:
 		traces = traces.filter(func(t: Trace) -> bool: return t.id != id)
 		for q in patrols: if q.carry == id: q.carry = ""
 	for q in programs: if q.name in d.get("stopped", []) and not q.dead: stop(q, true)
-	var fog := Marshalls.base64_to_raw(d.get("fog", ""))
-	if fog.size() == visited.size(): visited = fog
+	beaten = d.get("beaten", false)
+	var fog := Marshalls.base64_to_raw(d.get("fog", "")); var wide := fog.size() / plots.y      # une ancienne carte, moins large, garde ce qu'on y a vu
+	if wide > 0 and wide <= plots.x and wide * plots.y == fog.size():
+		visited.fill(0)
+		for i in fog.size(): visited[i / wide * plots.x + i % wide] = fog[i]
 	save = clampi(int(d.get("save", 0)), 0, saves.size() - 1); awake = d.get("awake", false)
 	_arrive(saves[save])

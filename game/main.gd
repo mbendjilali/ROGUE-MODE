@@ -108,13 +108,12 @@ func start_desk() -> void: _enter($View/Desktop, func() -> World: return Desktop
 func start_socket() -> void:
 	var forest: World = $View/World.world
 	_enter($View/Socket, func() -> World: return Socket.new(forest))
-	var again := world.trip().duels > 0
-	world.trip().duels += 1
-	_begin_fight()
-	fight.duel(world, again)
-	realm.begin()
+	var over := world.trip().beaten; var again := world.trip().duels > 0
+	if over: realm.after()
+	else: world.trip().duels += 1; _begin_fight(); fight.duel(world, again); realm.begin()
 	$Pit/Draw.bowl = $Bowl
 	for v: SubViewport in [$Pit, $PitIs]: v.get_node("Draw").lay(realm)
+	if over: return
 	var t := Texts.GUARDED_AGAIN if again else Texts.GUARDED
 	hud.announce(t[0], t[1], 1.6 if again else 2.7)
 	facade.say(t[0])
@@ -265,7 +264,7 @@ func _end_hunt() -> void:
 	var had := world.traces.size()
 	world.resume(fight, how)
 	_stop_fight(); facade.set_night(.55)
-	if world is Socket: hud.announce(Texts.BOSS_DOWN[0], Texts.BOSS_DOWN[1], 4.0); return
+	if world is Socket: _save_records(); hud.announce(Texts.BOSS_DOWN[0], Texts.BOSS_DOWN[1], 4.0); return
 	var t: Array = {won = Texts.BEATEN, hid = Texts.HID, fell = Texts.FELL}[how]
 	hud.announce(t[0], t[1] if world.traces.size() == had else Texts.DROPPED, 2.8)
 

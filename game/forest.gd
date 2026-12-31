@@ -160,7 +160,7 @@ func _bridge(b: Rect2, z: float) -> void:
 	for i in n:
 		var p := b.position + (Vector2(i * part, 0) if along else Vector2(0, i * part)); var s := Vector2(part - 4, wide) if along else Vector2(wide, part - 4)
 		_is = Vector4(7, 0, z, 0); _of = Vector2.ZERO; _tint = 0
-		_block(Vector3(p.x, p.y, z - 24), Vector3(s.x, s.y, 24), Rect2(Leaves.bar_at(i % 4), Vector2(Leaves.BAR * 3)), Rect2(Leaves.bar_at(5), Vector2(Leaves.BAR * 3)))
+		_block(Vector3(p.x, p.y, z - 24), Vector3(s.x, s.y, 27), Rect2(Leaves.bar_at(i % 4), Vector2(Leaves.BAR * 3)), Rect2(Leaves.bar_at(5), Vector2(Leaves.BAR * 3)))
 		_foot = z
 		for k: float in [0.0, wide - 8]:     # le garde-corps
 			var o := p + (Vector2(0, k) if along else Vector2(k, 0)); _box(Vector3(o.x, o.y, z), Vector3(8, 8, 26), Color("#5c6a90")); _box(Vector3(o.x, o.y, z + 22), Vector3(part if along else 6.0, 6.0 if along else part, 5), Color("#8fa4dc"), .18)
