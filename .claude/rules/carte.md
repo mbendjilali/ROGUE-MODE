@@ -24,6 +24,8 @@ paths:
 - `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux. Chaque programme y a son propre nœud : en arrêter un ne redessine que lui (`touch_up`).
 - `threads.json` : la carte. `props` = composants (`name` : un programme), `walls` = nappes de câbles, `knots` = puzzles, `tiers`, `ramps`, `bridges`, `holes` = étages, escaliers, ponts, la Chute, `eye` = chemins de l'œil, `patrols` = rondes, `fuses`, `links` = fusibles et dossiers jumeaux. Dans `texts.gd` : `FILES` = fenêtres, `SAYS` = ce que MODE 4 en dit la première fois, `TRACES` = documents à lire (et son commentaire), `PROGRAMS` = ce que disent les programmes. Dosage [D] : on sait qui parle et quand, on voit une scène, personne ne donne la conclusion.
 
+- **La cime** (`sky` dans `threads.json`, écrit par `map.py`) : `decks` feuillages (x, y, rayon, rayon du vide), `lines` câbles, `ropes` (x, y, 1 = roulée), `traces`. Dans `world.gd` : `aloft` dit qu'elle y est, `_air` et `_air_star` y remplacent `_stone` et `_star` (`_grid()`), `_climb()` la corde (prise seulement si `target` est dessus ; `_port` : celle qu'elle vient de prendre), `_tight` : elle est sur un câble, il grince et `lure()` appelle l'œil, `_tumble()` et `_landing()` la chute. Dessin : `_canopy()` dans `forest.gd`, `_draw_above()` dans `world_view.gd`. Test `high`, qui contrôle aussi la place des cordes.
+
 ## Moteur
 - **Fenêtre qu'on traîne :** `_glide` dans `world.gd` avance par petits pas et longe les obstacles, elle ne traverse jamais. `knots.js` fait pareil : une place légale mais sans chemin ne compte pas.
 - **Grande carte :** cases de 10 px sur 10400 × 6600, `AStarGrid2D`. Une lampe n'est recalculée que si une fenêtre qui la touche a bougé (`_shine`, 1,7 ms). Au plus à l'écran : 36 composants, 7 fenêtres, 10 lumières ; `map.py` affiche le nombre de composants. 19 fenêtres au plus sur la carte (il y en a 19) : l'emplacement 19 de l'atlas (2880 × 2600, `ATLAS`, `main.gd`, `windows.gd`, `world_view.gd`) sert au dialogue de fin.
@@ -31,6 +33,8 @@ paths:
 - Position d'une fenêtre en `float` séparés (double précision), pas en `Vector2`, pour rester d'accord avec `knots.js`.
 
 ## Pièges déjà rencontrés
+- Le premier point d'arrêt (`saves[0]`) est coupé du reste du sol : pour savoir si un endroit est accessible, partir de `saves[1]`. La chute de la cime ramenait toujours au dernier point d'arrêt.
+- Le pied d'une corde doit se voir d'en bas : ni fenêtre ni grand arbre au sud, dans les 300 px.
 - Changer `tools/map.py` déplace les composants posés au hasard. Une fenêtre qui doit glisser quelque part a besoin d'une clairière (`glades`), sinon la trace devient impossible à lire. Le test `finds` le vérifie.
 - `tools/knots.js` cherche sur des cases de 20 px : une solution plus courte n'est vraie que si elle tient sur celles de 10 px (`margin`).
 - Repeindre tout le circuit coûte 270 ms : jamais pendant le jeu.

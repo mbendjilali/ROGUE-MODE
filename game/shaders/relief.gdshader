@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // UV : le point à lire, sur la carte ou sur la feuille. CUSTOM0 : nature, hauteur dans l'objet (0 à 1), hauteur du sol à son pied, rayon ou éclat.
 // CUSTOM1 : le milieu de l'objet (ou sa couleur, pour 9 et 12), sa teinte, la hauteur d'une fenêtre à redresser.
 // Natures : 0 sol, 1 paroi, 2 tronc, 3 câble, 4 feuillage, 5 jupe de sapin, 7 escalier ou pont, 8 herbe, 9 boîte unie, 10 fenêtre peinte,
+// 16 plancher d'un feuillage de la cime,
 // 11 lumière qui tombe d'une lampe, 12 curseur, 13 feuille, 14 verre d'une lanterne, 15 UPTIME, au fond de la Chute.
 uniform sampler2D board : filter_nearest, repeat_enable;
 uniform sampler2D board_is : filter_nearest, repeat_enable;
@@ -31,6 +32,7 @@ uniform int nt;
 uniform vec4 step_at[64];                 // une marche : a, b
 uniform vec2 step_z[64];                  // hauteur de son bord en a, en b
 uniform vec2 her_at;                      // MODE 4 dans l'image, en points
+uniform float rise = 0.;                  // hauteur gagnée par l'œil : 0 en bas, 400 à la cime
 uniform float probe = 0.;                 // 1 : pour la vérification, éclairé ou non, sans décor
 const float FAR = 50.;
 const vec2 SHEET = vec2(600., 566.);
@@ -105,7 +107,7 @@ vec3 lit(vec2 P, float zp, bool solid, out float sd) {
 void vertex() {
 	is = CUSTOM0; of = CUSTOM1.xyz; tall_ = CUSTOM0.y; vec3 V = VERTEX, O = MODEL_MATRIX[3].xyz;
 	is.z += O.z; if (is.x < 8.5 || is.x > 12.5 || abs(is.x - 10.) < .5) { of.xy += vec2(O.x, -O.y); }      // un modèle copié ailleurs
-	V.x += (eye_x - of.x) * CUSTOM1.w / 1450.;
+	V.x += (eye_x - of.x) * CUSTOM1.w / (1450. + rise);
 	if (is.x > 3.5 && is.x < 4.5) { V.xy += vec2(sin(now * .9 + of.x * .01), cos(now * .7 + of.y * .01)) * .05 * is.w * is.y * is.y; }
 	if (is.x > 7.5 && is.x < 8.5) { V.x += sin(now * 1.3 + of.x * .02 + of.y * .013) * 3. * is.y; }
 	VERTEX = V; at = (MODEL_MATRIX * vec4(V, 1.)).xyz; at.y = -at.y; nor = mat3(MODEL_MATRIX) * NORMAL; nor.y = -nor.y; g = UV;
@@ -123,9 +125,12 @@ vec2 ledge(vec3 p) {
 }
 
 void fragment() {
-	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_;
-	bool steps = is.x > 6.5 && is.x < 7.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, cable = is.x > 2.5 && is.x < 3.5, thing = is.x > 8.5, live_leaf = is.x > 12.5 && is.x < 13.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
-	if (is.x > 14.5) {                       // UPTIME, tout en bas : des toits noirs, des fenêtres allumées, des rues qui bougent
+	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_, up_ = rise / 400.;
+	bool rope = is.x > 2.5 && is.x < 3.5 && is.z == 300., sky = is.z > 345. && !rope;                  // la cime : une trame légère vue d'en bas, pleine quand on y est
+	if (sky && bayer(pix) > mix(is.x > 2.5 && is.x < 3.5 ? .60 : .22, 1.1, up_)) { discard; }
+	if (!sky && !rope && at.z > 385. && up_ > .5) { discard; }
+	bool steps = is.x > 6.5 && is.x < 7.5, floor_ = is.x > 15.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, cable = is.x > 2.5 && is.x < 3.5, thing = is.x > 8.5 && is.x < 15.5, live_leaf = is.x > 12.5 && is.x < 13.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
+	if (is.x > 14.5 && is.x < 15.5) {                       // UPTIME, tout en bas : des toits noirs, des fenêtres allumées, des rues qui bougent
 		vec2 q = nor.z > .5 ? at.xy : vec2(at.x + at.y, at.z); float air = clamp((at.z + 900.) / 420., 0., 1.); vec2 w = floor(q / vec2(13., 17.)), f = fract(q / vec2(13., 17.)); float id = h1(w + floor(of.xy)); vec3 c = vec3(.010, .014, .030) * (1. + 2.5 * air);
 		if (nor.z > .5) { vec2 r = abs(fract(q / 90.) - .5); if (is.w < 1.) { c += vec3(.55, .22, .10) * step(.462, max(r.x, r.y)) * (.35 + .65 * step(.55, fract((q.x + q.y) / 90. - now * .22 + h1(floor(q / 90.))))); } }
 		else if (id > .52 && f.x > .3 && f.y > .4) { c += (id > .92 ? vec3(.25, .60, .85) : id > .84 ? vec3(.85, .22, .55) : vec3(.92, .58, .26)) * (.30 + .5 * h1(w + 7.)) * step(.03, fract(id * 9. + now * .05)); }
@@ -158,6 +163,12 @@ void fragment() {
 		if (q.y < hang) { a = mix(vec3(.62, 1.10, .46), vec3(.34, .70, .38), q.y / hang) * (.85 + .3 * h1(q)); }
 		a *= 1. - .55 * smoothstep(.86, 1., y);
 		if (of.z > .5) { float down = exp(-y * is.w / 210.); a *= down; glow *= down; }      // la Chute : la paroi se perd dans le noir
+	} else if (floor_) {                     // des fils tressés en rond, clairs vers le bord, et quelques feuilles tombées
+		vec2 d = at.xy - of.xy; float r = length(d), row = floor(r / 15.), turn = atan(d.y, d.x) / TAU, n = floor(turn * floor(8. + row * 5.) + .5 * mod(row, 2.)), id = h1(vec2(n, row + of.x));
+		vec3 low = of.z < .5 ? vec3(.62, .36, .20) : of.z < 1.5 ? vec3(.20, .50, .48) : of.z < 2.5 ? vec3(.44, .32, .62) : vec3(.36, .52, .26);
+		a = mix(low, low.gbr, .18 * id) * (.72 + .5 * id) * (.62 + .38 * step(.22, fract(r / 15.))) * (nor.z < .5 && at.z < 398. ? .5 : 1.);
+		if (h1(floor(at.xy / 9.)) > .965) { a = low * 1.7 + .12; }
+		if (k < .03 || r > is.w - 10.) { a = low * 1.7 + .1; }
 	} else if (steps) { a = texture(sheet, g / 3. / SHEET).rgb;
 	} else if (cable) {                      // des fils côte à côte, tenus par des colliers ; un signal y court
 		float n = floor(g.x * 24.), id = h1(vec2(n, is.w)); a = mix(vec3(.62, .40, .28), id > .7 ? vec3(.34, .62, .60) : id > .4 ? vec3(.90, .58, .32) : vec3(.60, .40, .66), .75) * (.55 + .45 * step(.3, fract(g.x * 24.))) * (nor.z > .3 ? 1.15 : .6);
@@ -198,7 +209,8 @@ void fragment() {
 	}
 	bool solid = trunk || leaf || skirt || thing || cable;
 	vec2 P = (cliff ? at.xy + nor.xy * 5. : at.xy) - cam;
-	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid, sd);
+	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid || floor_, sd);
+	if (sky && !cable) { L = vec3(0.); }      // l'œil ne voit rien dans un feuillage
 	if (thing && !pane) { L = min(L, vec3(1.)) * .55; }
 	if (probe > .5) { ALBEDO = ground ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
 	else {
@@ -211,6 +223,7 @@ void fragment() {
 		c += vec3(.10, .85, .72) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
 		c += a * w.b * (.75 + .45 * sin(now * 1.6 + g.x * .021 + g.y * .013)) + glow;
 		if (pane && !live_leaf) { c = max(c, a * .62); }
+		if (sky) { c = max(c, a * .52 + glow) + (cable ? a * L * .5 : vec3(0.)); } else { c = mix(c, c * .52 + vec3(.010, .022, .050), up_); }      // d'en haut, tout le bas s'éloigne
 		if (!solid && !blade) { c += mix(vec3(1., .72, .42), vec3(1., .20, .10), evil) * .30 * exp(-pow((sd - 1.5) / 2.6, 2.)); }
 		ALBEDO = clamp(c, 0., 1.);
 	}

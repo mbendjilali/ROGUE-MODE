@@ -183,6 +183,7 @@ Propositions [P] :
 - Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
 - L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
 - L'adresse complète, ROGUE se tait et l'attend derrière la porte.
+- **La cime**, au-dessus des arbres : on y monte par une corde. Un feuillage cache, un câble est nu et grince ; vue, elle tombe et se bat en bas. On n'est jamais obligé d'y monter. Au bout, un balcon sur l'arène, où dort le Gatekeeper.
 - Mesure, avec un robot distrait : 0,05 à 0,15 alerte par traversée de la carte avant, 0,8 à 1 maintenant.
 
 ### La couleur de la lumière

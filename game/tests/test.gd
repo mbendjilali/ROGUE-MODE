@@ -1,11 +1,11 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|high|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
 ## mess : le même, au hasard.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
-## life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
+## high : la cime, ses cordes, ses cables. life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
 
 const DT := 1.0 / 60
 var failed := false
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, stress = stress}
+	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -556,10 +556,10 @@ func knots() -> void:
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
 	var places: Array = w.saves.slice(1) + [w.exit.get_center() - Vector2(70, 0)]
 	for z in w.zones: if z.piece: places.append(z.entry)
-	var kept: Array = w.traces.filter(func(t: World.Trace) -> bool: return not g[w.cell(t.at)])
+	var kept: Array = w.traces.filter(func(t: World.Trace) -> bool: return not t.high and not g[w.cell(t.at)])
 	check(kept.size() == 1 and kept[0].id == "chat" and w.shut(kept[0].at), "lock_4 garde sa trace, on n'y entre pas")
 	w.stop(w.programs.filter(func(q: World.Program) -> bool: return q.name == "lock_4")[0], true); g = _spread(w, _dark_cells(w), [w.cell(w.saves[1])])
-	check(w.traces.all(func(t: World.Trace) -> bool: return g[w.cell(t.at)]) and w.links.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "traces et dossiers se trouvent a pied : %s" % [w.links.filter(func(p: Vector2) -> bool: return not g[w.cell(p)])])
+	check(w.traces.all(func(t: World.Trace) -> bool: return t.high or g[w.cell(t.at)]) and w.links.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "traces et dossiers se trouvent a pied : %s" % [w.links.filter(func(p: Vector2) -> bool: return not g[w.cell(p)])])
 	check(places.all(func(p: Vector2) -> bool: return g[w.cell(p)]), "tout le terrain ouvert communique : %d places" % places.size())
 	check(w.nodes.all(func(p: Vector2) -> bool: return w.zone_at(p) == 0), "l'oeil ne patrouille que dans le terrain ouvert")
 	# une fenetre d'un noeud ne se deplace pas du dehors, et ne sort pas de son noeud
@@ -728,7 +728,7 @@ func gate() -> void:
 	main.hud.close(); w.pieces = {tail = true}; w.save = 2; w.found = {todo = true, session = true}; w.stop(w.programs[1]); w.visited[70] = 1
 	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
 	check(other.pieces.has("tail") and other.at == w.saves[2], "la partie est retrouvee")
-	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 3 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
+	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 4 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
 	var narrow := PackedByteArray(); narrow.resize(21 * 22); narrow[21 * 5 + 7] = 1      # la carte de l'ouest seul : 6200 x 6600
 	other.recall({fog = Marshalls.raw_to_base64(narrow)})
 	check(other.visited[other.plots.x * 5 + 7] == 1 and other.visited.count(1) <= 10, "une carte d'avant l'est garde ce qu'on y a explore")
@@ -843,7 +843,7 @@ func finds() -> void:
 	for q in w.patrols: q.away = 1e6
 	var stuck := range(w.wins.size()).filter(func(i: int) -> bool: var b := w.wins[i]; return w.zone_of[i] == 0 and not (w.legal(i, b.x, b.y) and [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(func(d: Vector2) -> bool: return range(10, 60, 5).all(func(k: int) -> bool: return w.legal(i, b.x + d.x * k, b.y + d.y * k)))))
 	check(stuck.is_empty(), "toutes les fenetres de la foret se deplacent %s" % [stuck])
-	check(w.traces.size() == 4 and w.trace_count() == 5, "cinq traces, dont une que porte une Sentinelle")
+	check(w.traces.size() == 5 and w.trace_count() == 6, "six traces, dont une que porte une Sentinelle et une a la cime")
 	check(w.programs.all(func(q: World.Program) -> bool: return Texts.PROGRAMS.has(q.name)) and w.patrols.all(func(q: World.Patrol) -> bool: return not w.hushed(q.at)), "programmes et patrouilles ont leur place")
 	# une fenetre deplacee a la souris eteint un bout de clairiere
 	var fuse := w.fuses[0]; var lit := Vector2(2400, 3400); check(w.in_light(lit) and w.burnt(lit), "la lampe de la clairiere brule")
@@ -907,7 +907,50 @@ func finds() -> void:
 	q.away = .01; w._walk(q, DT); check(q.away == 0 and q.at.distance_to(w.at) > 400, "une autre prend sa place, loin d'elle")
 	w.pieces = {host = true, tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
 	check(w.posted and not w.eye_open() and w.eye == w.post, "l'adresse complete : ROGUE va attendre a la sortie")
-	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 4 and not w.posted, "tout se remet en place")
+	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 5 and w.ropes[3].up and not w.posted, "tout se remet en place")
+	main.queue_free()
+
+## La cime : cordes, feuillages, cables, et ce qui arrive quand l'oeil la voit.
+func high() -> void:
+	var main := await _forest()
+	var w: World = main.world
+	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
+	for q in w.patrols: q.away = 1e6
+	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])]); var top := PackedByteArray(); top.resize(w.nx * w.ny)
+	for c in top.size(): top[c] = 0 if w._air[c] else 1
+	var o := _spread(w, top, [w.cell(w.ropes[0].at)])
+	check(w.ropes.all(func(r: World.Rope) -> bool: return g[w.cell(r.at)] and o[w.cell(r.at)] and w.zone_at(r.at) == 0), "chaque corde a le pied dans l'ombre, au sol commun, et le haut a la cime")
+	check(w.decks.all(func(q: Vector4) -> bool: return o[w.cell(Vector2(q.x, q.y - (q.z + q.w) / 2 if q.w else q.y))]) and w.traces.all(func(t: World.Trace) -> bool: return not t.high or o[w.cell(t.at)]), "toute la cime communique")
+	var under := w.ropes.all(func(r: World.Rope) -> bool: return w.wins.all(func(b: Logic.Win) -> bool: return not Rect2(b.x, b.y, b.w, b.h).has_point(r.at)))
+	check(under, "aucune fenetre ne cache le pied d'une corde")
+	# monter, marcher, redescendre
+	var r := w.ropes[0]; _walk(main, r.at, 30); _pump(main, 1)
+	check(w.aloft and w.at.distance_to(r.at) < 30, "appelee au pied d'une corde, elle monte")
+	check(main.realm.pointed(main.realm.forest.seen(Vector2(4300, 900), World.CANOPY)).distance_to(Vector2(4300, 900)) < 1, "un clic en haut vise la cime")
+	var cable: Vector2 = w.spans[0][0].lerp(w.spans[0][1], .5)
+	_walk(main, cable, 20); check(w.aloft and w.at.distance_to(cable) < 30, "elle marche sur un cable")
+	check(w.burnt(w.at) == false and w.program_at(w.at) == null and w.pick(w.at) == -1, "d'en haut, rien du sol ne se touche ni ne brule")
+	w.eye = cable + Vector2(-260, 0); check(w._sees(w.eye, 0, World.EYE_REACH, PI, 60, w.at), "sur un cable, l'oeil la voit")
+	check(not w._sees(Vector2(4300, 700), PI / 2, World.EYE_REACH, PI, 60, Vector2(4300, 950)), "dans un feuillage, non")
+	_walk(main, Vector2(4600, 1850), 40); check(w.aloft and w.at.distance_to(Vector2(4600, 1850)) < 60, "passer devant une corde ne la fait pas redescendre")
+	w._arrive(r.at + Vector2(0, 60)); w.wait = 0; _walk(main, r.at, 5); _pump(main, 1); var was_up := w.aloft; _walk(main, r.at, 3); _pump(main, 1)
+	check(was_up and not w.aloft, "rappelee sur la corde qu'elle vient de prendre, elle redescend")
+	w._arrive(r.at); w.aloft = true; w.wait = 0; w._tight = false; w._orders.clear(); w.dazed = 0; w.at = cable; w._touch(); check(w._tight and not w._orders.is_empty(), "un cable qui grince fait venir l'oeil"); w.dazed = 1e6
+	# vue : elle tombe
+	var saw: Vector2 = w.at; w.mercy = 0; w._tumble()
+	check(not w.aloft and g[w.cell(w.at)] and w.zone_at(w.at) == 0 and w.dark(w.at) and w.at.distance_to(saw) < 700, "elle tombe au sol commun, a l'ombre, tout pres (%d)" % w.at.distance_to(saw))
+	for l in w.spans: for i in l.size() - 1: for k in 4:
+		var p: Vector2 = l[i].lerp(l[i + 1], (k + .5) / 4); var q := w._landing(p)
+		if not g[w.cell(q)] or w.zone_at(q) or q.distance_to(p) > 900: check(false, "chute depuis %s : %s" % [p, q])
+	# la corde roulee
+	var last := w.ropes[3]; w.fell = false; w._arrive(last.at + Vector2(0, 60) if w.dark(last.at + Vector2(0, 60)) else last.at + Vector2(60, 0)); w.wait = 0
+	_walk(main, last.at, 5); check(not w.aloft and last.up, "roulee, on n'y monte pas")
+	w._arrive(Vector2(3080, 3880)); w.aloft = true; w.wait = 0; w._port = Vector2.INF
+	_walk(main, last.at, 8); _pump(main, 1); check(not w.aloft and not last.up, "d'en haut, elle la deroule et descend")
+	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
+	check(not other.ropes[3].up and not other.aloft, "la corde reste deroulee dans la sauvegarde")
+	var memo := w.memo(); memo.erase("ropes"); other = World.new(); other.recall(JSON.parse_string(JSON.stringify(memo)))
+	check(other.ropes[3].up, "une ancienne sauvegarde s'ouvre")
 	main.queue_free()
 
 ## Trois etages, un trou, des ponts ; et ce qu'elle sent d'un premier regard.

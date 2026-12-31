@@ -18,7 +18,10 @@ paths:
 - **Galbe :** `contenu = s·(1 + (.032, .055)·s.yx²)`. Les mêmes constantes sont dans `post`, `case`, `glass`, dans `facade.gd` (souris) et dans `tests/test.gd`.
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
 
+- **La cime :** l'œil monte avec elle (`forest.rise`, `rise` dans `relief.gdshader`), la cime est alors à l'échelle 1 et le sol s'éloigne. Un objet de la cime a `is.z > 345` ; vu d'en bas, il est tramé. Une corde a `is.z = 300`, elle reste pleine. Ce qui est à la hauteur de MODE 4 se place avec `beside()`, ce qui est au sol avec `lift()`.
+
 ## Pièges déjà rencontrés
+- `CUSTOM0.y` (`is.y`) est écrasé par la clarté du point : il ne peut pas porter une marque.
 - Tout ce qui place une chose à l'écran doit lire la caméra **de la même image** : `forest.look(cam)` passe en premier dans `follow()`. Un décalage d'une image ne se voit pas à l'arrêt, et fait trembler l'écran à chaque changement de direction (test `eye`).
 - Sur une fenêtre claire, une annonce ajoutée à la couleur du fond devient blanche : la mélanger, pas l'ajouter (`path` dans `scene.gdshaderinc`).
 - Un `uniform` d'un fichier `.gdshaderinc` ne peut pas porter le nom d'une variable locale du shader qui l'inclut : « Redefinition », et tout l'écran devient noir.

@@ -98,6 +98,8 @@ static func all() -> Dictionary:
 	b = buffer(.14); breath(b, 0, .07, 900, 180, .30); beep(b, 0, 110, .13, TRIANGLE, .20, 46); o.drop_window = [to_stream(b)]
 	b = buffer(.07); breath(b, 0, .04, 1600, 800, .12); beep(b, 0, 220, .06, SQUARE, .025, 165); o.undo = [to_stream(b)]
 	b = buffer(.20); beep(b, 0, 98, .07, SQUARE, .05); beep(b, .09, 92, .10, SQUARE, .05); o.locked = [to_stream(b)]
+	o.creak = []                          # un câble se tend sous elle : la même corde, pincée plus ou moins haut
+	for f: float in [1.0, 1.12, .89]: b = buffer(.55); beep(b, 0, 130 * f, .5, TRIANGLE, .16, 174 * f); beep(b, .02, 392 * f, .3, SAW, .03, 523 * f); o.creak.append(to_stream(b))
 	b = buffer(.18); beep(b, .07, 392, .10, SQUARE, .028, 147); o.freeze = [to_stream(b)]
 	b = buffer(.23); beep(b, 0, 1318, .06, SQUARE, .03); beep(b, .16, 1318, .06, SQUARE, .03); o.alert = [to_stream(b)]
 	b = buffer(.26); beep(b, 0, 130, .25, SQUARE, .05, 70); o.empty = [to_stream(b)]

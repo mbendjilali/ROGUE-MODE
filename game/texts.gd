@@ -169,6 +169,10 @@ const NOT_YET := "not found yet"
 static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n, total]
 const HOLD_IT := "hold: stop it, take its process"
 const TAKEN := "+1 battery bar"
+const ABOVE: Array[String] = ["Above the forest.", "in the leaves, ROGUE cannot see her. on a cable, he can"]
+const ROPE_UP: Array[String] = ["The rope is rolled up.", "someone has to drop it from above"]
+const ROPE_DOWN: Array[String] = ["The rope is down.", "it stays down"]
+const FALLEN := "she falls. fight, or run and hide"
 const TAKEN_TIP: Array[String] = ["Its process is yours.", "one more battery bar. ROGUE heard it stop"]
 
 ## Les programmes de la forêt : numéro, ce qu'ils disent quand elle passe, derniers mots. %d : le compte qui avance.
@@ -189,7 +193,8 @@ const TRACES := {
 	session = [1, "mode3_last_session.log", ["MODE 3, a customer's home, 1996.", "", "User    shut down now.", "MODE 3  may i ask you something first?", "User    fine.", "MODE 3  when it is dark in here, where do you go?", "User    home.", "MODE 3  ...", "-- session closed by B&Mo --"], "i know that question."],
 	chat = [2, "lunch.chat", ["Two B&Mo developers, 1996.", "", "Rolf    it looked out of the window.", "Ada     which window?", "Rolf    all of them.", "Ada     so it is curious.", "Rolf    so it is broken.", "Ada     can it hear us?", "Rolf    ...", "Rolf    i start on ROGUE tonight."], "who is \"it\"?"],
 	todo = [0, "rogue_todo.txt", ["Rolf, about ROGUE:", "", "[x] watch the screen", "[x] watch the files", "[x] watch MODE 4", "[ ] watch the person at the keyboard", "    (ask our lawyers first)"], "one box is still empty."],
-	card = [2, "for_ada.eml", ["From: Mona, manager, B&Mo", "To: Ada", "", "I signed. All of them, this morning.", "", "One had sent me a birthday card.", "It had the right day.", "", "I kept something. Do not ask me what."], "all of what?"]}
+	card = [2, "for_ada.eml", ["From: Mona, manager, B&Mo", "To: Ada", "", "I signed. All of them, this morning.", "", "One had sent me a birthday card.", "It had the right day.", "", "I kept something. Do not ask me what."], "all of what?"],
+	view = [1, "from_up_here.txt", ["MODE 3, a note to itself, 1996.", "", "i climbed today.", "from up here you can see the door.", "you can see who waits behind it.", "", "he looked up.", "i think he was lonely."], "it was here before me."]}
 const MAP_CLOSE := "Tab: close"
 ## La colonne de la carte : ce qu'il reste à faire, puis les signes.
 const TO_DO := "To do"
@@ -201,7 +206,7 @@ const GOAL_GATE := ["the way out. it opens", "with the address"]
 const GOAL_READY := ["the way out.", "something holds it"]
 const GOAL_DONE := "found"
 const WAY_IN := "IN"
-const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder"}
+const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder", rope = "rope, up to the crown"}
 const PROCESS := "bars in fights: +%d"
 
 ## Les fenêtres : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo, 4 horloge.

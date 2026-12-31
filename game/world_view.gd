@@ -15,6 +15,7 @@ var world: World
 var forest: SubViewport                  # forest.gd : la forêt en volume. Aucune dans le colisée, qui étend ce fichier
 var _tall := {}                          # la hauteur où flotte chaque fenêtre, qui monte et descend en douceur
 var cam := Vector2.ZERO                  # coin de l'écran sur la carte
+var _rise := 0.0                         # 0 en bas, 1 à la cime
 var alert := 0.0                         # 0 : œil ambré, 1 : œil rouge
 var _eye_shown := 0.0
 var _look := Vector2.RIGHT
@@ -29,11 +30,14 @@ var _mouse := Vector2.ZERO             # la souris, sur la carte
 ## La caméra suit MODE 4 ; dans un nœud, elle cadre tout le puzzle.
 func follow(dt: float, pointer: Vector2, now := false) -> void:
 	var at := fight.at if fight else world.at
-	var z := world.zones[world.zone_at(at)]
+	var z := world.zones[world.zone_at(at)] if fight else world.here()
+	_rise = float(world.aloft) if now else move_toward(_rise, float(world.aloft), dt / .7)
+	if forest: forest.rise = World.CANOPY * _up()
 	var goal := at - Vector2(800, 468)
 	if fight: goal += (pointer - Vector2(800, 468)) * .14
 	elif z.knot: goal = z.box.position
 	else: goal += world.v * .35
+	if world.aloft and not fight: goal += Vector2(130, -280) * _balcony()      # au balcon, on se penche sur l'arène
 	goal = goal.clamp(Vector2.ZERO, world.size - Vector2(1600, 900))
 	cam = goal if now else cam.lerp(goal, 1 - exp(-dt * (3.4 if z.knot and not fight else 5.0)))
 	if forest: forest.look(cam)              # tout de suite : ce qui suit place les choses d'après elle
@@ -65,11 +69,18 @@ func _forget() -> void: if keeper.shown(): keeper = Keeper.new()
 
 # ---------- les hauteurs ----------
 
+func _up() -> float: return smoothstep(0, 1, _rise)
+## Où dessiner ce qui est à sa hauteur à elle : au sol, à la cime, ou entre les deux.
+func beside(p: Vector2) -> Vector2: return forest.seen(p, lerpf(world.ground(p), World.CANOPY, _up())) + cam - p if forest else Vector2.ZERO
+func _with(p: Vector2) -> void: Strikes.base = beside(p); draw_set_transform(Strikes.base)
+## Quelque chose du sol, caché par la cime quand on la regarde d'en haut.
+func _covered(p: Vector2) -> bool: return _rise > .4 and world.roofed(forest.under_air(forest.up(p)))
 func lift(p: Vector2) -> Vector2: return forest.up(p) + cam - p if forest else Vector2.ZERO
 
 ## Le point de la carte que montre la souris : la fenêtre sous elle, sinon le sol. Une fenêtre tenue garde sa hauteur.
 func pointed(s: Vector2) -> Vector2:
 	if forest == null: return s + cam
+	if world.aloft: return forest.under_air(s)
 	if not fight:
 		for i in [world.held] if world.held >= 0 else range(world.wins.size() - 1, -1, -1):
 			var b := world.wins[i]; var c := Vector2(b.x + b.w / 2, b.y + b.h / 2); var far: Vector2 = s - forest.seen(c, _tall.get(i, world.ground(c)))
@@ -94,21 +105,22 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 	for i in int(m.get_shader_parameter("nl")):
 		var p := Vector2(light[i].x, light[i].y) + cam; var eye := about[i].w > .5
 		z[i] = 1e4 if eye else world.ground(p) + World.BULB
-		var s: Vector2 = forest.up(p) if eye else forest.seen(p, z[i]); light[i].x = s.x; light[i].y = s.y
+		var s: Vector2 = forest.seen(p, lerpf(world.ground(p), World.CANOPY, _up())) if eye and not fight and i == 0 else forest.up(p) if eye else forest.seen(p, z[i]); light[i].x = s.x; light[i].y = s.y
 	var steps := PackedVector4Array(); var tops := PackedVector2Array(); var view := Rect2(cam, World.SCREEN).grow(420)
 	for e: Array in world.stairs:
 		if steps.size() < 64 and view.intersects(Rect2(e[0], Vector2.ZERO).expand(e[1]).grow(1)): steps.append(Vector4(e[0].x - cam.x, e[0].y - cam.y, e[1].x - cam.x, e[1].y - cam.y)); tops.append(Vector2(e[2], e[3]))
 	var nt := steps.size(); steps.resize(64); tops.resize(64)
-	for k: Array in [["cam", cam], ["light_z", z], ["step_at", steps], ["step_z", tops], ["nt", nt], ["her_at", (forest.up(me) + forest.slip) / 3], ["now", 0.0 if still else _t]]: paper.set_shader_parameter(k[0], k[1])
+	for k: Array in [["cam", cam], ["light_z", z], ["step_at", steps], ["step_z", tops], ["nt", nt], ["her_at", (me + beside(me) - cam + forest.slip) / 3], ["now", 0.0 if still else _t]]: paper.set_shader_parameter(k[0], k[1])
 	var box: PackedVector4Array = m.get_shader_parameter("box"); var info: PackedVector4Array = m.get_shader_parameter("info")
 	for i in int(m.get_shader_parameter("nb")):
 		if info[i].x < 0: continue
 		var r := Rect2(box[i].x + cam.x, box[i].y + cam.y, box[i].z, box[i].w); var s: Vector2 = forest.seen(r.get_center(), _height(int(info[i].y), r)) - r.size / 2; box[i].x = s.x; box[i].y = s.y
 	var foe: PackedVector4Array = m.get_shader_parameter("foe")
-	for i in int(m.get_shader_parameter("nf")): var up := lift(Vector2(foe[i].x, foe[i].y) + cam); foe[i].x += up.x; foe[i].y += up.y
-	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := lift(me); var shield: Vector4 = m.get_shader_parameter("shield")
+	for i in int(m.get_shader_parameter("nf")): var up := lift(Vector2(foe[i].x, foe[i].y) + cam) + (Vector2(-1e5, 0) if not fight and _covered(Vector2(foe[i].x, foe[i].y) + cam) else Vector2.ZERO); foe[i].x += up.x; foe[i].y += up.y
+	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := beside(me); var shield: Vector4 = m.get_shader_parameter("shield")
 	for i in body.size(): body[i] += by
 	for k: Array in [["light", light], ["box", box], ["foe", foe], ["body", body], ["shield", shield + Vector4(by.x, by.y, 0, 0)], ["relief", forest.get_texture()], ["slip", forest.slip]]: m.set_shader_parameter(k[0], k[1])
+	if _rise > .2 and not world.modal: m.set_shader_parameter("nb", 0)      # d'en haut, on n'attrape plus de fenêtres : seule leur ombre reste
 	forest.work(0.0 if still else _t)
 
 ## Près d'une fenêtre qu'elle n'a pas encore vue, elle en dit un mot : le joueur sait ce qu'elle en a compris.
@@ -161,7 +173,7 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 
 ## L'œil, dessiné par post.gdshader. flick : son éclat.
 func send_eye(m: ShaderMaterial, flick: float) -> void:
-	for k: Array in [["lamp", eye_at() - cam + lift(eye_at())], ["evil", alert], ["iris", 1 - alert], ["flick", _eye_shown * flick], ["gaze", Vector2.from_angle(eye_dir()) * _eye_shown]]: m.set_shader_parameter(k[0], k[1])
+	for k: Array in [["lamp", eye_at() - cam + (lift(eye_at()) if fight else beside(eye_at()))], ["evil", alert], ["iris", 1 - alert], ["flick", _eye_shown * flick], ["gaze", Vector2.from_angle(eye_dir()) * _eye_shown]]: m.set_shader_parameter(k[0], k[1])
 
 ## Le « glitched process » qu'elle a pris, de 0 à 1.
 func power() -> float: return world.process() / (World.PROCESS * world.programs.size())
@@ -203,11 +215,13 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 
 func _draw() -> void:
 	if world == null: return
+	if _rise > .4 and not fight: _draw_above(); return
 	for i in world.saves.size(): _on(world.saves[i]); _breakpoint(world.saves[i], i == world.save)
 	for z in world.zones: if z.piece and not world.pieces.has(z.piece): _on(z.goal); _piece(z.goal)
 	for i in world.links.size(): if _near(world.links[i], 200): _on(world.links[i]); _folder(world.links[i], fight == null)
 	for f in world.fuses: if _near(f.at, 700): _on(f.at); _fuse(f)
-	for t in world.traces: if _near(t.at, 200): _on(t.at); _trace(t.at)
+	for t in world.traces: if not t.high and _near(t.at, 200): _on(t.at); _trace(t.at)
+	for r in world.ropes: if _near(r.at, 200): _on(r.at); _hold(r.at, r.up)
 	_on(world.exit.get_center() - Vector2(world.exit.size.x, 0)); _gate(); _flat()
 	if fight:
 		for a in world.mouths: _on(Vector2(a[0], a[1])); _curtain(Vector2(a[0], a[1]), Vector2(a[2], a[3]))
@@ -224,6 +238,31 @@ func _draw() -> void:
 	if world.worry() > .02: _doubting()
 	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 	_flat()
+
+## À la cime : ce qui s'y trouve, et en bas les patrouilles, qu'on regarde passer.
+func _draw_above() -> void:
+	for t in world.traces: if t.high and _near(t.at, 300): _with(t.at); _trace(t.at)
+	for r in world.ropes: if _near(r.at, 300): _with(r.at); _hold(r.at, false)
+	for q in world.patrols: if q.away <= 0 and world.awake and _near(q.at, 500) and not _covered(q.at): _on(q.at); _patrol(q)
+	if world.ring != Vector3.ZERO: _sleeper()
+	_flat(); _path(); _with(world.at)
+	if world.worry() > .02: _doubting()
+	_flat()
+
+## À quel point elle est au balcon ; le Gatekeeper, lui, entrouvre l'œil.
+func _balcony() -> float: var q := world.decks[World.BALCONY] if world.decks.size() > World.BALCONY else Vector4(1e6, 0, 0, 0); return 1 - smoothstep(120, 300, world.at.distance_to(Vector2(q.x, q.y)))
+
+func _sleeper() -> void:
+	var k := smoothstep(.5, 1, _balcony()) * (.7 + .3 * sin(_t * 2)); if k <= 0 or world.beaten: return
+	var p: Vector2 = forest.seen(Vector2(world.ring.x, world.ring.y), 176) + cam; _flat()
+	for q: Array in [[34, .18], [22, .3], [8, 1.0]]: draw_rect(Rect2(p - Vector2(q[0] * .5 + 4, 38 + q[0] * .5), Vector2(q[0] + 8, 76 + q[0])), Color("#ff5a3c" if q[0] > 8 else "#ffe0a0", q[1] * k))
+
+## Le pied d'une corde : un anneau de points, une flèche. Roulée : éteint.
+func _hold(p: Vector2, off: bool) -> void:
+	var c := Color("#6b6250") if off else Color("#ffe2a8"); var up := -1.0 if not world.aloft else 1.0
+	for i in 10: draw_rect(Rect2(p + Vector2.from_angle(i * TAU / 10 + _t * (0.0 if off else .6)) * Vector2(30, 22) - Vector2(3, 3), Vector2(6, 6)), Color(c, .75))
+	if off or p.distance_to(world.at) < 60: return
+	for i in 2: var y := up * (46 + i * 14 + fmod(_t * 16, 14)); draw_polyline([p + Vector2(-11, y - up * 9), p + Vector2(0, y), p + Vector2(11, y - up * 9)], Color(c, .9 - i * .35), 5)
 
 ## Un point d'arrêt, au sens du débogueur : elle revient ici si elle fond.
 func _breakpoint(p: Vector2, on: bool) -> void:
@@ -373,16 +412,16 @@ func _path() -> void:
 	var from := world.at
 	for p in left:
 		far += from.distance_to(p); from = p
-		if far > 26: far = 0; draw_rect(Rect2(p + lift(p) - Vector2(2.5, 2.5), Vector2(5, 5)), Color(BLUE, .55))
+		if far > 26: far = 0; draw_rect(Rect2(p + beside(p) - Vector2(2.5, 2.5), Vector2(5, 5)), Color(BLUE, .55))
 	var end: Vector2 = left[-1] if left else world.target
 	var k := ease(clampf(_mark / .25, 0, 1), .4)
-	_on(end)
+	_with(end)
 	var c := AMBER if world.holding else BLUE
 	for i in 4:
 		var d := Vector2.from_angle(PI / 4 + i * PI / 2) * lerpf(34, 17 + 2 * sin(_t * 5), k)
 		draw_line(end + d, end + d - Vector2(signf(d.x) * 9, 0), c, 3); draw_line(end + d, end + d - Vector2(0, signf(d.y) * 9), c, 3)
 	if end.distance_to(world.target) > 24: draw_circle(world.target, 5, Color("#e2482f", .7))      # trop loin, ou dans la lumière
-	_on(world.at)
+	_with(world.at)
 	if world.holding: _wait(world.at + Vector2(0, -50))
 
 func _wait(p: Vector2) -> void:

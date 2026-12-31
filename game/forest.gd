@@ -19,6 +19,7 @@ var lens := Camera3D.new()
 var paper := ShaderMaterial.new()          # relief.gdshader
 var cam := Vector2.ZERO                    # coin de l'écran sur la carte
 var door: MeshInstance3D                   # ses barreaux
+var rise := 0.0                            # à la cime, l'œil monte avec elle, d'autant
 var slip := Vector2.ZERO                   # de quoi l'image, alignée sur les points, dépasse à gauche et en haut
 var _v := PackedVector3Array(); var _n := PackedVector3Array(); var _u := PackedVector2Array(); var _a := PackedFloat32Array(); var _b := PackedFloat32Array(); var _i := PackedInt32Array()
 var _is := Vector4.ZERO                    # nature, rien, hauteur du sol à son pied, rayon ou hauteur
@@ -28,6 +29,7 @@ var _r := RandomNumberGenerator.new()
 var _foot := 0.0                           # hauteur du sol sous les boîtes à venir
 var _trees: Array[Vector4] = []            # x, y, hauteur du sol, hauteur où s'accroche un fil
 var _named: Array = []                     # les programmes : [Program, son volume, arrêté]
+var _ropes: Array = []                     # les cordes : [Rope, son volume, roulée]
 var _molds := {}                           # les modèles d'arbres
 var reapers: Array = []
 var mails: Array = []                      # ce qui court sur les fils tendus : [objet, d'où, vers où, son heure]
@@ -41,21 +43,24 @@ func _init() -> void:
 
 # ---------- de la carte à l'écran ----------
 ## Où l'on voit, à l'écran, un point de la carte posé à la hauteur z.
-func seen(p: Vector2, z: float) -> Vector2: return EYE + (p - cam - EYE) * H / (H - z)
+func seen(p: Vector2, z: float) -> Vector2: return EYE + (p - cam - EYE) * H / (H + rise - z)
 func up(p: Vector2) -> Vector2: return seen(p, world.ground(p))
 ## L'inverse : le sol que montre un point de l'écran. Le plus haut l'emporte, c'est lui qu'on voit.
 func under(s: Vector2) -> Vector2:
 	var p := cam + s
 	for z in range(int(World.STEP) + 1, -int(World.STEP) - 2, -2):
-		p = cam + EYE + (s - EYE) * (H - z) / H
+		p = cam + EYE + (s - EYE) * (H + rise - z) / H
 		if world.ground(p) >= z - 1: return p
 	return p
+
+## Le même, à la cime.
+func under_air(s: Vector2) -> Vector2: return cam + EYE + (s - EYE) * (H + rise - World.CANOPY) / H
 
 func look(to: Vector2) -> void:
 	cam = to; var o := (cam / 3).floor() * 3 - Vector2(3, 3); slip = cam - o
 	var e := o + Vector2(3, 3) + EYE; var mid := o + LOW * 1.5; const NEAR := 20.0; const K := NEAR / H
-	lens.position = Vector3(e.x, -e.y, H); lens.set_frustum(LOW.y * 3 * K, Vector2(mid.x - e.x, e.y - mid.y) * K, NEAR, 6000)
-	paper.set_shader_parameter("eye_x", e.x)
+	lens.position = Vector3(e.x, -e.y, H + rise); lens.set_frustum(LOW.y * 3 * K, Vector2(mid.x - e.x, e.y - mid.y) * K, NEAR, 6000)
+	paper.set_shader_parameter("eye_x", e.x); paper.set_shader_parameter("rise", rise)
 
 # ---------- construire ----------
 func point(p: Vector3, n: Vector3, uv: Vector2, k: float, lean := 0.0) -> void:
@@ -90,7 +95,7 @@ func _done() -> MeshInstance3D:
 func lay(w: World) -> void:
 	world = w; _r.seed = 8
 	for n in root.get_children(): root.remove_child(n); n.queue_free()
-	_trees = []; _named = []; reapers = []; mails = []; young = []; door = null
+	_trees = []; _named = []; _ropes = []; reapers = []; mails = []; young = []; door = null
 	paper.set_shader_parameter("world_size", w.size)
 	_soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
 	for r: Array in w.ramps: _is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0; _cascade(r[0], r[1]); _done()
@@ -98,10 +103,16 @@ func lay(w: World) -> void:
 	for q: Dictionary in w.harness: _fence(q.p, q.r); _done()
 	for b in w.props: if not w.programs.any(func(q: World.Program) -> bool: return q.win == b): _shelter(b)
 	for q in w.programs: _named.append([q, null, false])
-	refresh(); _thicket(); _life(); _grass()
+	for r in w.ropes: _ropes.append([r, null, false])
+	refresh(); _thicket(); _life(); _grass(); _canopy()
 
 ## Un programme vient d'être arrêté, ou relancé.
 func refresh() -> void:
+	for n: Array in _ropes:
+		var r: World.Rope = n[0]
+		if n[1] and n[2] == r.up: continue
+		if n[1]: (n[1] as Node3D).queue_free()
+		n[2] = r.up; _rope(r); n[1] = _done()
 	for n: Array in _named:
 		var q: World.Program = n[0]
 		if n[1] and n[2] == q.dead: continue
@@ -193,6 +204,13 @@ func _colosseum() -> void:
 			var p: Vector3 = arc.call(k + .5, r - 50, TOP_Z); _box(p - Vector3(4, 4, 0), Vector3(8, 8, 80), Color("#2c3448")); _box(p + Vector3(4, -1, 46), Vector3(44, 3, 30), Color("#d8324a"), .5)
 	_done(); _is = Vector4(9, 0, LOW_Z, .3); _of = Vector2(.25, .28); _tint = .8; _foot = LOW_Z
 	disc(c, r - 260, TOP_Z - 230, Vector2.ZERO, 0, 1, N); _done()
+	if not world.beaten:                 # lui, endormi à plat dans son socle : on ne le voit que du balcon
+		var bed := TOP_Z - 230; _foot = bed
+		_box(Vector3(c.x - 118, c.y - 128, bed), Vector3(236, 256, 8), Color("#20183f"), .1)
+		for i in 8: var x := -1.0 if i < 4 else 1.0; var y: float = Keeper.REST_Y[i % 4] * .95; _box(Vector3(c.x + x * 112 - 34, c.y + y - 7, bed + 8), Vector3(68, 14, 12), Color("#e8b23c"), .45); _box(Vector3(c.x + x * 146 - 7, c.y + y - 9, bed), Vector3(14, 18, 12), Color("#ffd878"), .5)
+		_box(Vector3(c.x - 84, c.y - 104, bed + 8), Vector3(168, 208, 44), Color("#33363f"), .25); _box(Vector3(c.x - 74, c.y - 94, bed + 52), Vector3(68, 188, 8), Color("#565b68"), .3); _box(Vector3(c.x + 6, c.y - 94, bed + 52), Vector3(68, 188, 8), Color("#565b68"), .3)
+		for y: int in [-62, 0, 62]: _box(Vector3(c.x - 13, c.y + y - 9, bed + 60), Vector3(26, 18, 10), Color("#e8b23c"), .5)
+		_done()
 	var e := world.exit; _foot = world.ground(e.get_center())      # le couloir, de la porte au mur
 	_box(Vector3(e.end.x + 6, e.position.y - 10, _foot), Vector3(c.x - r - e.end.x + 40, e.size.y + 20, 128), WALL[0], .10)
 	var long := c.x - r - e.end.x + 30; var south := e.end.y + 10
@@ -215,11 +233,11 @@ func _door(z: float) -> void:
 	door = _done()
 
 ## Un câble rond le long d'une ligne en volume. g : tour, longueur.
-func _cable(l: Array, r: Array, sides := 7) -> void:
+func _cable(l: Array, r: Array, sides := 7, rope := false) -> void:
 	_is = Vector4(3, 0, 0, 0); var run := 0.0
 	for i in l.size() - 1:
 		var a: Vector3 = l[i]; var b: Vector3 = l[i + 1]; var d := (b - a).normalized(); var s := d.cross(Vector3(0, 0, 1)); s = s.normalized() if s.length() > .05 else Vector3(1, 0, 0); var t := s.cross(d); var on := run + a.distance_to(b)
-		_is.z = (a.z + b.z) / 2; _is.w = r[i]
+		_is.z = 300.0 if rope else (a.z + b.z) / 2; _is.w = r[i]      # 300 : une corde, pleine d'en bas comme d'en haut
 		for k in sides:
 			var u := k / float(sides); var v := (k + 1.0) / sides; var n := s * cos(u * TAU) + t * sin(u * TAU); var m := s * cos(v * TAU) + t * sin(v * TAU)
 			quad([b + n * r[i + 1], b + m * r[i + 1], a + m * r[i], a + n * r[i]], (n + m).normalized(), [Vector2(u, on), Vector2(v, on), Vector2(v, run), Vector2(u, run)], [1, 1, 1, 1])
@@ -278,7 +296,8 @@ func _thicket() -> void:
 			if kind == FIR: _tree(Vector2.ZERO, 0, 34, FIR, 24, 96, [130, 210, 290][tall], tint)
 			else: _tree(Vector2.ZERO, 0, 32, WIDE, [56, 120, 180][tall], 92, [56, 70, 80][tall], tint)
 			var o := _done(); _molds[key] = o.mesh; root.remove_child(o); o.free()
-		var m := MeshInstance3D.new(); m.mesh = _molds[key]; m.material_override = paper; m.extra_cull_margin = 40; var k := w.z / NOM; m.position = Vector3(c.x, -c.y, z); m.scale = Vector3(k, k, clampf(k, .9, 1.05)); root.add_child(m)
+		var m := MeshInstance3D.new(); m.mesh = _molds[key]; m.material_override = paper; m.extra_cull_margin = 40; var k := w.z / NOM; var high: float = ([24 + [130, 210, 290][tall], 0, 0] if kind == FIR else [[56, 120, 180][tall] + [56, 70, 80][tall] * 1.5, 0, 0])[0]; m.position = Vector3(c.x, -c.y, z)
+		m.scale = Vector3(k, k, minf(clampf(k, .9, 1.05), (World.CANOPY - 60 - z) / high if _below(c) else 9.0)); root.add_child(m)
 		_trees.append(Vector4(c.x, c.y, z, z + ([80, 125, 165][tall] if kind == FIR else [44, 106, 166][tall])))
 
 func _walked(p: Vector2) -> bool: return not world.stone(p) and not _in_hole(p)
@@ -456,6 +475,57 @@ func _tree(c: Vector2, z: float, r: float, kind: int, stem: float, wide: float, 
 		var x := c.x - w / 2 + _r.randf_range(-.07, .07) * w; var pts := Vector2(Leaves.WIDTHS[n], 8) * 3
 		_is = Vector4(13, 0, z, .74 + .13 * j); _of = c; _tint = 0
 		_block(Vector3(x, c.y - w * .36, foot + tall * .13), Vector3(w, w * .72, 25), Rect2(Leaves.tier_at(tint, n, (odd + j) % 2), pts), Rect2(Leaves.body_at(tint), Vector2(minf(w, 156), minf(w * .72, 108))))
+
+# ---------- la cime ----------
+## Un arbre assez près d'un câble ou d'un feuillage pour le cacher : il reste plus bas.
+func _below(c: Vector2) -> bool:
+	for q in world.decks: if c.distance_to(Vector2(q.x, q.y + 60)) < q.z + 160: return true
+	for l in world.spans: for i in l.size() - 1: if c.distance_to(Geometry2D.get_closest_point_to_segment(c, l[i], l[i + 1])) < 200: return true
+	return false
+
+func _canopy() -> void:
+	const Z := World.CANOPY; _r.seed = 31
+	for l in world.spans: for i in l.size() - 1:      # deux mains courantes de fils de part et d'autre d'un gros câble
+		var a := _edge(l[i], l[i + 1]); var b := _edge(l[i + 1], l[i]); var n := maxi(1, ceili(a.distance_to(b) / 60)); var side := a.direction_to(b).orthogonal()
+		for q: Array in [[0.0, World.THREAD - 4, -World.THREAD + 6], [-World.THREAD - 2, 7.0, 4.0], [World.THREAD + 2, 7.0, 4.0]]:
+			var p := []; var w := []
+			for k in n + 1: var c: Vector2 = a.lerp(b, k / float(n)) + side * q[0]; p.append(Vector3(c.x, c.y, Z + q[2])); w.append(q[1])
+			_cable(p, w, 9 if q[0] == 0 else 5)
+		_done()
+	for q in world.decks: _deck(Vector2(q.x, q.y), q.z, q.w); _done()
+
+## Où un câble sort du feuillage qui le tient : dessus, il n'y a que le plancher.
+func _edge(a: Vector2, b: Vector2) -> Vector2:
+	var p := a
+	while p.distance_to(b) > 8 and world.decks.any(func(q: Vector4) -> bool: var d := p.distance_to(Vector2(q.x, q.y)); return d < q.z - 14 and d > q.w - 4): p = p.move_toward(b, 6)
+	return p
+
+## Un feuillage : une cime dont les fils se sont tressés en plancher. Des feuilles debout au nord, qui retombent au sud : elles ne la cachent pas.
+func _deck(c: Vector2, r: float, hole: float) -> void:
+	const Z := World.CANOPY; var tint := Ground.tint_of(c)
+	if hole == 0 and world._wild[world.cell(c)] and not _in_hole(c):
+		var z := world.ground(c)
+		for j in 8: var u := j / 8.0; var w := (j + 1) / 8.0; var thick := clampf(r * .2, 22, 40); _ring(c, 2, z, thick * (1 + .6 * pow(1 - u, 4)), lerpf(z, Z - 30, u), u, thick * (1 + .6 * pow(1 - w, 4)), lerpf(z, Z - 30, w), w, tint)
+	_ring(c, 5, Z, r * 1.02, Z - 74, 0, r * .94, Z - 4, 1, tint + .3); _ring(c, 5, Z, r * .86, Z - 110, 0, r * .8, Z - 20, 1, tint + .5)
+	_ring(c, 16, Z, r, Z, 0, hole, Z, 1, tint)
+	if hole: _ring(c, 16, Z, hole + 3, Z - 26, 0, hole + 3, Z, .02, tint)
+	var n := int(r * TAU / 46)
+	for k in n:
+		var a := (k + _r.randf_range(-.3, .3)) * TAU / n; var d := Vector2.from_angle(a); var p := c + d * r * _r.randf_range(.96, 1.05)
+		if world.spans.any(func(l: PackedVector2Array) -> bool: return range(l.size() - 1).any(func(i: int) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1])) < World.THREAD + 26)): continue
+		var z := lerpf(Z - 4, Z - 58, smoothstep(-.55, .5, d.y)); _sheet(p, z, Leaves.leaf_at(tint, _r.randi_range(0, 6)), Vector2(Leaves.LEAF), _r.randf_range(.62, .92), lerpf(.95, .8, d.y * .5 + .5), Z)
+
+## Une corde, deux fils et des barreaux. Roulée : un rouleau sous le feuillage, et un bout qui pend, trop haut.
+func _rope(r: World.Rope) -> void:
+	const Z := World.CANOPY; var foot: float = world.ground(r.at) if not r.up else Z - 150; var pale := Color("#ffe2a8")
+	for x: float in [-13, 13]:
+		var p := []; var w := []; var n := ceili((Z + 30 - foot) / 40)
+		for k in n + 1: p.append(Vector3(r.at.x + x, r.at.y, lerpf(foot, Z + 30, k / float(n)))); w.append(3.5)
+		_cable(p, w, 5, true)
+	for k in int((Z + 20 - foot) / 24): _foot = 300; _box(Vector3(r.at.x - 14, r.at.y - 2, foot + 10 + k * 24), Vector3(28, 4, 5), pale, .55)
+	_foot = Z
+	if r.up: _box(Vector3(r.at.x - 24, r.at.y - 10, Z + 2), Vector3(48, 22, 24), Color("#c98a4a"), .3); for k in 4: _box(Vector3(r.at.x - 26, r.at.y - 12, Z + 4 + k * 6), Vector3(52, 26, 2.5), pale, .5)
+	else: for x: float in [-20, 16]: _box(Vector3(r.at.x + x, r.at.y - 2, Z), Vector3(5, 5, 34), pale, .4)
 
 ## Un anneau de paroi, d'un cercle à l'autre.
 func _ring(c: Vector2, kind: float, z: float, r0: float, z0: float, k0: float, r1: float, z1: float, k1: float, tint: float) -> void:

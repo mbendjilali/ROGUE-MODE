@@ -202,8 +202,14 @@ holes=outline(hole)
 rows=[]                                  # où l'on marche : par rangée de 20, début et fin de chaque bande
 for j in range(NY):
     r=land[j+M,M:M+NX]|over[j+M,M:M+NX]; c=np.flatnonzero(np.diff(np.concatenate([[0],r.astype(int),[0]]))); rows.append([int(v) for v in c])
+# la cime : des feuillages (x, y, rayon, rayon du vide au milieu), des câbles de l'un à l'autre, des cordes (1 : roulée, elle ne s'ouvre que d'en haut).
+# À part de saves et de traces : y ajouter quelque chose ne déplace aucun arbre.
+sky={"decks":[[4300,950,240,0],[2480,1700,190,0],[7660,1480,230,0],[5100,3300,460,300],[3080,3880,220,0],[8700,1850,180,0],
+  [4600,1850,95,0],[4900,2380,90,0],[3080,1470,90,0],[3700,1210,95,0],[4080,3500,90,0],[3580,3650,90,0],[5960,2930,90,0],[6430,2500,95,0],[6930,2080,90,0],[8090,1820,90,0]],
+ "lines":[[[4300,950],[4600,1850],[4900,2380],[5010,2920]],[[4300,950],[3700,1210],[3080,1470],[2480,1700]],[[4730,3380],[4080,3500],[3580,3650],[3080,3880]],[[5430,3120],[5960,2930],[6430,2500],[6930,2080],[7660,1480]],[[7660,1480],[8090,1820],[8700,1850]]],
+ "ropes":[[4360,1080,0],[2550,1570,0],[7760,1400,0],[3150,4050,1]],"traces":[{"id":"view","at":[8760,1800]}]}
 d={"size":[W,H],"pieces":2,"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":[{"box":[6500,6120,420,330],"by":"lock_4"}],"exit":exit_,"eye":{"nodes":nodes,"roads":roads},
- "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods}
+ "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky}
 out="{\n"+",\n".join('"%s":%s'%(k,("[\n"+",\n".join(json.dumps(e,separators=(",",":")) for e in v)+"\n]") if isinstance(v,list) and v and isinstance(v[0],dict) else json.dumps(v,separators=(",",":"))) for k,v in d.items())+"\n}\n"
 open(os.path.join(GAME,"threads.json"),"w",newline="\n").write(out)
 print(len(props)-n0,"abris,",len(woods),"arbres autour,",len(trails),"sentiers,",[len(q) for q in holes],"points de bord ;",round(float(walk[M:-M,M:-M].sum())*G*G/1.44e6,1),"écrans où marcher ;",len(out)//1024,"ko")

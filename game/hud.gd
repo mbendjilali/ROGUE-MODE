@@ -13,7 +13,7 @@ const REGION := Rect2(50, 66, 1500, 738) # la carte ; une colonne dit ce qu'il r
 const DOC := Rect2(470, 190, 660, 474)   # une trace ouverte
 const AMBER := Color("#ffc65a")
 const PAGE := Color("#cfdcff")
-const PAGES := 1010.0                    # les traces, dans la barre du haut : une feuille chacune, qu'on peut rouvrir
+const PAGES := 992.0                     # les traces, dans la barre du haut : une feuille chacune, qu'on peut rouvrir
 const PAPER := Color("#f2e6dc")
 const MUTED := Color("#b59fb0")
 const CELL_W := 14.0
@@ -346,6 +346,12 @@ func _draw_region() -> void:
 		for i in world.plots.x:
 			if not world.visited[j * world.plots.x + i]: draw_rect(Rect2(r.position + Vector2(i, j) * plot, Vector2(plot, plot)).intersection(r), Color(.035, .05, .07, .90))
 	var seen := func(p: Vector2) -> bool: var c := Vector2i(p / World.PLOT); return world.visited[c.y * world.plots.x + c.x] == 1
+	for l in world.spans:                # la cime : ses câbles, ses feuillages, ses cordes
+		for i in l.size() - 1:
+			var n := ceili(l[i].distance_to(l[i + 1]) / 100)
+			for j in n: if seen.call(l[i].lerp(l[i + 1], (j + .5) / n)): draw_line(r.position + l[i].lerp(l[i + 1], j / float(n)) * k, r.position + l[i].lerp(l[i + 1], (j + .6) / n) * k, Color("#ffe2a8", .8), 3)
+	for q in world.decks: if seen.call(Vector2(q.x, q.y)) or q.w and seen.call(Vector2(q.x, q.y - q.z)): draw_arc(r.position + Vector2(q.x, q.y) * k, q.z * k, 0, TAU, 32, Color("#ffe2a8", .8), 2)
+	for q in world.ropes: if seen.call(q.at): _rect(r.position.x + q.at.x * k - 4, r.position.y + q.at.y * k - 4, 8, 8, Color("#8a7a58") if q.up else Color("#ffe2a8"))
 	for i in world.saves.size(): if seen.call(world.saves[i]): _save_icon(r.position + world.saves[i] * k, i == world.save)
 	for i in world.saves.size(): if seen.call(world.saves[i]) and i < Texts.PLACES.size(): _text(Texts.PLACES[i], r.position.x + world.saves[i].x * k, r.position.y + world.saves[i].y * k - 20, 20, PAPER, TITLE, 0, 1)
 	if world.init != Vector2.INF:        # le repère de la forêt : par-dessus le brouillard
@@ -399,6 +405,7 @@ func _draw_region() -> void:
 			"save": _save_icon(p, true)
 			"trace": _page_icon(p.x - 7, p.y - 10, PAGE)
 			"folder": _folder_icon(p)
+			"rope": _rect(p.x - 4, p.y - 4, 8, 8, Color("#ffe2a8"))
 		_text(Texts.LEGEND[what], x + 42, y + 1, 21, Color("#a9b4c4"), MONO); y += 32
 
 func _save_icon(p: Vector2, on: bool) -> void: draw_circle(p, 7, Color("#140a10")); draw_circle(p, 5.5, Color("#8fb4ff") if on else Color("#5a6f94"))
