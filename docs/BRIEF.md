@@ -1,28 +1,31 @@
-# Brief : la forêt tient ses promesses
+# Brief : la première corniche
 
-Septième retour de Moussa, 31 décembre 2026 (`ESSAIS.md`). La cime, brief précédent, est jouée ; elle reste comme elle est.
+Étape 2 de la feuille de route, 31 décembre 2026. Une seule corniche, pour juger le geste avant d'en faire d'autres. [P] tant que Moussa n'y a pas joué.
 
 ## Ce que le joueur doit vivre
-Ce qui a l'air ouvert est ouvert, ce qui a l'air fermé est fermé. Une lampe en travers du chemin est une question, et la réponse est à portée de vue. ROGUE devient plus dangereux à mesure qu'on lui résiste.
+Sous le bord de la Chute, des machines réparent les parois. Leur arc éclaire tout, sauf derrière les fenêtres qui montent et descendent devant elles. On n'arrête rien et on ne déplace rien : on marche dans une ombre qui marche.
+
+| Étage | L'ombre |
+|---|---|
+| Le sol | On la fabrique, avec les fenêtres |
+| La cime | On attend le bon moment |
+| La corniche | On la suit |
 
 ## Les règles
 | Sujet | Règle |
 |---|---|
-| Sol interdit | Couvert d'un sous-bois serré. L'herbe nue veut dire : on peut marcher |
-| Lampe hors d'un puzzle | Barre un passage étroit. S'ouvre par une fenêtre voisine, ou un fusible de chaque côté |
-| Fenêtre | Près d'une lampe ou d'une ronde : elle sert à quelque chose |
-| Au-dessus d'un puzzle | Ni câble ni feuillage de la cime |
-| Combats de la forêt | Huit crans. Gagner et arrêter des programmes fait monter, fuir et tomber non |
-| Colisée vu de la forêt | Rond dehors, l'arène du combat dedans, avec le même Gatekeeper |
+| Entrer, sortir | Une échelle au milieu du pont nord, une autre sous le pont sud. Jamais obligatoire |
+| Niches | Trois renfoncements, toujours sûrs, où l'on respire |
+| Soudeur | Il éclaire tout son morceau de corniche. Une fenêtre fait la navette devant, avec un arrêt à chaque bout |
+| Lumière | Elle fond en un peu plus d'une demi-seconde, et revient à la dernière niche. Ni batterie perdue, ni combat |
+| ROGUE | Il ne voit pas là-dessous |
+| Récompense | Une trace, `repair_7.log`, dans la niche du milieu |
 
 ## Mesuré
-Robots, 21 combats par cran : celui qui fonce gagne 18 fois au premier, 10 au dernier. L'habile gagne presque toujours ; ses combats passent de 4 à 11 secondes.
+Un robot maladroit, 12 essais par trajet. Marcher tout droit passe 5 fois sur 48, suivre l'ombre 41 fois sur 48.
 
 ## Ce qu'on ne touche pas
-Les puzzles, l'arène et le combat du Gatekeeper, la règle de l'ombre, les sons. Une ancienne sauvegarde s'ouvre.
-
-## Pas dans ce chantier
-Les corniches sous le bord, le saut vers THE SAG.
+Les puzzles, le sol, la cime, les combats, les sons. Une ancienne sauvegarde s'ouvre.
 
 ## Réussi si
-Moussa ne se cogne plus à une fausse clairière, ouvre une lampe au lieu d'en faire le tour, et sent la différence entre le premier combat et le sixième.
+Moussa comprend seul qu'il faut accompagner l'ombre, et a envie d'en trouver une autre.

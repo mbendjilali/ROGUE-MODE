@@ -44,7 +44,7 @@ Un piège nouveau s'écrit dans la fiche de son sujet ; ici seulement s'il conce
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high`, `ledge` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
 - Ouverture jouée toute seule, du bureau à la forêt, avec une photo à chaque moment et tout ce qui s'affiche dans `recit.txt` : `godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier absolu>`, 30 s. Ajouter `restore` pour le joueur qui laisse réparer MODE 4 ; `--headless` pour le récit sans les photos.
 - Node n'est pas installé : celui de VS Code convient, `ELECTRON_RUN_AS_NODE=1 Code.exe tools/knots.js`.
 - Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.

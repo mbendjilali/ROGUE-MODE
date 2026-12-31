@@ -1,11 +1,11 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|high|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
 ## mess : le même, au hasard.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
-## high : la cime, ses cordes, ses cables. life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
+## high : la cime, ses cordes, ses cables. ledge : la corniche et son ombre qui marche. life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
 
 const DT := 1.0 / 60
 var failed := false
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, stress = stress}
+	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -732,7 +732,7 @@ func gate() -> void:
 	main.hud.close(); w.pieces = {tail = true}; w.save = 2; w.found = {todo = true, session = true}; w.stop(w.programs[1]); w.visited[70] = 1
 	var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(w.memo())))
 	check(other.pieces.has("tail") and other.at == w.saves[2], "la partie est retrouvee")
-	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 4 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
+	check(other.found.size() == 2 and other.programs[1].dead and other.props.size() == w.props.size() and other.traces.size() == 5 and other.patrols.all(func(q: World.Patrol) -> bool: return q.carry == "") and other.visited == w.visited, "avec ses traces, ses programmes arretes et son brouillard")
 	var narrow := PackedByteArray(); narrow.resize(21 * 22); narrow[21 * 5 + 7] = 1      # la carte de l'ouest seul : 6200 x 6600
 	other.recall({fog = Marshalls.raw_to_base64(narrow)})
 	check(other.visited[other.plots.x * 5 + 7] == 1 and other.visited.count(1) <= 10, "une carte d'avant l'est garde ce qu'on y a explore")
@@ -857,7 +857,7 @@ func finds() -> void:
 	for q in w.patrols: q.away = 1e6
 	var stuck := range(w.wins.size()).filter(func(i: int) -> bool: var b := w.wins[i]; return w.zone_of[i] == 0 and not (w.legal(i, b.x, b.y) and [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(func(d: Vector2) -> bool: return range(10, 60, 5).all(func(k: int) -> bool: return w.legal(i, b.x + d.x * k, b.y + d.y * k)))))
 	check(stuck.is_empty(), "toutes les fenetres de la foret se deplacent %s" % [stuck])
-	check(w.traces.size() == 5 and w.trace_count() == 6, "six traces, dont une que porte une Sentinelle et une a la cime")
+	check(w.traces.size() == 6 and w.trace_count() == 7, "sept traces, dont une que porte une Sentinelle, une a la cime et une sur la corniche")
 	check(w.programs.all(func(q: World.Program) -> bool: return Texts.PROGRAMS.has(q.name)) and w.patrols.all(func(q: World.Patrol) -> bool: return not w.hushed(q.at)), "programmes et patrouilles ont leur place")
 	# une fenetre deplacee a la souris eteint un bout de clairiere
 	var gates := [[10, Vector2(2100, 3250), Vector2(1410, 2950), "photo", Vector2(1865, 3030)], [11, Vector2(3700, 5250), Vector2(3180, 6230)], [12, Vector2(5130, 1060), Vector2(5560, 520), "whoever", Vector2(5025, 805)],
@@ -935,7 +935,7 @@ func finds() -> void:
 	q.away = .01; w._walk(q, DT); check(q.away == 0 and q.at.distance_to(w.at) > 400, "une autre prend sa place, loin d'elle")
 	w.pieces = {host = true, tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
 	check(w.posted and not w.eye_open() and w.eye == w.post, "l'adresse complete : ROGUE va attendre a la sortie")
-	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 5 and w.ropes[3].up and not w.posted, "tout se remet en place")
+	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 6 and w.ropes[3].up and not w.posted, "tout se remet en place")
 	main.queue_free()
 
 ## La cime : cordes, feuillages, cables, et ce qui arrive quand l'oeil la voit.
@@ -947,8 +947,8 @@ func high() -> void:
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])]); var top := PackedByteArray(); top.resize(w.nx * w.ny)
 	for c in top.size(): top[c] = 0 if w._air[c] else 1
 	var o := _spread(w, top, [w.cell(w.ropes[0].at)])
-	check(w.ropes.all(func(r: World.Rope) -> bool: return g[w.cell(r.at)] and o[w.cell(r.at)] and w.zone_at(r.at) == 0), "chaque corde a le pied dans l'ombre, au sol commun, et le haut a la cime")
-	check(w.decks.all(func(q: Vector4) -> bool: return o[w.cell(Vector2(q.x, q.y - (q.z + q.w) / 2 if q.w else q.y))]) and w.traces.all(func(t: World.Trace) -> bool: return not t.high or o[w.cell(t.at)]), "toute la cime communique")
+	check(w.ropes.all(func(r: World.Rope) -> bool: return g[w.cell(r.at)] and (r.to != Vector2.INF or o[w.cell(r.at)]) and w.zone_at(r.at) == 0), "chaque corde a le pied dans l'ombre, au sol commun, et le haut a la cime")
+	check(w.decks.all(func(q: Vector4) -> bool: return o[w.cell(Vector2(q.x, q.y - (q.z + q.w) / 2 if q.w else q.y))]) and w.traces.all(func(t: World.Trace) -> bool: return not t.high or t.low or o[w.cell(t.at)]), "toute la cime communique")
 	var under := w.ropes.all(func(r: World.Rope) -> bool: return w.wins.all(func(b: Logic.Win) -> bool: return not Rect2(b.x, b.y, b.w, b.h).has_point(r.at)))
 	check(under, "aucune fenetre ne cache le pied d'une corde")
 	# monter, marcher, redescendre
@@ -981,6 +981,62 @@ func high() -> void:
 	check(other.ropes[3].up, "une ancienne sauvegarde s'ouvre")
 	main.queue_free()
 
+## La corniche : une echelle a chaque bout, des niches sures, et l'ombre qui marche. Un clic au bout ne suffit pas ; suivre l'ombre, si.
+func ledge() -> void:
+	var main := await _forest()
+	var w: World = main.world
+	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
+	for q in w.patrols: q.away = 1e6
+	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])]); var open := PackedByteArray(); open.resize(w.nx * w.ny)
+	for c in open.size(): open[c] = 0 if w._low[c] else 1
+	var ends := w.ropes.filter(func(r: World.Rope) -> bool: return r.to != Vector2.INF); var a: World.Rope = ends[0]; var b: World.Rope = ends[1]
+	var o := _spread(w, open, [w.cell(a.to)])
+	check(g[w.cell(a.at)] and g[w.cell(b.at)] and o[w.cell(b.to)] and w.zone_at(a.at) == 0 and w.zone_at(b.at) == 0, "deux echelles prises sur les ponts, a l'ombre, menent a la meme corniche")
+	check(w.traces.all(func(t: World.Trace) -> bool: return not t.low or o[w.cell(t.at)]), "la trace est sur la corniche")
+	check(w.niches.all(func(q: Vector3) -> bool: return range(400).all(func(i: int) -> bool: return w.welds.all(func(l: World.Weld) -> bool: return not l.lit(Vector2(q.x, q.y), i * .1)))), "le milieu d'une niche n'est jamais eclaire")
+	w._arrive(a.at + Vector2(0, -40)); w.wait = 0; _walk(main, a.at, 8); _pump(main, 1)
+	check(w.aloft and w.below and w.at.distance_to(a.to) < 30, "envoyee sur l'echelle, elle descend")
+	check(main.realm.pointed(main.realm.forest.seen(a.to, World.LEDGE)).distance_to(a.to) < 1, "un clic vise la corniche")
+	check(not w.eye_sees(w.at) and w.program_at(w.at) == null and w.pick(w.at) == -1, "dessous, l'oeil ne la voit pas et rien du sol ne se touche")
+	var mid := Vector2(w.niches[1].x, w.niches[1].y); var far := Vector2(w.niches[2].x, w.niches[2].y); var near := Vector2(w.niches[0].x, w.niches[0].y)
+	w.traces.clear()
+	for leg: Array in [[near, mid], [mid, near], [mid, far], [far, mid]]:
+		var blind := 0; var good := 0; const N := 12
+		for i in N:
+			for way in 2:
+				w.at = leg[0]; w._niche = leg[0]; w.life = 1; w.hot = false; w.wait = 0; w.v = Vector2.ZERO; w.target = Vector2.INF; w._port = w.at; w.time = i * 1.1
+				var melted := false
+				for t in 1500:
+					if way == 0 and t == 0: w.call_to(leg[1], true)
+					if way == 1 and t % 10 == 0: _follow_shade(w, leg[1])
+					var was := w.life; w.frame(1.0 / 60)
+					if w.life > was + .2: melted = true; break
+					if w.at.distance_to(leg[1]) < 40: break
+				if not melted and w.at.distance_to(leg[1]) < 40: if way == 0: blind += 1
+				else: good += 1
+		print("   %s : tout droit %d/%d, avec l'ombre %d/%d" % [leg, blind, N, good, N])
+		check(blind <= N / 4 and good >= N * 3 / 4, "un clic au bout la fait fondre, suivre l'ombre la fait passer")
+	w.at = far; w._port = Vector2.INF; w.wait = 0; w.life = .01; w._niche = mid; w.at = w.welds[1].a.lerp(w.welds[1].b, .5)
+	while not w.burnt(w.at): w.time += .1
+	w._tick(.05); w.wait = 0; for i in 60: w.frame(DT)
+	check(w.below and w.at.distance_to(mid) < 5, "si elle fond, elle revient a la derniere niche")
+	w.wait = 0; w.at = far; w._port = Vector2.INF; _walk(main, b.to, 5); _pump(main, 1)
+	check(not w.aloft and not w.below and w.at.distance_to(b.at) < 40, "elle remonte par l'autre echelle")
+	main.queue_free()
+
+## Une joueuse sensee : elle ne quitte une ombre que pour une niche ou une autre ombre qui la touche, et recule avec elle.
+func _follow_shade(w: World, goal: Vector2) -> void:
+	var safe := func(p: Vector2) -> bool: return not w._low[w.cell(p)] and not range(0, 5).any(func(k: int) -> bool: return w.welds.any(func(l: World.Weld) -> bool: return l.lit(p, w.time + k * .15)))
+	var best := w.at; var d := w.at.distance_to(goal) if safe.call(w.at) else 1e6
+	for s: float in [0, .45, -.45, PI, PI + .45, PI - .45]:
+		for i in range(0, 200, 10):
+			var p := w.at + w.at.direction_to(goal).rotated(s) * i
+			if not safe.call(p):
+				if i > 20 and d < 1e6: break
+				continue
+			if p.distance_to(goal) < d: d = p.distance_to(goal); best = p
+	w.call_to(best, true)
+
 ## Trois etages, un trou, des ponts ; et ce qu'elle sent d'un premier regard.
 func life() -> void:
 	var w := World.new(); w.begin()
@@ -997,6 +1053,12 @@ func life() -> void:
 	# un combat peut finir dans une poche fermee par une lampe : elle revient la ou il a commence
 	w.at = w.saves[5]; var h := Fight.new(); h.hunt(w, Fight.HUNTS[1]); h.at = Vector2(3800, 5800); w.resume(h, &"won"); w.call_to(w.saves[1], true)
 	check(w._path.size() > 0 and w._path[-1].distance_to(w.saves[1]) < 40, "apres un combat, elle n'est jamais enfermee"); w.begin()
+	# il laisse des fenetres ailleurs : l'ombre au sol est celle qu'on voit, et le cran suivant est garde dans la sauvegarde
+	w.at = w.saves[5]; h = Fight.new(); h.hunt(w, Fight.HUNTS[1]); for p in h.panes: p.box.position += Vector2(40, 0)
+	w._lit.fill(0); w.resume(h, &"won"); var lit := w._lit.duplicate(); for l in w.lamps: w._shine(l)
+	check(w.lamps.size() > 0 and lit == w._lit, "apres un combat, la lumiere suit les fenetres deplacees")
+	var hard := w.beat; w.falls += 3; var kept := w.memo(); w.beat = 0; w.recall(kept)
+	check(hard > 0 and w.beat == hard and w.anger() >= hard, "les combats gagnes durcissent la suite, meme apres une chute ou en rouvrant le jeu"); kept.erase("beat"); w.recall(kept); check(w.beat == 0, "une ancienne sauvegarde s'ouvre"); w.begin()
 	# une ampoule n'eclaire pas l'etage du dessus, et le pied de la marche reste noir
 	var a := Vector2(3000, 5050); check(w.behind_a_step(a, Vector2(3000, 4900)), "la lumiere ne monte pas d'un etage")
 	a = Vector2(3000, 4800); check(w.behind_a_step(a, Vector2(3000, 4935)) and not w.behind_a_step(a, Vector2(3000, 4830)), "d'en haut, le pied de la falaise reste dans l'ombre")

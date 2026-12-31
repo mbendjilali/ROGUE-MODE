@@ -6,6 +6,16 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Contrôle du testeur, 31 décembre 2026, après le septième retour
+| Problème | Réponse | État |
+|---|---|---|
+| Après un combat qui a poussé une fenêtre, la lumière restait calculée à l'ancienne place (17 combats sur 72). Explique peut-être « certaines fenêtres semblent ne plus cacher de la lumière » | L'ombre est refaite à la fin de chaque combat | **Corrigé** |
+| Des Sentinelles visaient sans jamais frapper quand MODE 4 restait contre un obstacle : combat sans fin | Elles jugent le passage de la même façon avant de viser et pendant. Les quatre lieux rejoués se terminent | **Corrigé** |
+| La montée des combats se perdait en fermant le jeu ; tomber faisait redescendre | On compte les combats gagnés, et ce compte est sauvé | **Corrigé** |
+| Quatre lampes cachées par les arbres | Les arbres au sud d'une lampe sont plus bas, à la même place | **Corrigé** |
+| « SPACE through one » ne disait pas à travers quoi | « SPACE through a Sentinel » | **Corrigé** |
+| En combat, sur image fixe, on cherche MODE 4 parmi les arbres rougis | À juger en jouant | **À voir avec Moussa** |
+
 ## Septième retour, 31 décembre 2026 : la cime et toute la carte jouées
 | Note | Tri | Ce qu'on en fait |
 |---|---|---|

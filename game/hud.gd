@@ -350,6 +350,10 @@ func _draw_region() -> void:
 		for i in l.size() - 1:
 			var n := ceili(l[i].distance_to(l[i + 1]) / 100)
 			for j in n: if seen.call(l[i].lerp(l[i + 1], (j + .5) / n)): draw_line(r.position + l[i].lerp(l[i + 1], j / float(n)) * k, r.position + l[i].lerp(l[i + 1], (j + .6) / n) * k, Color("#ffe2a8", .8), 3)
+	for l in world.ledges:               # la corniche, dans le trou
+		for i in l.size() - 1:
+			var n := ceili(l[i].distance_to(l[i + 1]) / 100)
+			for j in n: if seen.call(l[i].lerp(l[i + 1], (j + .5) / n)): draw_line(r.position + l[i].lerp(l[i + 1], j / float(n)) * k, r.position + l[i].lerp(l[i + 1], (j + .6) / n) * k, Color("#6fa8d8", .9), 3)
 	for q in world.decks: if seen.call(Vector2(q.x, q.y)) or q.w and seen.call(Vector2(q.x, q.y - q.z)): draw_arc(r.position + Vector2(q.x, q.y) * k, q.z * k, 0, TAU, 32, Color("#ffe2a8", .8), 2)
 	for q in world.ropes: if seen.call(q.at): _rect(r.position.x + q.at.x * k - 4, r.position.y + q.at.y * k - 4, 8, 8, Color("#8a7a58") if q.up else Color("#ffe2a8"))
 	for i in world.saves.size(): if seen.call(world.saves[i]): _save_icon(r.position + world.saves[i] * k, i == world.save)

@@ -19,6 +19,7 @@ paths:
 - L'interface est dessinée sur 1500 × 960 et mise à l'échelle ; l'écran est calé sur des pixels entiers, sinon les lignes de balayage bavent.
 
 - **La cime :** l'œil monte avec elle (`forest.rise`, `rise` dans `relief.gdshader`), la cime est alors à l'échelle 1 et le sol s'éloigne. Un objet de la cime a `is.z > 345` ; vu d'en bas, il est tramé. Une corde a `is.z = 300`, elle reste pleine. Ce qui est à la hauteur de MODE 4 se place avec `beside()`, ce qui est au sol avec `lift()`.
+- **La corniche :** `is.z == -230.` (`World.LEDGE`) dans `relief.gdshader` : elle n'est éclairée que par les soudeurs (`weld`, `weld_at`, la même règle que `Weld.lit`). `_rise` va de -1 (corniche) à 1 (cime).
 - **Le sol interdit** est couvert d'un sous-bois (`bush()` dans `relief.gdshader`, d'après la carte `wild` remplie par `forest._woods()`) : l'herbe nue veut dire qu'on peut marcher. `fence()` efface la cime au-dessus d'un puzzle.
 - **Colisée vu de la forêt :** `_colosseum()` le dehors, rond ; `_pit()` le dedans, la même fosse et le même Gatekeeper que l'arène. Changer l'arène oblige à revoir `_pit()`.
 

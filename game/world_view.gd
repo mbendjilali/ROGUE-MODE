@@ -31,8 +31,9 @@ var _mouse := Vector2.ZERO             # la souris, sur la carte
 func follow(dt: float, pointer: Vector2, now := false) -> void:
 	var at := fight.at if fight else world.at
 	var z := world.zones[world.zone_at(at)] if fight else world.here()
-	_rise = float(world.aloft) if now else move_toward(_rise, float(world.aloft), dt / .7)
-	if forest: forest.rise = World.CANOPY * _up()
+	var level := -1.0 if world.below else float(world.aloft)
+	_rise = level if now else move_toward(_rise, level, dt / .7)
+	if forest: forest.rise = (World.CANOPY if _rise > 0 else -World.LEDGE) * _up()
 	var goal := at - Vector2(800, 468)
 	if fight: goal += (pointer - Vector2(800, 468)) * .14
 	elif z.knot: goal = z.box.position
@@ -69,9 +70,11 @@ func _forget() -> void: if keeper.shown(): keeper = Keeper.new()
 
 # ---------- les hauteurs ----------
 
-func _up() -> float: return smoothstep(0, 1, _rise)
+func _up() -> float: return smoothstep(0, 1, absf(_rise)) * signf(_rise)
+## La hauteur où elle est, en ce point : au sol, à la cime, sur la corniche, ou en chemin.
+func _level(p: Vector2) -> float: return lerpf(world.ground(p), World.CANOPY if _rise > 0 else World.LEDGE, absf(_up()))
 ## Où dessiner ce qui est à sa hauteur à elle : au sol, à la cime, ou entre les deux.
-func beside(p: Vector2) -> Vector2: return forest.seen(p, lerpf(world.ground(p), World.CANOPY, _up())) + cam - p if forest else Vector2.ZERO
+func beside(p: Vector2) -> Vector2: return forest.seen(p, _level(p)) + cam - p if forest else Vector2.ZERO
 func _with(p: Vector2) -> void: Strikes.base = beside(p); draw_set_transform(Strikes.base)
 ## Quelque chose du sol, caché par la cime quand on la regarde d'en haut.
 func _covered(p: Vector2) -> bool: return _rise > .4 and world.roofed(forest.under_air(forest.up(p)))
@@ -80,7 +83,7 @@ func lift(p: Vector2) -> Vector2: return forest.up(p) + cam - p if forest else V
 ## Le point de la carte que montre la souris : la fenêtre sous elle, sinon le sol. Une fenêtre tenue garde sa hauteur.
 func pointed(s: Vector2) -> Vector2:
 	if forest == null: return s + cam
-	if world.aloft: return forest.under_air(s)
+	if world.aloft: return forest.under_air(s, World.LEDGE if world.below else World.CANOPY)
 	if not fight:
 		for i in [world.held] if world.held >= 0 else range(world.wins.size() - 1, -1, -1):
 			var b := world.wins[i]; var c := Vector2(b.x + b.w / 2, b.y + b.h / 2); var far: Vector2 = s - forest.seen(c, _tall.get(i, world.ground(c)))
@@ -105,7 +108,7 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 	for i in int(m.get_shader_parameter("nl")):
 		var p := Vector2(light[i].x, light[i].y) + cam; var eye := about[i].w > .5
 		z[i] = 1e4 if eye else world.ground(p) + World.BULB
-		var s: Vector2 = forest.seen(p, lerpf(world.ground(p), World.CANOPY, _up())) if eye and not fight and i == 0 else forest.up(p) if eye else forest.seen(p, z[i]); light[i].x = s.x; light[i].y = s.y
+		var s: Vector2 = forest.seen(p, _level(p)) if eye and not fight and i == 0 else forest.up(p) if eye else forest.seen(p, z[i]); light[i].x = s.x; light[i].y = s.y
 	var steps := PackedVector4Array(); var tops := PackedVector2Array(); var view := Rect2(cam, World.SCREEN).grow(420)
 	for e: Array in world.stairs:
 		if steps.size() < 64 and view.intersects(Rect2(e[0], Vector2.ZERO).expand(e[1]).grow(1)): steps.append(Vector4(e[0].x - cam.x, e[0].y - cam.y, e[1].x - cam.x, e[1].y - cam.y)); tops.append(Vector2(e[2], e[3]))
@@ -120,7 +123,7 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := beside(me); var shield: Vector4 = m.get_shader_parameter("shield")
 	for i in body.size(): body[i] += by
 	for k: Array in [["light", light], ["box", box], ["foe", foe], ["body", body], ["shield", shield + Vector4(by.x, by.y, 0, 0)], ["relief", forest.get_texture()], ["slip", forest.slip]]: m.set_shader_parameter(k[0], k[1])
-	if _rise > .2 and not world.modal: m.set_shader_parameter("nb", 0)      # d'en haut, on n'attrape plus de fenêtres : seule leur ombre reste
+	if absf(_rise) > .2 and not world.modal: m.set_shader_parameter("nb", 0)      # d'en haut, on n'attrape plus de fenêtres : seule leur ombre reste
 	forest.work(0.0 if still else _t)
 
 ## Près d'une fenêtre qu'elle n'a pas encore vue, elle en dit un mot : le joueur sait ce qu'elle en a compris.
@@ -215,13 +218,15 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 
 func _draw() -> void:
 	if world == null: return
+	if not fight: _beams()
 	if _rise > .4 and not fight: _draw_above(); return
+	if _rise < -.4 and not fight: _draw_below(); return
 	for i in world.saves.size(): _on(world.saves[i]); _breakpoint(world.saves[i], i == world.save)
 	for z in world.zones: if z.piece and not world.pieces.has(z.piece): _on(z.goal); _piece(z.goal)
 	for i in world.links.size(): if _near(world.links[i], 200): _on(world.links[i]); _folder(world.links[i], fight == null)
 	for f in world.fuses: if _near(f.at, 700): _on(f.at); _fuse(f)
 	for t in world.traces: if not t.high and _near(t.at, 200): _on(t.at); _trace(t.at)
-	for r in world.ropes: if _near(r.at, 200): _on(r.at); _hold(r.at, r.up)
+	for r in world.ropes: if _near(r.at, 200): _on(r.at); _hold(r.at, r.up, r.to == Vector2.INF)
 	_on(world.exit.get_center() - Vector2(world.exit.size.x, 0)); _gate(); _flat()
 	if fight:
 		for a in world.mouths: _on(Vector2(a[0], a[1])); _curtain(Vector2(a[0], a[1]), Vector2(a[2], a[3]))
@@ -242,12 +247,28 @@ func _draw() -> void:
 ## À la cime : ce qui s'y trouve, et en bas les patrouilles, qu'on regarde passer.
 func _draw_above() -> void:
 	for t in world.traces: if t.high and _near(t.at, 300): _with(t.at); _trace(t.at)
-	for r in world.ropes: if _near(r.at, 300): _with(r.at); _hold(r.at, false)
+	for r in world.ropes: if world.offers(r) and _near(r.at, 300): _with(r.at); _hold(r.at, false, false)
 	for q in world.patrols: if q.away <= 0 and world.awake and _near(q.at, 500) and not _covered(q.at): _on(q.at); _patrol(q)
 	if world.ring != Vector3.ZERO: _sleeper()
 	_flat(); _path(); _with(world.at)
 	if world.worry() > .02: _doubting()
 	_flat()
+
+## Sous les ponts : les échelles, la trace, et la lumière des soudeurs.
+func _draw_below() -> void:
+	for t in world.traces: if t.low and _near(t.at, 300): _with(t.at); _trace(t.at)
+	for r in world.ropes: if world.offers(r): _with(r.to); _hold(r.to, false, true)
+	_flat(); _path()
+
+## La lumière des soudeurs, de leur lampe à la corniche, coupée par leur fenêtre.
+func _beams() -> void:
+	if forest == null: return
+	_flat()
+	for w in world.welds:
+		if not _near(w.lamp, 700): continue
+		var long := w.a.distance_to(w.b); var s := w.shade(world.time); var at: Vector2 = forest.seen(w.lamp, World.LEDGE + 70) + cam
+		for q: Vector2 in [Vector2(0, s - w.half), Vector2(s + w.half, long)]:
+			if q.y - q.x > 4: draw_colored_polygon([at, forest.seen(w.a.lerp(w.b, q.x / long), World.LEDGE) + cam, forest.seen(w.a.lerp(w.b, q.y / long), World.LEDGE) + cam], Color("#ffb45a", .13 + .05 * absf(_up())))
 
 ## À quel point elle est au balcon ; le Gatekeeper, lui, entrouvre l'œil.
 func _balcony() -> float: var q := world.decks[World.BALCONY] if world.decks.size() > World.BALCONY else Vector4(1e6, 0, 0, 0); return 1 - smoothstep(120, 300, world.at.distance_to(Vector2(q.x, q.y)))
@@ -258,8 +279,8 @@ func _sleeper() -> void:
 	for q: Array in [[18, .14], [10, .25], [4, .9]]: draw_rect(Rect2(p - Vector2(46 + q[0] * .5, q[0] * .5), Vector2(92 + q[0], q[0])), Color("#38e0d0" if q[0] > 4 else "#c8fff4", q[1] * k))
 
 ## Le pied d'une corde : un anneau de points, une flèche. Roulée : éteint.
-func _hold(p: Vector2, off: bool) -> void:
-	var c := Color("#6b6250") if off else Color("#ffe2a8"); var up := -1.0 if not world.aloft else 1.0
+func _hold(p: Vector2, off: bool, climbs: bool) -> void:
+	var c := Color("#6b6250") if off else Color("#ffe2a8"); var up := -1.0 if climbs else 1.0
 	for i in 10: draw_rect(Rect2(p + Vector2.from_angle(i * TAU / 10 + _t * (0.0 if off else .6)) * Vector2(30, 22) - Vector2(3, 3), Vector2(6, 6)), Color(c, .75))
 	if off or p.distance_to(world.at) < 60: return
 	for i in 2: var y := up * (46 + i * 14 + fmod(_t * 16, 14)); draw_polyline([p + Vector2(-11, y - up * 9), p + Vector2(0, y), p + Vector2(11, y - up * 9)], Color(c, .9 - i * .35), 5)

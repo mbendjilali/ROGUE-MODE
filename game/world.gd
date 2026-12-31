@@ -37,6 +37,10 @@ const TAIL := 7
 const EYE_REACH := 700.0
 const EYE_CONE := .62                    # demi-angle, en radians
 const EYE_AURA := 90.0
+const LEDGE := -230.0                    # hauteur de la corniche, sous les ponts
+const NARROW := 38.0                     # sa demi-largeur
+const WELD := .55                        # la lampe d'un soudeur la dissout en ce temps
+const CAREFUL := .6                      # son allure sur la corniche : un peu plus que l'ombre
 const TIGHTROPE := .7                    # son allure sur un câble
 const EYE_SPEED := 150.0
 const EYE_HURRY := 1.9                   # un bruit : il y va plus vite
@@ -110,12 +114,33 @@ class Trace:
 	var id := ""
 	var at := Vector2.ZERO
 
-	var high := false                    # à la cime
+	var high := false                    # à la cime, ou sur la corniche
+	var low := false                     # sur la corniche
 
 class Rope:                              # d'en bas à la cime, et retour
 	var at := Vector2.ZERO
 	var up := false                      # roulée : elle ne se déroule que d'en haut
 	var barred := false                  # …et elle l'est au début
+	var to := Vector2.INF                # une échelle, d'un pont à la corniche : où elle arrive
+
+## Un soudeur, sous les ponts : une lampe fixe, et une fenêtre qui glisse devant. Son ombre va et vient sur la corniche.
+class Weld:
+	const PACE := 110.0
+	const REST := 1.4
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var lamp := Vector2.ZERO
+	var halt := false                    # elle s'arrête aussi à mi-chemin
+	var half := 85.0                     # demi-largeur de l'ombre
+	## Où est le milieu de l'ombre, depuis a.
+	func shade(t: float) -> float:
+		var way := a.distance_to(b) - 80; var go := way / PACE; var stop := 1.2 if halt else 0.0
+		var k := fmod(t, 2 * (go + stop + REST)); if k > go + stop + REST: k = 2 * (go + stop + REST) - k - REST      # le retour, à l'envers
+		k = clampf(k, 0, go + stop)
+		return 40 + PACE * (k if k < go / 2 else maxf(go / 2, k - stop))
+	func lit(p: Vector2, t: float) -> bool:
+		var s := (p - a).dot(a.direction_to(b))
+		return s > 0 and s < a.distance_to(b) and absf(s - shade(t)) > half - 6 and absf((p - a).cross(a.direction_to(b))) < 90
 
 class Fuse:
 	var at := Vector2.ZERO
@@ -166,7 +191,15 @@ var rooms: Array = []                    # pièces fermées : [rectangle, progra
 
 # MODE 4
 var at := Vector2.ZERO
-var aloft := false                       # elle est à la cime
+var aloft := false                       # elle n'est pas au sol : à la cime…
+var below := false                       # …ou, si below, sur la corniche
+var welds: Array[Weld] = []
+var ledges: Array[PackedVector2Array] = []
+var niches: Array[Vector3] = []          # x, y, rayon : aucune lampe n'y vient
+var _niche := Vector2.ZERO               # la dernière où elle s'est tenue : elle y revient si elle fond
+var _low := PackedByteArray()
+var _low_star := AStarGrid2D.new()
+var _sunk := false                       # on lui a dit ce qu'est la corniche
 var _tight := false                       # elle est sur un câble
 var fell := false                        # …et vient d'en tomber, vue
 var v := Vector2.ZERO
@@ -226,6 +259,7 @@ var time := 0.0
 var fights := 0
 var hides := 0
 var falls := 0
+var beat := 0                            # les combats gagnés : gardés dans la sauvegarde, c'est eux qui durcissent la suite
 var beaten := false                      # le Gatekeeper est vaincu : on ne le refait pas
 var duels := 0                           # entrées dans le colisée
 var clicks := 0.0                        # secondes passées à marcher, appelée d'un clic
@@ -300,7 +334,7 @@ func _init(map := "res://threads.json") -> void:
 	for i in nodes.size(): roads.append([])
 	for r: Array in d.eye.roads: roads[int(r[0])].append(int(r[1])); roads[int(r[1])].append(int(r[0]))
 	plots = Vector2i(ceili(size.x / PLOT), ceili(size.y / PLOT)); visited.resize(plots.x * plots.y)
-	_build(); _hoist(d.get("sky", {}))
+	_build(); _hoist(d.get("sky", {})); _deepen(d.get("under", {}))
 	begin()
 
 ## Les étages et leurs escaliers. Le bord d'une marche arrête MODE 4 comme une clôture, sauf à un escalier.
@@ -389,17 +423,47 @@ func _hoist(d: Dictionary) -> void:
 	for a: Array in d.decks: decks.append(Vector4(a[0], a[1], a[2], a[3]))
 	for a: Array in d.lines: spans.append(PackedVector2Array(a.map(_v)))
 	for a: Array in d.ropes: var r := Rope.new(); r.at = Vector2(a[0], a[1]); r.barred = a[2] == 1; ropes.append(r)
-	_air.resize(nx * ny); _air.fill(1)
-	_air_star.region = Rect2i(0, 0, nx, ny); _air_star.cell_size = Vector2(CELL, CELL); _air_star.offset = Vector2(CELL, CELL) / 2
-	_air_star.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_air_star.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE; _air_star.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	_air_star.update(); _air_star.fill_solid_region(_air_star.region)
+	_air.resize(nx * ny); _air.fill(1); _blank(_air_star)
 	var open := func(box: Rect2, inside: Callable) -> void:
 		for j in range(int(box.position.y / CELL), int(box.end.y / CELL) + 1): for i in range(int(box.position.x / CELL), int(box.end.x / CELL) + 1):
 			if _air[j * nx + i] and inside.call(Vector2(i + .5, j + .5) * CELL): _air[j * nx + i] = 0; _air_star.set_point_solid(Vector2i(i, j), false)
 	for q in decks: open.call(Rect2(q.x, q.y, 0, 0).grow(q.z), func(p: Vector2) -> bool: return _in_leaves(p, q, BODY))
 	for l in spans: for i in l.size() - 1:
 		open.call(Rect2(l[i], Vector2.ZERO).expand(l[i + 1]).grow(THREAD), func(p: Vector2) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1])) < THREAD - BODY * .5 and not decks.any(func(q: Vector4) -> bool: return p.distance_to(Vector2(q.x, q.y)) < q.w + BODY))
+
+## Une grille où il n'y a encore rien à fouler.
+func _blank(star: AStarGrid2D) -> void:
+	star.region = Rect2i(0, 0, nx, ny); star.cell_size = Vector2(CELL, CELL); star.offset = Vector2(CELL, CELL) / 2
+	star.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	star.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE; star.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	star.update(); star.fill_solid_region(star.region)
+
+## La corniche, sous les ponts. L'œil n'y voit pas ; les lampes des soudeurs, si.
+func _deepen(d: Dictionary) -> void:
+	if d.is_empty(): return
+	for a: Array in d.lines: ledges.append(PackedVector2Array(a.map(_v)))
+	for a: Array in d.niches: niches.append(Vector3(a[0], a[1], a[2]))
+	for a: Array in d.ropes: var r := Rope.new(); r.at = Vector2(a[0], a[1]); r.to = Vector2(a[2], a[3]); ropes.append(r)
+	for a: Array in d.welds:
+		var w := Weld.new(); w.a = Vector2(a[0], a[1]); w.b = Vector2(a[2], a[3]); w.halt = a[5] == 1; w.half = a[6]
+		w.lamp = (w.a + w.b) / 2 + w.a.direction_to(w.b).orthogonal() * a[4]; welds.append(w)
+	_low.resize(nx * ny); _low.fill(1); _blank(_low_star)
+	var box := Rect2(ledges[0][0], Vector2.ZERO)
+	for l in ledges: for p in l: box = box.expand(p)
+	box = box.grow(120)
+	for j in range(int(box.position.y / CELL), int(box.end.y / CELL)): for i in range(int(box.position.x / CELL), int(box.end.x / CELL)):
+		if on_ledge(Vector2(i + .5, j + .5) * CELL, BODY * .5): _low[j * nx + i] = 0; _low_star.set_point_solid(Vector2i(i, j), false)
+
+func on_ledge(p: Vector2, edge := 0.0) -> bool:
+	for q in niches: if p.distance_to(Vector2(q.x, q.y)) < q.z - edge: return true
+	for l in ledges: for i in l.size() - 1: if p.distance_to(Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1])) < NARROW - edge: return true
+	return false
+
+## Où l'on prend cette corde, vu de là où elle est.
+func hold_of(r: Rope) -> Vector2: return r.to if below else r.at
+## Cette corde mène-t-elle quelque part, d'ici ?
+func offers(r: Rope) -> bool: return r.to != Vector2.INF if below else not (aloft and r.to != Vector2.INF)
+func _void(c: int) -> bool: return _low[c] == 1 if below else _air[c] == 1
 
 static func _in_leaves(p: Vector2, q: Vector4, edge := 0.0) -> bool: var d := p.distance_to(Vector2(q.x, q.y)); return d < q.z - edge and (q.w == 0 or d > q.w + edge)
 ## À la cime, l'abri : un feuillage.
@@ -416,7 +480,7 @@ func _add_win(d: Dictionary, zone: int) -> void:
 
 ## Le jeu commence, ou recommence.
 func begin() -> void:
-	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; duels = 0; beaten = false; clicks = 0; keys = 0
+	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; beat = 0; duels = 0; beaten = false; clicks = 0; keys = 0
 	over = false; modal = false; gone = 0; awake = false; mercy = 0; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
@@ -435,6 +499,7 @@ func _lay_out() -> void:
 	traces.clear()
 	for t: Dictionary in _things.traces: _lay(t.id, _v(t.at))
 	for t: Dictionary in _things.get("sky", {}).get("traces", []): _lay(t.id, _v(t.at)); traces[-1].high = true
+	for t: Dictionary in _things.get("under", {}).get("traces", []): _lay(t.id, _v(t.at)); traces[-1].high = true; traces[-1].low = true
 	for r in ropes: r.up = r.barred
 	for i in patrols.size():
 		var q := patrols[i]
@@ -447,7 +512,7 @@ func _lay(id: String, p: Vector2) -> void:
 	traces.append(t)
 
 func _arrive(p: Vector2) -> void:
-	busy = false; aloft = false; at = p; v = Vector2.ZERO; life = 1; born = 0; wait = .5; hot = false; doubt = 0; seen = 0; burst = 1
+	busy = false; aloft = false; below = false; at = p; v = Vector2.ZERO; life = 1; born = 0; wait = .5; hot = false; doubt = 0; seen = 0; burst = 1
 	target = Vector2.INF; _path.clear(); holding = false; held = -1; dragging = false; grip = null; _port = Vector2.INF
 	for q in patrols: q.doubt = 0; if q.at.distance_to(p) < 520: q.asleep = maxf(q.asleep, 3)      # elle ne réapparaît pas sous un regard
 	tail.clear()
@@ -521,8 +586,8 @@ func shut(p: Vector2) -> bool:
 @warning_ignore("integer_division")
 func _id(c: int) -> Vector2i: return Vector2i(c % nx, c / nx)
 func cell(p: Vector2) -> int: return clampi(int(p.y / CELL), 0, ny - 1) * nx + clampi(int(p.x / CELL), 0, nx - 1)
-func dark(p: Vector2) -> bool: var c := cell(p); return not _air[c] if aloft else not _stone[c] and not _lit[c]
-func _grid() -> AStarGrid2D: return _air_star if aloft else _star
+func dark(p: Vector2) -> bool: var c := cell(p); return not _void(c) if aloft else not _stone[c] and not _lit[c]
+func _grid() -> AStarGrid2D: return (_low_star if below else _air_star) if aloft else _star
 
 ## Refait ce qu'une lampe fixe éclaire. Ligne par ligne, l'ombre d'un objet est un seul intervalle : voir Logic.shadow_row.
 func _shine(l: Lamp) -> void:
@@ -600,7 +665,7 @@ static func over_it(b: Logic.Win, p: Vector2) -> bool:
 	return p.distance_to(c) < b.w / 2 + 20 if b.round else Rect2(b.x, b.y, b.w, b.h).grow(20).has_point(p)
 
 ## Une case où elle a le droit de marcher ne brûle jamais, même quand elle en longe le bord.
-func burnt(p: Vector2) -> bool: return not aloft and _lit[cell(p)] > 0 and in_light(p)
+func burnt(p: Vector2) -> bool: return welds.any(func(w: Weld) -> bool: return w.lit(p, time)) if below else not aloft and _lit[cell(p)] > 0 and in_light(p)
 
 ## La lumière des lampes fixes, telle que world.gdshader la dessine : elle passe un peu sous le bord des fenêtres (INSET).
 func in_light(p: Vector2) -> bool: return lamps.any(func(l: Lamp) -> bool: return l.off <= 0 and p.distance_to(l.at) < l.r and not behind_a_step(l.at, p) and not shadowed(l.at, p, l.r, Logic.INSET))
@@ -613,6 +678,7 @@ func hushed(p: Vector2) -> bool: return havens.any(func(c: Vector2) -> bool: ret
 
 func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
 	var d := p.distance_to(from)
+	if below: return false
 	if d > reach or d > aura and absf(angle_difference(dir, (p - from).angle())) > cone or (leafy(p) if aloft else hushed(p)): return false
 	return aloft or not shadowed(from, p, reach)      # à la cime, rien ne fait de l'ombre : les feuillages, ou rien
 
@@ -671,7 +737,7 @@ func _look(dt: float) -> void:
 	if not _warned and k > .12: _warned = true; noise.emit(&"spot")
 	if k == 0: _warned = false
 	if burnt(at):
-		life -= dt / BURN
+		life -= dt / (WELD if below else BURN)
 		if not hot: hot = true; noise.emit(&"burn")
 		if life <= 0: _melt()
 	else: hot = false; life = minf(1, life + dt * .7)
@@ -687,6 +753,7 @@ static func _wonder(k: float, part: float, dt: float) -> float: return minf(1, k
 func _alarm(who: Patrol) -> void:
 	if mercy > 0: doubt = minf(doubt, .7); for q in patrols: q.doubt = minf(q.doubt, .7)
 	if mercy > 0: return
+	if below: doubt = 0; return
 	if aloft: _tumble()
 	caller = who; busy = true; held = -1; dragging = false; grip = null
 	spotted.emit()
@@ -707,6 +774,7 @@ func _landing(p: Vector2) -> Vector2:
 func _melt() -> void:
 	var z := here()
 	noise.emit(&"melt"); spoken.emit(Texts.MELTED[1])
+	if below: at = _niche; _port = at; v = Vector2.ZERO; tail.fill(at); target = Vector2.INF; _path.clear(); life = 1; hot = false; wait = .6; burst = 1; return
 	_arrive(z.entry if z.knot else saves[save])
 
 ## Où va-t-elle ? Le clavier passe avant l'appel. Prise dans la lumière de l'œil sans ordre, elle file à l'ombre d'elle-même.
@@ -723,7 +791,8 @@ func _move(dt: float) -> void:
 		by_keys = false; clicks += dt
 		goal = _follow() * SPEED
 		if goal and not exposed and (watched(at + goal * .10) or watched(at + goal * .20)): goal = Vector2.ZERO; holding = true
-	if aloft and not leafy(at): goal *= TIGHTROPE
+	if below: goal *= CAREFUL
+	elif aloft and not leafy(at): goal *= TIGHTROPE
 	v = v.lerp(goal, 1 - exp(-dt * 14))
 	if v.length() < 3: v = Vector2.ZERO; return
 	_slide_by(v * dt)
@@ -734,7 +803,7 @@ func _slide_by(d: Vector2) -> void:
 	for a: float in [0, .5, -.5, 1.0, -1.0, 1.35, -1.35]:
 		var p := at + d.rotated(a) * cos(a)
 		var c := cell(p)
-		if _air[c] if aloft else _stone[c] and not (stuck and _stone[cell(at)]) or _lit[c] and not stuck: continue
+		if _void(c) if aloft else _stone[c] and not (stuck and _stone[cell(at)]) or _lit[c] and not stuck: continue
 		at = p; v = v.rotated(a) * (1.0 if a == 0 else .97)
 		_walked += d.length()
 		if _walked > 38: _walked = 0; noise.emit(&"step")
@@ -765,7 +834,7 @@ func _clear(a: Vector2, b: Vector2) -> bool:
 ## Le joueur l'appelle ici. Elle va au plus près, par l'ombre.
 func call_to(p: Vector2, quiet := false) -> void:
 	target = p.clamp(Vector2(20, 20), size - Vector2(20, 20))
-	if ropes.any(func(r: Rope) -> bool: return r.at == _port and r.at.distance_to(p) < 45): _port = Vector2.INF      # rappelée sur la corde qu'elle vient de prendre
+	if ropes.any(func(r: Rope) -> bool: return hold_of(r) == _port and _port.distance_to(p) < 45): _port = Vector2.INF      # rappelée sur la corde qu'elle vient de prendre
 	_plan()
 	if not quiet: noise.emit(&"call")
 
@@ -968,12 +1037,12 @@ func _fade(dt: float) -> void:
 
 func _reach_out() -> void:
 	for t: Trace in traces.duplicate():
-		if t.high == aloft and at.distance_to(t.at) < 34:
+		if t.high == aloft and t.low == below and at.distance_to(t.at) < 34:
 			traces.erase(t); found[t.id] = true; burst = .4
 			noise.emit(&"secret"); read.emit(t.id)
 	if _port != Vector2.INF and at.distance_to(_port) > (64 if aloft else 120 if ropes.any(func(r: Rope) -> bool: return r.up and r.at == _port) else 64): _port = Vector2.INF
-	for r in ropes:                      # elle ne la prend que si on l'y envoie, ou si elle s'y arrête : passer devant ne suffit pas
-		if _port == Vector2.INF and at.distance_to(r.at) < (90 if r.up and not aloft else 26) and (target.distance_to(r.at) < 45 if target != Vector2.INF else v.length() < 30 or r.up and not aloft): _climb(r); return
+	for r in ropes.filter(offers):       # elle ne la prend que si on l'y envoie, ou si elle s'y arrête : passer devant ne suffit pas
+		if _port == Vector2.INF and at.distance_to(hold_of(r)) < (90 if r.up and not aloft else 26) and (target.distance_to(hold_of(r)) < 45 if target != Vector2.INF else v.length() < 30 or r.up and not aloft): _climb(r); return
 	if aloft: return
 	for f in fuses:
 		if f.lamp.off <= 0 and at.distance_to(f.at) < 30:
@@ -987,12 +1056,16 @@ func _reach_out() -> void:
 
 ## Une corde : elle la prend en passant, comme un dossier. En montant, elle la fait grincer.
 func _climb(r: Rope) -> void:
-	_port = r.at
+	_port = hold_of(r)
 	if r.up and not aloft: noise.emit(&"locked"); told.emit(Texts.ROPE_UP[0], Texts.ROPE_UP[1], 3.0); return
 	if r.up: r.up = false; noise.emit(&"secret"); told.emit(Texts.ROPE_DOWN[0], Texts.ROPE_DOWN[1], 3.5); repaint.emit()
 	else: noise.emit(&"passage")
-	aloft = not aloft; at = r.at; v = Vector2.ZERO; target = Vector2.INF; _path.clear(); hover = -1; hover_program = null; grip = null; doubt = 0; wait = .7
+	aloft = not aloft; below = aloft and r.to != Vector2.INF; at = hold_of(r); _port = at; v = Vector2.ZERO; target = Vector2.INF; _path.clear(); hover = -1; hover_program = null; grip = null; doubt = 0; wait = .7
 	if not aloft: return
+	if below:
+		_niche = at
+		if not _sunk: _sunk = true; told.emit(Texts.BELOW[0], Texts.BELOW[1], 6.0)
+		return
 	lure(r.at)
 	if not _climbed: _climbed = true; told.emit(Texts.ABOVE[0], Texts.ABOVE[1], 6.0)
 
@@ -1000,12 +1073,12 @@ func _climb(r: Rope) -> void:
 func trip() -> World: return self
 
 ## Ce que ROGUE envoie : un cran par combat gagné, un tous les deux programmes arrêtés, puisqu'ils la renforcent. Perdre ou fuir ne durcit rien.
-func anger() -> int: return maxi(0, fights - 1 - hides - falls) + int(process() / PROCESS) / 2
+func anger() -> int: return beat + int(process() / PROCESS) / 2
 
 ## Le « glitched process » accumulé : les ressources des programmes arrêtés.
 func process() -> float: return PROCESS * programs.filter(func(q: Program) -> bool: return q.dead).size()
 
-func trace_count() -> int: return _things.traces.size() + _things.get("sky", {}).get("traces", []).size() + _things.patrols.filter(func(k: Dictionary) -> bool: return k.has("carry")).size()
+func trace_count() -> int: return _things.traces.size() + _things.get("sky", {}).get("traces", []).size() + _things.get("under", {}).get("traces", []).size() + _things.patrols.filter(func(k: Dictionary) -> bool: return k.has("carry")).size()
 
 # ---------- ce qu'elle touche ----------
 
@@ -1014,6 +1087,9 @@ func _touch() -> void:
 	for j in range(-2, 3): for i in range(-2, 3):
 		var c := plot + Vector2i(i, j)
 		if i * i + j * j < 6 and Rect2i(Vector2i.ZERO, plots).has_point(c): visited[c.y * plots.x + c.x] = 1
+	if below:
+		for q in niches: if at.distance_to(Vector2(q.x, q.y)) < q.z and not burnt(at): _niche = Vector2(q.x, q.y)
+		_reach_out(); return
 	if aloft:
 		if _tight == leafy(at): _tight = not _tight; if _tight: lure(at); noise.emit(&"creak")      # un câble grince sous elle
 		_reach_out(); return
@@ -1154,6 +1230,7 @@ func resume(f: Fight, how: StringName) -> void:
 	for i in wins.size():
 		if zone_of[i] == 0 and (not f.panes.any(func(p: Fight.Pane) -> bool: return p.slot == i) or not legal(i, wins[i].x, wins[i].y)):
 			wins[i].x = home[i].x; wins[i].y = home[i].y
+	for l in lamps: _shine(l)            # des fenêtres ont bougé, ou celle qu'il tenait est restée en route : l'ombre est à refaire
 	eye = f.lamp; gaze = f.beam; dazed = DAZED; doubt = 0; seen = 0; _warned = false
 	var near := range(nodes.size())
 	near.sort_custom(func(a: int, b: int) -> bool: return nodes[a].distance_to(eye) < nodes[b].distance_to(eye))
@@ -1163,6 +1240,7 @@ func resume(f: Fight, how: StringName) -> void:
 		_to = near[-1]; eye = post if posted else nodes[_to]; _from = _to      # il repart de loin
 		return
 	if how == &"hid": hides += 1
+	else: beat += 1
 	_orders.clear(); _linger = 0
 	at = f.at; v = f.v; life = 1; hot = false; target = Vector2.INF; _path.clear()
 	tail = f.trail.duplicate()
@@ -1182,7 +1260,7 @@ func rest() -> void:
 func leave() -> void: over = true; burst = 1; noise.emit(&"swallow")
 
 func memo() -> Dictionary:
-	return {pieces = pieces.keys(), beaten = beaten, save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
+	return {pieces = pieces.keys(), beaten = beaten, beat = beat, save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
 		ropes = range(ropes.size()).filter(func(i: int) -> bool: return ropes[i].barred and not ropes[i].up), fog = Marshalls.raw_to_base64(visited)}
 
 func recall(d: Dictionary) -> void:
@@ -1193,7 +1271,7 @@ func recall(d: Dictionary) -> void:
 		traces = traces.filter(func(t: Trace) -> bool: return t.id != id)
 		for q in patrols: if q.carry == id: q.carry = ""
 	for q in programs: if q.name in d.get("stopped", []) and not q.dead: stop(q, true)
-	beaten = d.get("beaten", false)
+	beaten = d.get("beaten", false); beat = int(d.get("beat", 0))
 	for i in d.get("ropes", []): if int(i) < ropes.size(): ropes[int(i)].up = false
 	_climbed = not d.get("ropes", []).is_empty()
 	var fog := Marshalls.base64_to_raw(d.get("fog", "")); var wide := fog.size() / plots.y      # une ancienne carte, moins large, garde ce qu'on y a vu

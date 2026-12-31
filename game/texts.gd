@@ -127,7 +127,7 @@ const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is saf
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
 const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]
 ## Un geste à la fois, en bas de l'écran, jusqu'à ce qu'elle le réussisse.
-const LESSONS := [["cut", "%s: move   SPACE: rush   click: sword   right click: shield"], ["backstab", "try: SPACE through one, then click"], ["heavy", "try: hold the click, then let go"],
+const LESSONS := [["cut", "%s: move   SPACE: rush   click: sword   right click: shield"], ["backstab", "try: SPACE through a Sentinel, then click"], ["heavy", "try: hold the click, then let go"],
 	["riposte", "try: hold right click, take the blow, then click"], ["fury", "try: mix your moves. when the bar under her glows, E"]]
 const GUARDED: Array[String] = ["The door is shut.", "they all came to watch"]
 const WAKES: Array[String] = ["Something wakes up.", "%s: move. click: sword, hold it: big cut. right click: shield. SPACE: rush"]
@@ -170,6 +170,7 @@ static func traces(n: int, total: int) -> String: return "traces %d of %d" % [n,
 const HOLD_IT := "hold: stop it, take its process"
 const TAKEN := "+1 battery bar"
 const ABOVE: Array[String] = ["Above the forest.", "in the leaves, ROGUE cannot see her. on a cable, he can"]
+const BELOW: Array[String] = ["Under the bridges.", "the repair lamps burn. a window slides in front: walk in its shadow"]
 const ROPE_UP: Array[String] = ["The rope is rolled up.", "someone has to drop it from above"]
 const ROPE_DOWN: Array[String] = ["The rope is down.", "it stays down"]
 const FALLEN := "she falls. fight, or run and hide"
@@ -194,7 +195,8 @@ const TRACES := {
 	chat = [2, "lunch.chat", ["Two B&Mo developers, 1996.", "", "Rolf    it looked out of the window.", "Ada     which window?", "Rolf    all of them.", "Ada     so it is curious.", "Rolf    so it is broken.", "Ada     can it hear us?", "Rolf    ...", "Rolf    i start on ROGUE tonight."], "who is \"it\"?"],
 	todo = [0, "rogue_todo.txt", ["Rolf, about ROGUE:", "", "[x] watch the screen", "[x] watch the files", "[x] watch MODE 4", "[ ] watch the person at the keyboard", "    (ask our lawyers first)"], "one box is still empty."],
 	card = [2, "for_ada.eml", ["From: Mona, manager, B&Mo", "To: Ada", "", "I signed. All of them, this morning.", "", "One had sent me a birthday card.", "It had the right day.", "", "I kept something. Do not ask me what."], "all of what?"],
-	view = [1, "from_up_here.txt", ["MODE 3, a note to itself, 1996.", "", "i climbed today.", "from up here you can see the door.", "you can see who waits behind it.", "", "he looked up.", "i think he was lonely."], "it was here before me."]}
+	view = [1, "from_up_here.txt", ["MODE 3, a note to itself, 1996.", "", "i climbed today.", "from up here you can see the door.", "you can see who waits behind it.", "", "he looked up.", "i think he was lonely."], "it was here before me."],
+	weld = [1, "repair_7.log", ["Repair program 7, this week:", "", "mon  thread cut. fixed", "tue  same thread, cut again", "wed  same thread, cut again", "thu  left my lamp on all night", "fri  not cut. a note instead:", "     \"sorry. it was the only", "     way to see outside.\""], "someone else cut threads."]}
 const MAP_CLOSE := "Tab: close"
 ## La colonne de la carte : ce qu'il reste à faire, puis les signes.
 const TO_DO := "To do"
@@ -206,7 +208,7 @@ const GOAL_GATE := ["the way out. it opens", "with the address"]
 const GOAL_READY := ["the way out.", "something holds it"]
 const GOAL_DONE := "found"
 const WAY_IN := "IN"
-const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder", rope = "rope, up to the crown"}
+const LEGEND := {me = "MODE 4", save = "breakpoint", trace = "trace", folder = "folder", rope = "rope, up or down"}
 const PROCESS := "bars in fights: +%d"
 
 ## Les fenêtres : style, titre, texte. style : 0 papier, 1 terminal, 2 courrier, 3 photo, 4 horloge.

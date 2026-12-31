@@ -25,6 +25,8 @@ paths:
 - **Colisée :** `Fight.sealed` = l'arène est fermée (`_keep`), il n'y a pas de fenêtre, et l'œil glisse dans sa loge au lieu de tourner ; `bored()` l'énerve quand elle ne fait que fuir. `Fight.Block` : un bloc triangulaire, `hp` 2 puis fendu puis brisé. `blocks` est le même tableau dans le combat et dans `Socket`. Tout ce qu'un bloc couvre à l'écran est peint en vert plein dans `PitIs`, pour que le shader ne le couvre pas de sa propre ombre.
 - **Gatekeeper vaincu :** `beaten`, dans la forêt et dans la sauvegarde dès la victoire. Elle revient alors dans une arène sans combat (`socket_view.after`, `keeper.lie`). Seul `begin()` l'efface.
 - **Poursuites :** `HUNTS`, huit crans. Le dernier nombre est le rythme (`pace()`) : il raccourcit annonces et repos, et baisse la vie rendue par une Sentinelle battue.
+- **La montée :** `World.beat` compte les combats gagnés, sauvé dans `memo()` ; `anger()` y ajoute les programmes arrêtés.
+- Le passage se juge de la même façon avant de viser et pendant (`_open_way` avec `TOUCHES`), sinon une Sentinelle vise et renonce sans fin contre un obstacle.
 
 ## Pièges déjà rencontrés
 - Une Sentinelle qui n'attaque plus un abri le rend sûr pour toujours, et le combat ne finit pas. À chaque changement de leurs chemins, relancer un robot qui se cache et un robot qui fuit, pas seulement ceux qui se battent.

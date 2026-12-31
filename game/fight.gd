@@ -113,6 +113,7 @@ const SLIP_CHANCE := .5
 const PLACES := [0.0, .9, -.9, 1.8, -1.8, 2.6]      # angles d'où elles encerclent MODE 4 ; 0 : à l'opposé de la lampe
 const STEP := 40.0                       # maille du plan qui leur sert à contourner les obstacles
 const FED_UP := 5.0                      # après ce temps sans pouvoir approcher, elle charge de plus loin, ou vient la chercher
+const TOUCHES := 46.0                      # une Sentinelle touche MODE 4 de là
 const GIVE_UP := 7.0                     # aucune n'atteint l'abri depuis ce temps : elles la perdent
 # MODE 4 est sous une fenêtre : la plus proche vient la pousser, les autres attendent autour
 const SHOVE_WARN := .45
@@ -1372,7 +1373,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 			var go := f.at.direction_to(spot) * pace * minf(1, f.at.distance_to(spot) / 40)
 			f.look_in -= dt
 			if f.look_in <= 0:
-				f.look_in = .12; f.clear = f.boss or _open_way(f.at, at)
+				f.look_in = .12; f.clear = f.boss or _open_way(f.at, at, TOUCHES)
 				if not f.clear and not roof: _change_place(f, there, back)
 				f.round = not _open_way(f.at, spot)
 			if f.round:
@@ -1418,7 +1419,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 		AIM:
 			f.v *= exp(-dt * 9)
 			if f.clock > LOCK: f.dir = f.dir.slerp((to if f.snap else ahead).normalized(), minf(1, dt * 18)) if to.length() > 1 else f.dir
-			if not f.big and not f.under and f.clock > LOCK and f.warn - f.clock > .12 and not _open_way(f.at, f.at + f.dir * minf(to.length(), reach_of(f))):      # une fenêtre est passée entre elles : elle renonce, et fait le tour
+			if not f.big and not f.under and f.clock > LOCK and f.warn - f.clock > .12 and not _open_way(f.at, f.at + f.dir * minf(to.length(), reach_of(f)), TOUCHES):      # une fenêtre est passée entre elles : elle renonce, et fait le tour
 				f.state = STALK; f.clock = .15; f.snap = false; f.look_in = 0; f.clear = false; return
 			if f.clock <= 0: f.state = CHARGE; f.left = reach_of(f); noise.emit(&"charge")
 		CHARGE:
@@ -1471,9 +1472,12 @@ func _edge(w: Pane, p: Vector2, gap: float) -> Vector2:
 	return best
 
 ## Rien entre a et b ? Un regard tous les 30 px.
-func _open_way(a: Vector2, b: Vector2) -> bool:
+## short : ce qui touche b avant d'y être. Collée à un mur, MODE 4 est là où une Sentinelle ne tiendrait pas, mais pas hors d'atteinte.
+func _open_way(a: Vector2, b: Vector2, short := 0.0) -> bool:
 	var n := ceili(a.distance_to(b) / 30)
-	for i in range(1, n + 1): if _blocked(a.lerp(b, float(i) / n), FOE * .6): return false
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		if (short == 0 or p.distance_to(b) > short) and _blocked(p, FOE * .6): return false
 	return true
 
 ## Un mur, une falaise ou l'eau entre deux points : même un super-sbire n'y passe pas.

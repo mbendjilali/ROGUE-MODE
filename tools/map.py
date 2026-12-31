@@ -225,8 +225,13 @@ sky={"decks":[[4300,950,240,0],[2480,1700,190,0],[7660,1480,230,0],[5100,3300,46
   [4600,1850,95,0],[4900,2380,90,0],[3500,1660,90,0],[3740,1290,95,0],[4080,3500,90,0],[3580,3650,90,0],[5960,2930,90,0],[6430,2500,95,0],[6930,2080,90,0],[8090,1820,90,0]],
  "lines":[[[4300,950],[4600,1850],[4900,2380],[5010,2920]],[[4300,950],[3740,1290],[3500,1660],[2980,1760],[2480,1700]],[[4730,3380],[4080,3500],[3580,3650],[3080,3880]],[[5430,3120],[5960,2930],[6430,2500],[6930,2080],[7660,1480]],[[7660,1480],[8090,1820],[8700,1850]]],
  "ropes":[[4360,1080,0],[2550,1570,0],[7760,1400,0],[3150,4050,1]],"traces":[{"id":"view","at":[8760,1800]}]}
+# sous les ponts : une corniche (une ligne, des niches x, y, rayon), des échelles (prise sur le pont, arrivée dessous), des soudeurs
+# (d'où, vers où va l'ombre de leur fenêtre, de quel côté est leur lampe, 1 : elle fait halte à mi-chemin, demi-largeur de l'ombre).
+under={"lines":[[[5235,4500],[5215,4600],[5095,4900],[5060,4965],[5050,5035],[5200,5430],[5215,5540]]],
+ "niches":[[5232,4530,76],[5062,4965,80],[5212,5495,74]],"ropes":[[5230,4410,5235,4482],[5215,5710,5215,5543]],
+ "welds":[[5210,4606,5100,4890,-150,1,70],[5058,5042,5127,5236,-150,0,56],[5200,5424,5127,5236,150,0,56]],"traces":[{"id":"weld","at":[5022,4975]}]}
 d={"size":[W,H],"pieces":2,"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":[{"box":[6500,6120,420,330],"by":"lock_4"}],"exit":exit_,"eye":{"nodes":nodes,"roads":roads},
- "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky}
+ "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky,"under":under}
 out="{\n"+",\n".join('"%s":%s'%(k,("[\n"+",\n".join(json.dumps(e,separators=(",",":")) for e in v)+"\n]") if isinstance(v,list) and v and isinstance(v[0],dict) else json.dumps(v,separators=(",",":"))) for k,v in d.items())+"\n}\n"
 open(os.path.join(GAME,"threads.json"),"w",newline="\n").write(out)
 print(len(props)-n0,"abris,",len(woods),"arbres autour,",len(trails),"sentiers,",[len(q) for q in holes],"points de bord ;",round(float(walk[M:-M,M:-M].sum())*G*G/1.44e6,1),"écrans où marcher ;",len(out)//1024,"ko")

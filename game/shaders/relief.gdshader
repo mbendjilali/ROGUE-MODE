@@ -34,6 +34,8 @@ uniform vec4 step_at[64];                 // une marche : a, b
 uniform vec2 step_z[64];                  // hauteur de son bord en a, en b
 uniform vec2 her_at;                      // MODE 4 dans l'image, en points
 uniform float rise = 0.;                  // hauteur gagnée par l'œil : 0 en bas, 400 à la cime
+uniform vec4 weld[3];                     // les soudeurs, sous les ponts : a, b, voir World.Weld
+uniform vec2 weld_at[3];                  // le milieu de leur ombre, depuis a, et sa demi-largeur
 uniform float probe = 0.;                 // 1 : pour la vérification, éclairé ou non, sans décor
 const float FAR = 50.;
 const vec2 SHEET = vec2(600., 566.);
@@ -158,7 +160,8 @@ vec2 ledge(vec3 p) {
 }
 
 void fragment() {
-	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_, up_ = rise / 400.;
+	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_, up_ = max(rise, 0.) / 400., down_ = clamp(-rise / 230., 0., 1.); bool deep = is.z < -200. && is.z > -300.;
+	if (at.z > 40. && !deep && is.z != 300. && bayer(pix) < down_) { discard; }      // d'en dessous, ce qui dépasse du sol s'efface
 	bool rope = is.x > 2.5 && is.x < 3.5 && is.z == 300., sky = is.z > 345. && !rope;                  // la cime : une trame légère vue d'en bas, pleine quand on y est
 	if (sky && bayer(pix) > mix((is.x > 2.5 && is.x < 3.5 ? .42 : .22) * smoothstep(0., 60., fence(pix * 3.)), 1.1, up_)) { discard; }      // vue d'en bas, elle s'efface au-dessus d'un puzzle
 	if (!sky && !rope && at.z > 385. && up_ > .5) { discard; }
@@ -247,6 +250,7 @@ void fragment() {
 	vec2 P = (cliff ? at.xy + nor.xy * 5. : at.xy) - cam;
 	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid || floor_, sd);
 	if (sky && !cable) { L = vec3(0.); }      // l'œil ne voit rien dans un feuillage
+	if (is.z == -230.) { L = vec3(0.); }      // la corniche : seules les lampes des soudeurs y viennent
 	if (thing && !pane) { L = min(L, vec3(1.)) * .55; }
 	if (probe > .5) { ALBEDO = ground && wood.a < .5 ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
 	else {
@@ -261,6 +265,11 @@ void fragment() {
 		if (pane && !live_leaf) { c = max(c, a * .62); }
 		if (sky) { c = max(c, a * .52 + glow) + (cable ? a * L * .5 : vec3(0.)); } else { c = mix(c, c * .52 + vec3(.010, .022, .050), up_); }      // d'en haut, tout le bas s'éloigne
 		if (!solid && !blade) { c += mix(vec3(1., .72, .42), vec3(1., .20, .10), evil) * .30 * exp(-pow((sd - 1.5) / 2.6, 2.)); }
+		if (is.z == -230.) {
+			float on = 0.;
+			for (int i = 0; i < 3; i++) { vec2 d = weld[i].zw - weld[i].xy, q = at.xy - weld[i].xy; float l = max(length(d), 1.), s = dot(q, d) / l; if (s > 0. && s < l && abs(s - weld_at[i].x) > weld_at[i].y && abs(cross2(q, d)) / l < 90.) { on = 1.; } }
+			c = a * mix(vec3(.34, .40, .62), vec3(2.6, 1.75, .85), on);
+		} else if (!deep) { c = mix(c, c * .42 + vec3(.008, .012, .030), down_); }
 		ALBEDO = clamp(c, 0., 1.);
 	}
 	}

@@ -32,6 +32,7 @@ var _named: Array = []                     # les programmes : [Program, son volu
 var _ropes: Array = []                     # les cordes : [Rope, son volume, roulée]
 var _molds := {}                           # les modèles d'arbres
 var reapers: Array = []
+var panes: Array = []                      # les fenêtres des soudeurs : [soudeur, son volume]
 var mails: Array = []                      # ce qui court sur les fils tendus : [objet, d'où, vers où, son heure]
 var young: Array = []                      # l'arbre qu'on lance : ses fenêtres, une à une, puis sa jauge
 
@@ -53,13 +54,17 @@ func under(s: Vector2) -> Vector2:
 		if world.ground(p) >= z - 1: return p
 	return p
 
-## Le même, à la cime.
-func under_air(s: Vector2) -> Vector2: return cam + EYE + (s - EYE) * (H + rise - World.CANOPY) / H
+## Le même, à la cime, ou sur la corniche.
+func under_air(s: Vector2, z := World.CANOPY) -> Vector2: return cam + EYE + (s - EYE) * (H + rise - z) / H
 
 func look(to: Vector2) -> void:
 	cam = to; var o := (cam / 3).floor() * 3 - Vector2(3, 3); slip = cam - o
 	var e := o + Vector2(3, 3) + EYE; var mid := o + LOW * 1.5; const NEAR := 20.0; const K := NEAR / H
 	lens.position = Vector3(e.x, -e.y, H + rise); lens.set_frustum(LOW.y * 3 * K, Vector2(mid.x - e.x, e.y - mid.y) * K, NEAR, 6000)
+	if world and not world.welds.is_empty():
+		var span := PackedVector4Array(); var at := PackedVector2Array()
+		for w in world.welds: span.append(Vector4(w.a.x, w.a.y, w.b.x, w.b.y)); at.append(Vector2(w.shade(world.time), w.half))
+		paper.set_shader_parameter("weld", span); paper.set_shader_parameter("weld_at", at)
 	paper.set_shader_parameter("eye_x", e.x); paper.set_shader_parameter("rise", rise)
 
 # ---------- construire ----------
@@ -95,7 +100,7 @@ func _done() -> MeshInstance3D:
 func lay(w: World) -> void:
 	world = w; _r.seed = 8
 	for n in root.get_children(): root.remove_child(n); n.queue_free()
-	_trees = []; _named = []; _ropes = []; reapers = []; mails = []; young = []; door = null
+	_trees = []; _named = []; _ropes = []; reapers = []; mails = []; young = []; panes = []; door = null
 	paper.set_shader_parameter("world_size", w.size)
 	paper.set_shader_parameter("wild", _woods()); _soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
 	for r: Array in w.ramps: _is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0; _cascade(r[0], r[1]); _done()
@@ -104,7 +109,7 @@ func lay(w: World) -> void:
 	for b in w.props: if not w.programs.any(func(q: World.Program) -> bool: return q.win == b): _shelter(b)
 	for q in w.programs: _named.append([q, null, false])
 	for r in w.ropes: _ropes.append([r, null, false])
-	refresh(); _thicket(); _life(); _grass(); _canopy()
+	refresh(); _thicket(); _life(); _grass(); _canopy(); _ledge()
 
 ## Un programme vient d'être arrêté, ou relancé.
 func refresh() -> void:
@@ -346,9 +351,13 @@ func _shelter(b: Logic.Win) -> void:
 	var c := Vector2(b.x + b.w / 2, b.y + b.h / 2); var r := b.w / 2; var z := world.ground(c); var tint := Ground.tint_of(c)
 	if b.kind == "bush": _crown(c, z, z, r * 1.25, 34, Leaves.crown_at(tint), r * 1.7, 9); _done(); return
 	var wide := maxf(84, r * 1.5) if r < 80 else r * 1.18
-	if r < 56 and tint % 2 == 0: _tree(c, z, r, FIR, 26, wide, 215, tint)
-	else: _tree(c, z, r, WIDE, 132, wide, 74, tint)
-	_trees.append(Vector4(c.x, c.y, z, z + 118)); _done()
+	var low := _veils(c)
+	if r < 56 and tint % 2 == 0 and not low: _tree(c, z, r, FIR, 26, wide, 215, tint)
+	else: _tree(c, z, r, WIDE, 56 if low else 132, wide * (.86 if low else 1.0), 56 if low else 74, tint)
+	_trees.append(Vector4(c.x, c.y, z, z + (50 if low else 118))); _done()
+
+## Au sud d'une lampe, un arbre haut cacherait la lumière qui brûle.
+func _veils(c: Vector2) -> bool: return world.lamps.any(func(l: World.Lamp) -> bool: return absf(c.x - l.at.x) < l.r + 60 and c.y > l.at.y - 40 and c.y < l.at.y + l.r + 260)
 
 ## La forêt épaisse. Au sud d'un chemin, les arbres restent bas : ils ne cachent pas la marche.
 func _thicket() -> void:
@@ -357,7 +366,7 @@ func _thicket() -> void:
 		var w := world.woods[i]; var c := Vector2(w.x, w.y); var z := world.ground(c); var room := 300.0
 		for h: float in [60, 120, 180, 240, 300]:
 			if _walked(c - Vector2(0, h)) or _walked(c - Vector2(50, h)) or _walked(c - Vector2(-50, h)): room = h; break
-		var tint := Ground.tint_of(c); var kind := FIR if (i * 7 + tint) % 5 < 3 else WIDE; var tall := 0 if room < 130 else 1 if room < 250 else 2; var key := Vector4i(kind, tint, tall, i % 2)
+		var tint := Ground.tint_of(c); var kind := FIR if (i * 7 + tint) % 5 < 3 else WIDE; var tall := 0 if room < 130 or _veils(c) else 1 if room < 250 else 2; var key := Vector4i(kind, tint, tall, i % 2)
 		if not _molds.has(key):
 			_foot = 0; _r.seed = hash(key)
 			if kind == FIR: _tree(Vector2.ZERO, 0, 34, FIR, 24, 96, [130, 210, 290][tall], tint)
@@ -503,6 +512,8 @@ func _reaper(q: Array) -> Array:
 
 ## Ils coupent, portent, reviennent. dt n'y change rien : tout se lit dans l'heure.
 func work(time: float) -> void:
+	for q: Array in panes:                # à mi-chemin de la lampe : elle avance deux fois moins vite que son ombre
+		var w: World.Weld = q[0]; var p: Vector2 = q[2] + w.a.direction_to(w.b) * (w.shade(world.time) - w.a.distance_to(w.b) / 2) / 2; (q[1] as Node3D).position = Vector3(p.x, -p.y, World.LEDGE + 6)
 	if door: door.visible = world.pieces.size() < world.total()
 	var grown := fposmod(time * .11 + .35, 1.25)
 	for i in young.size() - 1: (young[i] as Node3D).visible = grown > (i + .6) / (young.size() - 1)
@@ -584,6 +595,7 @@ func _deck(c: Vector2, r: float, hole: float) -> void:
 
 ## Une corde, deux fils et des barreaux. Roulée : un rouleau sous le feuillage, et un bout qui pend, trop haut.
 func _rope(r: World.Rope) -> void:
+	if r.to != Vector2.INF: _ladder(r); return
 	const Z := World.CANOPY; var foot: float = world.ground(r.at) if not r.up else Z - 150; var pale := Color("#ffe2a8")
 	for x: float in [-13, 13]:
 		var p := []; var w := []; var n := ceili((Z + 30 - foot) / 40)
@@ -593,6 +605,36 @@ func _rope(r: World.Rope) -> void:
 	_foot = Z
 	if r.up: _box(Vector3(r.at.x - 24, r.at.y - 10, Z + 2), Vector3(48, 22, 24), Color("#c98a4a"), .3); for k in 4: _box(Vector3(r.at.x - 26, r.at.y - 12, Z + 4 + k * 6), Vector3(52, 26, 2.5), pale, .5)
 	else: for x: float in [-20, 16]: _box(Vector3(r.at.x + x, r.at.y - 2, Z), Vector3(5, 5, 34), pale, .4)
+
+## Une échelle, du bord d'un pont à la corniche.
+func _ladder(r: World.Rope) -> void:
+	var top: float = world.ground(r.at); var y := lerpf(r.at.y, r.to.y, .62); var pale := Color("#ffe2a8")
+	for x: float in [-15, 13]:
+		_foot = 300; _box(Vector3(r.to.x + x, y, World.LEDGE), Vector3(4, 4, top - World.LEDGE + 16), pale, .4)
+		_box(Vector3(r.to.x + x, minf(y, r.at.y), top + 2), Vector3(4, absf(y - r.at.y), 4), pale, .4)
+	for k in int((top - World.LEDGE) / 24): _box(Vector3(r.to.x - 14, y - 1, World.LEDGE + 12 + k * 24), Vector3(28, 5, 5), pale, .5)
+
+## La corniche : des touches et des bouts de fenêtres coincés en travers du trou. Plus bleue dans les niches ; les soudeurs, et leur fenêtre.
+func _ledge() -> void:
+	if world.ledges.is_empty(): return
+	const S := 26.0; _r.seed = 12; _foot = World.LEDGE; var box := Rect2(world.ledges[0][0], Vector2.ZERO)
+	for l in world.ledges: for p in l: box = box.expand(p)
+	box = box.grow(110)
+	for j in int(box.size.y / S): for i in int(box.size.x / S):
+		var p := box.position + Vector2(i, j) * S; var c := p + Vector2(S, S) / 2
+		if not world.on_ledge(c): continue
+		var home := world.niches.any(func(q: Vector3) -> bool: return c.distance_to(Vector2(q.x, q.y)) < q.z)
+		var deep := _r.randf_range(10, 34); _box(Vector3(p.x, p.y, World.LEDGE - deep), Vector3(S - 3, S - 3, deep), (Color("#4a68b4") if home else Color("#5c5a74")).darkened(_r.randf_range(0, .28)))
+	_done()
+	for w in world.welds:
+		var d := w.a.direction_to(w.b); var side := d.orthogonal(); var mid := (w.a + w.b) / 2; var on := (w.lamp + mid) / 2; var long := w.a.distance_to(w.b) / 4 + 60; _foot = World.LEDGE + 1
+		_box(Vector3(w.lamp.x - 13, w.lamp.y - 13, World.LEDGE + 58), Vector3(26, 26, 24), Color("#ffd890"), 1); _box(Vector3(w.lamp.x - 18, w.lamp.y - 18, World.LEDGE + 82), Vector3(36, 36, 8), Color("#8a7a58"), .2)
+		_box(Vector3(w.lamp.x - 3, w.lamp.y - 3, World.LEDGE + 90), Vector3(6, 6, 500), Color("#6b5a40"), .15)
+		_cable([Vector3(on.x - d.x * long, on.y - d.y * long, World.LEDGE + 76), Vector3(on.x + d.x * long, on.y + d.y * long, World.LEDGE + 76)], [3.5, 3.5], 5)
+		_done(); var W := w.half
+		_box(Vector3(-W / 2, -5, 0), Vector3(W, 10, 58), Color("#2c3a66"), .12); _box(Vector3(-W / 2, -7, 58), Vector3(W, 14, 14), Color("#5a86e0"), .5); _box(Vector3(W / 2 - 13, 6, 60), Vector3(9, 2, 9), Color("#ffe2a8"), .8)
+		for k in 3: _box(Vector3(-W / 2 + 8, 5, 40 - k * 14), Vector3([58, 40, 50][k], 1.5, 5), Color("#9ab4e8"), .5)
+		var o := _done(); o.rotation.z = -(d.angle() if d.x > 0 else (-d).angle()); panes.append([w, o, on])
 
 ## Un anneau de paroi, d'un cercle à l'autre.
 func _ring(c: Vector2, kind: float, z: float, r0: float, z0: float, k0: float, r1: float, z1: float, k1: float, tint: float) -> void:
