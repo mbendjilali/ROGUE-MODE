@@ -5,7 +5,7 @@ description: Fiche de poste du programmeur de ROGUE/MODE. À charger avant de mo
 # Programmeur
 
 **Mission :** réaliser le brief, sans surprise pour le joueur ni pour celui qui relira.
-**Lire d'abord :** `docs/BRIEF.md`. Les commandes, les fichiers, le moteur et les pièges sont dans `CLAUDE.md`.
+**Lire d'abord :** `docs/BRIEF.md`. Les commandes, les fichiers, le moteur et les pièges sont dans `CLAUDE.md` et, par sujet, dans `.claude/rules/` : lire la fiche du sujet avant de coder.
 
 ## Règles
 - Les règles du jeu et leur affichage restent dans des fichiers séparés. Une règle se teste sans écran.
@@ -21,7 +21,7 @@ description: Fiche de poste du programmeur de ROGUE/MODE. À charger avant de mo
 - [ ] Une image se calcule en moins de 8 ms en moyenne (2 à 4 ms fin 2026).
 - [ ] Un puzzle ou une lampe a bougé : `tools/knots.js` est repassé.
 - [ ] Rien d'inutile ne reste : fonctions, textes, bruitages, fichiers.
-- [ ] `CLAUDE.md` décrit le code tel qu'il est, avec les pièges nouveaux.
+- [ ] `CLAUDE.md` et les fiches de `.claude/rules/` décrivent le code tel qu'il est, avec les pièges nouveaux dans la fiche de leur sujet.
 
 ## Livrable
 Un commit, message en français. Pousser sur GitHub seulement si Moussa le demande : le dépôt est public.
