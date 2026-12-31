@@ -68,13 +68,19 @@ float stair(vec2 P, float zp, vec2 from, float zf, vec4 s, vec2 h) {
 	float side = max(-v, v - 1.) * abs(den) / d / u;
 	return max(side, max((u - 1.) * d, a > 0. ? d * (1. - u / a) : -1e4));
 }
+// Distance au bord des lieux où leur regard ne va pas, négative dedans. w < 0 : un cercle, de rayon z (World.hushed).
+float haven(vec2 P) {
+	float o = 1e4;
+	for (int i = 0; i < 4; i++) { vec4 h = hush[i]; vec2 q = abs(P - h.xy - h.zw * .5) - h.zw * .5; o = min(o, h.w < 0. ? length(P - h.xy) - h.z : length(max(q, 0.)) + min(max(q.x, q.y), 0.)); }
+	return o;
+}
 // Ce que reçoit un point : la teinte des lampes, et la distance au bord de la lumière.
 vec3 lit(vec2 P, float zp, bool solid, out float sd) {
-	vec3 L = vec3(0.); sd = -1e5; float quiet = 0.;
-	for (int i = 0; i < 4; i++) { vec2 k = step(hush[i].xy, P) * step(P, hush[i].xy + hush[i].zw); quiet = max(quiet, k.x * k.y); }
+	vec3 L = vec3(0.); sd = -1e5; float open_ = haven(P);
 	for (int i = 0; i < nl; i++) {
 		vec2 D = light[i].xy - P; float d = length(D), far = light[i].z, s = far - d; bool eye_on = light_is[i].w > .5;
-		if (s < -40. || eye_on && quiet > .5) { continue; }
+		if (eye_on) { s = min(s, open_); }
+		if (s < -40.) { continue; }
 		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
 		s = min(s, light_z[i] - zp);
 		if (light_z[i] < 1e3) { for (int j = 0; j < nt && s > -30.; j++) { s = min(s, stair(P, zp, light[i].xy, light_z[i], step_at[j], step_z[j])); } }

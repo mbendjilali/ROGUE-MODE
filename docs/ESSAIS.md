@@ -6,6 +6,15 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Sixième retour, 31 décembre 2026 : l'est et le colisée joués
+| Note | Tri | Ce qu'on en fait |
+|---|---|---|
+| « Fenêtre rogue_today indéplaçable » | Bug | Elle était posée trop près d'une lampe : toute position voisine était refusée. Remontée de 70. Un test essaie maintenant toutes les fenêtres. **Corrigé** |
+| « Zone d'abris grossière » | Bug et réglage | Un rectangle au bord flou, et en combat un faux abri : l'image montrait de l'ombre, la règle brûlait quand même. Maintenant un rond au bord net, et il protège vraiment. **Corrigé** |
+| « En combat, ruée et coup chargé ne fait rien ? » | Compréhension | La ruée effaçait la charge. Elle la garde : relâché pendant la ruée, le coup part à l'arrivée [P]. **Corrigé** |
+| SCHEDULER et la porte se trouvent « sans trop chercher (mais chercher n'est pas une mauvaise chose !) » | Acquis [D] | L'est est accepté. Un peu de recherche n'est pas un défaut |
+| « On comprend tout dans le colisée », et ce que fait « Again » | Acquis [D] | Le colisée en vrais volumes est accepté |
+
 ## Cinquième retour, 31 décembre 2026 : la moitié ouest jouée
 | Note | Cause | Ce qu'on en fait | État |
 |---|---|---|---|

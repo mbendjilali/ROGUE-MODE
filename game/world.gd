@@ -41,7 +41,7 @@ const DOUBT := .60                       # vue pendant ce temps, l'alerte est do
 const MERCY := 3.5
 const DOUBT_BACK := .45                  # le doute retombe de tant par seconde
 const DAZED := 6.0                       # après un combat, l'œil reste fermé
-const QUIET := Vector2(130, 130)         # autour d'un point d'arrêt
+const QUIET := 150.0         # autour d'un point d'arrêt
 const CLOSER := .72                      # au carrefour, chance qu'il prenne la direction de MODE 4
 # les patrouilles : des Sentinelles, chacune avec sa petite lumière. Leur alerte réveille ROGUE.
 const WATCH_REACH := 350.0
@@ -129,7 +129,8 @@ var woods: Array[Vector3] = []           # la forêt épaisse, tout autour : x, 
 var init := Vector2.INF                  # INIT, dressé dans le trou
 var post := Vector2.INF                  # l'adresse complète, l'œil va l'attendre ici, fermé
 var shores: Array[PackedFloat64Array] = []     # le bord de ce où l'on marche, en lignes : pour les combats
-var quiet: Array[Rect2] = []             # leur regard n'y entre pas : nœuds, cache, points d'arrêt
+var quiet: Array[Rect2] = []             # leur regard n'y entre pas : nœuds, cache
+var havens: Array[Vector2] = []          # ni dans ces cercles : les points d'arrêt, en combat aussi [D]
 var props: Array[Logic.Win] = []
 var lamps: Array[Lamp] = []
 var wins: Array[Logic.Win] = []
@@ -274,7 +275,7 @@ func _init(map := "res://threads.json") -> void:
 		q.loop = k.has("loop")
 		patrols.append(q)
 	quiet.assign(zones.slice(1).map(func(z: Zone) -> Rect2: return z.box) + rooms.slice(0, 1).map(func(r: Array) -> Rect2: return r[0]))
-	for p in saves: if zone_at(p) == 0: quiet.append(Rect2(p - QUIET, QUIET * 2))
+	for p in saves: if zone_at(p) == 0: havens.append(p)
 	for p: Array in d.eye.nodes: nodes.append(_v(p))
 	for i in nodes.size(): roads.append([])
 	for r: Array in d.eye.roads: roads[int(r[0])].append(int(r[1])); roads[int(r[1])].append(int(r[0]))
@@ -561,7 +562,7 @@ func eye_open() -> bool: return awake and dazed <= 0 and not posted
 
 ## Leur regard s'arrête aux clôtures : dans un puzzle ou dans une cache, seules les lampes fixes la menacent.
 ## Un point d'arrêt aussi est à l'abri d'eux : on doit pouvoir y poser la souris.
-func hushed(p: Vector2) -> bool: return quiet.any(func(r: Rect2) -> bool: return r.has_point(p))
+func hushed(p: Vector2) -> bool: return havens.any(func(c: Vector2) -> bool: return c.distance_squared_to(p) < QUIET * QUIET) or quiet.any(func(r: Rect2) -> bool: return r.has_point(p))
 
 func _sees(from: Vector2, dir: float, reach: float, cone: float, aura: float, p: Vector2) -> bool:
 	var d := p.distance_to(from)

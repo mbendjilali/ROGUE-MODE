@@ -35,7 +35,7 @@ paths:
 - `tools/knots.js` cherche sur des cases de 20 px : une solution plus courte n'est vraie que si elle tient sur celles de 10 px (`margin`).
 - Repeindre tout le circuit coûte 270 ms : jamais pendant le jeu.
 - Vue sous une fenêtre, elle s'échappait avant l'arrivée des Sentinelles : tant qu'elles savent où elle est (`_roof`), le compte de `LOSE` ne tourne pas.
-- Le regard de ROGUE et des patrouilles s'arrête aux clôtures des nœuds, de la cache, et autour des points d'arrêt (`World.quiet`, 4 au plus à l'écran) : `hushed` dans la règle, `hush` dans le shader. Changer l'un oblige à changer l'autre.
+- Le regard de ROGUE et des patrouilles s'arrête aux clôtures des nœuds, de la cache, (`World.quiet`, rectangles) et en rond autour des points d'arrêt (`World.havens`, rayon `QUIET`), 4 au plus à l'écran : `hushed` dans la règle, en balade comme en combat (`fight.lit`), `hush` et `haven()` dans les deux shaders (`w < 0` : cercle). Changer l'un oblige à changer l'autre.
 - Sur la grande carte, une Sentinelle doit arriver dans le terrain ouvert (`_landing`) : derrière la clôture d'un nœud, personne ne peut l'atteindre et la lumière finit par tuer MODE 4.
 - Appelée à un endroit inaccessible d'un nœud, elle en sortait pour s'en approcher par dehors : ses seuils sont fermés pendant le calcul du chemin (`sill`).
 - Les deux passages de `board.gd` doivent tirer autant de nombres au hasard, sinon les signaux quittent les pistes.
@@ -53,3 +53,4 @@ paths:
 - Changer la largeur de la carte ne perd pas le brouillard d'une ancienne sauvegarde (`recall`) ; en changer la hauteur, si.
 - Le tablier d'un pont dépasse le sol de 3 : à la même hauteur, l'herbe le coupait en biais selon la caméra. Un nom peint au sol (`Texts.SIGNS`) fait environ 30 de large par lettre : le garder loin des arbres et des fenêtres.
 - `world.gd` lit la carte en trois temps : `_raise` et `_survey` d'abord, puis nœuds, lampes, points d'arrêt. Ce qui dépend d'eux se calcule après.
+- Une fenêtre posée trop près d'une lampe est « illégale » dès le départ : toute position voisine est refusée, et elle paraît clouée. Le test `finds` les essaie toutes.

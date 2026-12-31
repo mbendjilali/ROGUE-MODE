@@ -253,7 +253,7 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 - L'épée est un curseur de souris volé. [D] Au repos, sa pointe montre toujours la souris.
 - [D] **Espace : ruée.** Elle suit la souris, traverse les Sentinelles et les blesse ; rien ne touche MODE 4 pendant ce temps. Elle coupe une annonce tant que la direction n'est pas fixée (jaune). Très puissante : garder son temps de recharge.
 - [D] **Espace et clic : super-attaque.** Une frappe tournoyante blesse et assomme tout autour, les fenêtres volent. La ruée suivante se fait attendre 2,4 s (barre violette).
-- [D] **Coup chargé : tenir le clic gauche, relâcher.** [P], en place : une demi-seconde, puis une lame droite de 250 pixels traverse tout, assomme les Sentinelles et fait voler les fenêtres. [D] Il ne tue pas une Sentinelle d'un seul coup : il faut l'achever. Pendant ce temps, elle est deux fois plus lente et n'a pas de bouclier.
+- [D] **Coup chargé : tenir le clic gauche, relâcher.** [P], en place : une demi-seconde, puis une lame droite de 250 pixels traverse tout, assomme les Sentinelles et fait voler les fenêtres. [D] Il ne tue pas une Sentinelle d'un seul coup : il faut l'achever. Pendant ce temps, elle est deux fois plus lente et n'a pas de bouclier. [P] La ruée garde la charge : relâché en pleine ruée, le coup part à l'arrivée. Le bouclier, lui, l'annule.
 - [D] **Tout s'enchaîne.** [P], en place :
   - après avoir traversé un ennemi d'une ruée, un clic le frappe **dans le dos** ; après avoir arrêté un coup au bouclier, un clic est une **riposte**. Les deux font double dégât ;
   - changer de geste rend un peu de ruée, et finir un enchaînement par un coup chargé va plus vite ;
@@ -348,7 +348,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
 - [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Thread Forest et le colisée sont en jeu. Dans le colisée, le sol reste à plat et le combat ne change pas : le mur, les gradins et les blocs montent autour.
-- [D] **Les points d'arrêt sont des abris** : ni l'œil ni les patrouilles n'y voient.
+- [D] **Les points d'arrêt sont des abris** : ni l'œil ni les patrouilles n'y voient. Un rond au bord net, qui protège aussi en combat de la lumière de ROGUE, pas des Sentinelles.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.
 - [P] Les menus de la barre du haut servent vraiment.

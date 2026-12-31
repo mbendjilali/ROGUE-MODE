@@ -150,7 +150,9 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 	for l in world.lamps:
 		if light.size() < 10 and _near(l.at, l.r): light.append(Vector4(l.at.x - cam.x, l.at.y - cam.y, l.r if l.off <= 0 else 1.0, 1 if l.off <= 0 else 0)); about.append(Vector4(0, 10, 0, 0))
 	var hush := PackedVector4Array()
+	for c: Vector2 in world.havens: if hush.size() < 4 and _near(c, World.QUIET + 60): hush.append(Vector4(c.x - cam.x, c.y - cam.y, World.QUIET, -1))
 	for r: Rect2 in world.quiet: if hush.size() < 4 and r.grow(60).intersects(Rect2(cam, Vector2(1600, 900))): hush.append(Vector4(r.position.x - cam.x, r.position.y - cam.y, r.size.x, r.size.y))
+	while hush.size() < 4: hush.append(Vector4(-1e5, -1e5, 0, 0))
 	var n := light.size()
 	light.resize(10); about.resize(10)
 	for k: Array in [["cam", cam], ["world_size", world.size], ["np", near.size()], ["prop", prop], ["prop_is", kind], ["nl", n], ["light", light], ["light_is", about], ["hush", hush], ["evil", alert], ["lamp", eye_at() - cam], ["indoor", 0.0], ["tall", World.FAR], ["gate_k", -1.0], ["ambient", Vector3(.30, .37, .58)]]:

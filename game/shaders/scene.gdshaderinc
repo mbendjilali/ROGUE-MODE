@@ -39,6 +39,12 @@ uniform int nl;
 uniform vec4 light[10];                 // x, y, portée, éclat
 uniform vec4 light_is[10];              // direction, demi-angle (10 : partout), halo autour, 1 : l'œil ou une patrouille
 uniform vec4 hush[4];                   // nœuds et cache : leur regard s'arrête à la clôture (World.hushed)
+// Distance au bord des lieux où leur regard ne va pas, négative dedans. w < 0 : un cercle, de rayon z (World.hushed).
+float haven(vec2 P) {
+	float o = 1e4;
+	for (int i = 0; i < 4; i++) { vec4 h = hush[i]; vec2 q = abs(P - h.xy - h.zw * .5) - h.zw * .5; o = min(o, h.w < 0. ? length(P - h.xy) - h.z : length(max(q, 0.)) + min(max(q.x, q.y), 0.)); }
+	return o;
+}
 uniform int np;
 uniform vec4 prop[PROPS];               // arbres et composants : x, y, rayon, hauteur
 uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
@@ -204,14 +210,13 @@ void fragment() {
 #elif defined(WORLD)
 	float sd = -1e5, red = 0.;           // sd : distance au bord de la lumière, positive dedans
 	vec3 L = vec3(0.), high = vec3(0.);  // high : ce que reçoit le dessus des objets, que leur propre ombre ne cache pas
-	float quiet = 0.;
-	for (int i = 0; i < 4; i++) { vec2 k = step(hush[i].xy, P) * step(P, hush[i].xy + hush[i].zw); quiet = max(quiet, k.x * k.y); }
+	float open_ = haven(P);
 	for (int i = 0; i < nl; i++) {
 		vec2 D = light[i].xy - P;
 		float d = length(D), far = light[i].z, s = far - d;
-		if (s < -40.) { continue; }
 		bool eye_on = light_is[i].w > .5;
-		if (eye_on && quiet > .5) { continue; }
+		if (eye_on) { s = min(s, open_); }
+		if (s < -40.) { continue; }
 		if (light_is[i].y < 4.) { s = min(s, max((light_is[i].y - abs(mod(atan(-D.y, -D.x) - light_is[i].x + PI, TAU) - PI)) * d, light_is[i].z - d)); }
 		float bare = s, high_ = eye_on ? mix(FAR, .9, evil) : tall, in_ = eye_on ? 0. : INSET;      // une lampe fixe passe un peu sous le bord des fenêtres : on voit exactement où elle s'arrête
 		for (int j = 0; j < nb && s > -30.; j++) {

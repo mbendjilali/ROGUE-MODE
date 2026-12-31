@@ -375,7 +375,9 @@ func fight() -> void:
 	check((hold.call(Fight.WIND - .1, 230.0) as Fight).heavy_id == 0, "relache trop tot : rien de plus que le clic")
 	check(absf((hold.call(1.5, 700.0, Vector2.UP) as Fight).at.y - 450) < Fight.SPEED * 1.5 * .72, "elle est lente tant qu'elle charge")
 	f = _duel(); f.slash(); _run(f, .7); f.guard = true; _run(f, .05); before = f.wind == 0 and f.guarding; f.guard = false; _run(f, .7); f.rush(); _run(f, .05)
-	check(before and f.wind == 0 and f.rushing > 0, "le bouclier et la ruee annulent la charge")
+	check(before and f.wind > 0 and f.rushing > 0, "le bouclier annule la charge, pas la ruee")
+	f.release(); _run(f, Fight.RUSH_TIME + .1); check(f.heavy_id == 1 and f.at.distance_to(f.heavy_from) < 200, "relachee pendant la ruee, le coup part a l'arrivee")
+	f = _duel(); f.slash(); f.rush(); _run(f, .1); f.release(); _run(f, .5); check(f.heavy_id == 0, "une ruee et un simple clic ne donnent pas un coup charge")
 	f = _duel(); f.lamp_off = 9; f.ink = 50; _run(f, 3)
 	check(f.ink > 50 and f.ink < 58, "l'ombre soigne peu : %.0f d'encre en 3 secondes" % (f.ink - 50))
 	f = _duel(Fight.CHARGE); f.at = Vector2(800, 800); f.foes[0].chain = 1; f.foes[0].left = 60; _run(f, .15)
@@ -839,6 +841,8 @@ func finds() -> void:
 	var w: World = main.world
 	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[1])
 	for q in w.patrols: q.away = 1e6
+	var stuck := range(w.wins.size()).filter(func(i: int) -> bool: var b := w.wins[i]; return w.zone_of[i] == 0 and not (w.legal(i, b.x, b.y) and [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(func(d: Vector2) -> bool: return range(10, 60, 5).all(func(k: int) -> bool: return w.legal(i, b.x + d.x * k, b.y + d.y * k)))))
+	check(stuck.is_empty(), "toutes les fenetres de la foret se deplacent %s" % [stuck])
 	check(w.traces.size() == 4 and w.trace_count() == 5, "cinq traces, dont une que porte une Sentinelle")
 	check(w.programs.all(func(q: World.Program) -> bool: return Texts.PROGRAMS.has(q.name)) and w.patrols.all(func(q: World.Patrol) -> bool: return not w.hushed(q.at)), "programmes et patrouilles ont leur place")
 	# une fenetre deplacee a la souris eteint un bout de clairiere
@@ -914,6 +918,10 @@ func life() -> void:
 	check(up == w.ramps.size(), "un escalier relie deux etages sans saut")
 	check(w.stone(w.init) and w.stone(Vector2(4900, 3900), 0) and not w.stone(Vector2(2500, 2500)), "la Chute ne se traverse pas, le pont entier oui")
 	check(w.bridges.all(func(b: Array) -> bool: var c: Rect2 = b[0]; var d := Vector2(c.size.x / 2 - 20, 0) if c.size.x > c.size.y else Vector2(0, c.size.y / 2 - 20); return not (w.stone(c.get_center() - d) or w.stone(c.get_center()) or w.stone(c.get_center() + d))), "les ponts se traversent d'un bord a l'autre")
+	var r := World.QUIET
+	check(w.hushed(w.saves[1] + Vector2(r - 5, 0)) and not w.hushed(w.saves[1] + Vector2(r, r) * .8), "leur abri est rond")
+	w._arrive(w.saves[1]); var g := Fight.new(); g.hunt(w, Fight.HUNTS[0]); g.shades.clear(); g.props = []; g.lamp_off = 0; g.at = w.saves[1]; g.lamp = g.at + Vector2(400, 0); g.beam = PI
+	check(not g.lit(g.at) and g.lit(g.at + Vector2(r + 20, 0)), "en combat aussi, la lumiere de ROGUE s'arrete au bord de l'abri"); w.begin()
 	check(w.saves.all(func(p: Vector2) -> bool: return w.hushed(p)) and not w.hushed(w.saves[1] + Vector2(300, 0)), "leur regard s'arrete autour d'un point d'arret")
 	# un combat peut finir dans une poche fermee par une lampe : elle revient la ou il a commence
 	w.at = w.saves[5]; var h := Fight.new(); h.hunt(w, Fight.HUNTS[1]); h.at = Vector2(3800, 5800); w.resume(h, &"won"); w.call_to(w.saves[1], true)

@@ -6,14 +6,14 @@ Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide
 | Dans le jeu, jouable | État |
 |---|---|
 | Le bureau, l'installation de MODE 4, l'attaque de ROGUE | Première version. **À refaire** : étape 3 |
-| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | Ouest accepté. **Est à juger en jouant** : étape 2 |
-| Le Gatekeeper et son arène | Combat validé. **L'arène est encore plate** : étape 2 |
+| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | **Le sol est accepté**, ouest et est [D]. Reste la cime et les corniches : étape 2 |
+| Le Gatekeeper et son arène | **Acceptés** [D], combat et arène en vrais volumes |
 | Combos, coup chargé, bouclier B | Livrés. Dosage à juger |
 | Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |
 
 ## L'ordre
 1. **Se mettre d'accord sur l'image.** **Fait.** La forêt est validée [D], le fond aussi dans son idée [D]. La prison en noir et blanc est acceptée [D]. Reste à confirmer d'un regard : ROGUE repeint au style du jeu.
-2. **La forêt et l'arène en vrais volumes** [D]. *En cours.* Une seule technique partout ; la touche P disparaît. La forêt est refaite sur le plan du level designer [D], l'ouest est accepté, l'est et le colisée du Gatekeeper en vrais volumes [D] sont **jouables, à juger** ; puis la cime et les corniches. Les puzzles validés gardent leurs règles.
+2. **La forêt et l'arène en vrais volumes** [D]. *En cours.* Une seule technique partout ; la touche P disparaît. La forêt est refaite sur le plan du level designer [D], tout le sol et le colisée du Gatekeeper sont acceptés [D]. Reste la cime, puis les corniches. Les puzzles validés gardent leurs règles.
 3. **Le premier quart d'heure** [D]. Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
 4. **La démo pour ses amies** [D], quand Moussa le dit. Un dossier à ouvrir sous Windows. Personne ne leur explique rien : on regarde où elles se perdent.
 5. **La forêt finie :** ses indices reliés à l'histoire, les dialogues, ce dont MODE 4 se souvient.

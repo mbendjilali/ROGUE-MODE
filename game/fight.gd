@@ -616,7 +616,7 @@ func in_beam(p: Vector2) -> bool:
 	return lamp_off <= 0 and p.distance_to(lamp) < light_reach and (absf(angle_difference(beam, (p - lamp).angle())) < cone or p.distance_to(lamp) < AURA)
 
 func lit(p: Vector2) -> bool:
-	if not in_beam(p): return false
+	if not in_beam(p) or hunting and _world.hushed(p): return false
 	for s in shades:
 		var inside := true
 		for k in s: if k.x * p.x + k.y * p.y + k.z > 0: inside = false; break
@@ -1082,7 +1082,7 @@ func _move_her(dt: float) -> void:
 	elif guard_for > 0: guard_for = PERFECT      # un coup d'épée l'a baissé, sans lâcher le bouton : il remonte, sans surprise pour personne
 	if rampage > 0: v = Vector2.ZERO; return
 	if _rush_wish > 0 and rush_rest <= 0:
-		_spammed = time - _rush_at < SPAM; _rush_at = time; wind = 0; heavy = 0
+		_spammed = time - _rush_at < SPAM; _rush_at = time; heavy = 0
 		_rush_wish = 0; rushing = RUSH_TIME; rush_rest = RUSH_TIME + RUSH_REST; rush_id += 1; spent = false
 		rush_dir = aim; rush_from = at
 		if swing > SWING - TOGETHER: _slash_wish = maxf(_slash_wish, dt * 2)      # le clic est arrivé juste avant
@@ -1172,12 +1172,12 @@ func _mark(f: Foe, how: int) -> void:
 ## Le coup chargé. Elle ralentit, sans bouclier ; relâcher trop tôt ne donne rien de plus que le clic du début.
 func _wind_up(dt: float) -> void:
 	heavy -= dt
-	if rushing > 0 or smash > 0 or rampage > 0 or guard or heavy > 0: wind = 0
+	if smash > 0 or rampage > 0 or guard or heavy > 0: wind = 0
 	elif hold:
 		var was := wind; wind += dt
 		if was < WIND_SHOWS and wind >= WIND_SHOWS: noise.emit(&"wind")
 		if was < need and wind >= need: noise.emit(&"wound"); spark.emit(at + aim * 60, Vector2.ZERO, 1, 8)
-	elif wind > 0:
+	elif wind > 0 and rushing <= 0:          # une ruée garde la charge : relâchée en route, le coup part à l'arrivée
 		if wind >= need:
 			heavy = HEAVY; heavy_id += 1; heavy_dir = aim; heavy_from = at; swing = 0; swing_rest = HEAVY_REST; combo = 2; v = aim * 520
 			burst = maxf(burst, .35); noise.emit(&"heavy")
