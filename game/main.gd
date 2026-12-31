@@ -113,6 +113,7 @@ func start_socket() -> void:
 	_begin_fight()
 	fight.duel(world, again)
 	realm.begin()
+	$Pit/Draw.bowl = $Bowl
 	for v: SubViewport in [$Pit, $PitIs]: v.get_node("Draw").lay(realm)
 	var t := Texts.GUARDED_AGAIN if again else Texts.GUARDED
 	hud.announce(t[0], t[1], 1.6 if again else 2.7)

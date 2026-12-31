@@ -1,9 +1,10 @@
 extends Node2D
-## Le colisée vu de dessus, en gros points de 3 unités : la piste bleue, les gradins violets, la loge. Deux passages, comme
+## Le colisée en gros points de 3 unités : la piste bleue, puis les volumes de bowl.gd, la loge, la foule. Deux passages, comme
 ## board.gd : les couleurs, puis (is_map) ce qui luit, en vert plein le dessus des blocs. Le décor ne se peint qu'une fois ;
 ## le public, les grilles et les blocs, dans un nœud à part, douze fois par seconde.
 
 @export var is_map := false
+const Bowl := preload("res://bowl.gd")
 const FONT := preload("res://fonts/Jersey10.woff2")
 const PT := 3.0
 const BEAT := 1.0 / 12
@@ -11,21 +12,19 @@ const GOLD := Color("#e8bd62")
 const PALE := Color("#ffe9b0")
 const INK := Color("#191233")
 const FLOOR := Color("#3f48cc")
-const SEAT := Color("#a348b4")
-const EDGE := Color("#58c6ea")           # le bord de chaque gradin
-const RIM := Color("#a45be0")            # le liseré des blocs
+const RIM := Color("#a45be0")            # le socle des blocs
 const ROWS := 4
-const INNER := Rect2(152, 134, 1296, 660)      # le haut du mur de la piste
-const OUTER := Rect2(-90, -44, 1780, 1038)     # le dernier gradin, hors de l'écran : on est au-dessus d'eux
 const LOGE := Rect2(556, 44, 488, 84)
 const HOLE := Rect2(-102, -93, 204, 186)       # la place du Gatekeeper dans le processeur
 const SIGNS := [Vector2(76, 262), Vector2(1522, 668), Vector2(214, 856), Vector2(1392, 850), Vector2(196, 78), Vector2(1420, 82)]
 const COATS := [Color("#d94bc0"), Color("#f06fae"), Color("#efe4f7"), Color("#6fc4e8"), Color("#9a6cf0"), Color("#ff9d6b")]
 
+var bowl: SubViewport                    # bowl.gd : le mur, les gradins et les blocs, en volume
 var view: Node2D                         # socket_view.gd : où en est le spectacle
 var _seats: Array[Dictionary] = []
 var _wait := 0.0
 var _live: Node2D
+var _state := -1                         # combien de chocs les blocs ont encore à prendre
 
 func _init() -> void:
 	_live = Node2D.new(); add_child(_live)
@@ -34,38 +33,44 @@ func _init() -> void:
 func lay(v: Node2D) -> void:
 	view = v
 	if _seats.is_empty(): _seat_all()
-	queue_redraw(); _wait = 0
+	_state = -1; _wait = 0
 
 func _process(dt: float) -> void:
 	if view == null or not view.visible: return
 	_wait -= dt
 	if _wait > 0: return
 	_wait = BEAT; _live.queue_redraw()
+	var state := 0
+	for b: Fight.Block in view.world.blocks: state += b.hp
+	if state != _state:
+		_state = state; queue_redraw()
+		if bowl: bowl.lay(view.world.blocks)
 	(get_viewport() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 
-## Le bord du gradin k. Plus il est haut, plus il est près de nous, et plus il est large.
-static func _tier(k: float) -> Rect2:
-	var a := pow(k / ROWS, 1.2)
-	return Rect2(INNER.position.lerp(OUTER.position, a), INNER.size.lerp(OUTER.size, a))
+## Le milieu du gradin k, tel qu'on le voit.
+static func _tier(k: int) -> Rect2:
+	var r := Socket.PIT.grow((k + .55) * Bowl.DEEP); var z := Bowl.WALL + k * Bowl.RISE
+	return Rect2(Bowl.seen(r.position, z), Vector2.ZERO).expand(Bowl.seen(r.end, z))
 
 ## Des fenêtres de toutes les tailles, serrées, tout autour. Les pancartes d'abord : personne ne s'assoit devant.
 func _seat_all() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 1997
 	for i in SIGNS.size(): _seats.append({p = SIGNS[i], w = 44, h = 15, kind = 3, says = Texts.PLACARDS[i], at = r.randf(), turn = r.randf(), coat = Color("#f6eefc")})
 	for k in ROWS:
-		var a := _tier(k + .5)
+		var a := _tier(k)
 		for side in 4:
 			var from: Vector2 = [a.position, Vector2(a.end.x, a.position.y), Vector2(a.position.x, a.end.y), a.position][side]
 			var way := Vector2.RIGHT if side % 2 == 0 else Vector2.DOWN
 			var d := r.randf() * 20
 			while d < (a.size.x if side % 2 == 0 else a.size.y):
-				var s := lerpf(.95, 1.7, k / 3.0) * (r.randf_range(.75, 1.1) if r.randf() < .75 else r.randf_range(1.2, 1.7))
+				var s := lerpf(.9, 1.25, k / 3.0) * (r.randf_range(.75, 1.1) if r.randf() < .75 else r.randf_range(1.2, 1.7))
 				var w := roundi(9 * s); var h := roundi(8 * s * r.randf_range(.85, 1.25))
-				var p := from + way * (d + w * PT / 2) + way.orthogonal() * r.randf_range(-5, 5)
-				d += (w if side % 2 == 0 else h) * PT + 3
+				var p := from + way * (d + w * PT / 2) + way.orthogonal() * r.randf_range(-2, 2)
+				d += (w if side % 2 == 0 else h) * PT + (3 if r.randf() < .7 else r.randf_range(12, 40))
 				var box := Rect2(p - Vector2(w, h) * PT / 2, Vector2(w, h) * PT)
 				if not Rect2(-14, 40, 1628, 880).has_point(p) or Rect2(384, 30, 832, 112).intersects(box): continue
 				if box.end.y > Socket.CENTER.y - Socket.DOORS - 16 and box.position.y < Socket.CENTER.y + Socket.DOORS + 16: continue
+				if [[-1, true], [-1, false], [1, true], [1, false]].any(func(q: Array) -> bool: return box.grow(26).has_point(Bowl.seen(Bowl.post(q[0], q[1]), Bowl.WALL + 40))): continue
 				if SIGNS.any(func(q: Vector2) -> bool: return Rect2(q - Vector2(66, 26), Vector2(132, 56)).intersects(box)): continue
 				_seats.append({p = p, w = w, h = h, kind = 0 if r.randf() < .55 else 1 + r.randi_range(0, 1), at = r.randf(), turn = r.randf(), coat = COATS[r.randi_range(0, COATS.size() - 1)]})
 	_seats.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.p.y < b.p.y)
@@ -83,29 +88,11 @@ func _draw() -> void:
 	if is_map:                           # quelques broches scintillent
 		for i in 60: _dot(self, _pad(r), 2, 2, Color(0, 0, .8))
 		return
-	# les gradins, en perspective : quatre pans par marche, qui se rejoignent dans les coins
-	for k in range(ROWS - 1, -1, -1):
-		var a := _tier(k); var b := _tier(k + 1); var lip := _tier(k + .16)
-		for side in 4:
-			var shade: float = [1.0, .80, .90, .72][side] * (1.0 - .10 * (ROWS - 1 - k))
-			draw_colored_polygon(_pan(a, b, side), SEAT * Color(shade, shade, shade))
-			draw_colored_polygon(_pan(a, lip, side), SEAT * Color(shade * .5, shade * .5, shade * .6))
-		draw_rect(a, EDGE.darkened(.12 * (ROWS - 1 - k)), false, 3)
-	for i in 4: draw_line(_corner(INNER, i), _corner(OUTER, i), EDGE.darkened(.35), 3)
+	var pit := Socket.PIT
 	for side: int in [-1, 1]:            # les deux passages
 		var x := 0.0 if side < 0 else 1432.0
-		draw_rect(Rect2(x, Socket.CENTER.y - Socket.DOORS - 12, 168, Socket.DOORS * 2 + 24), INK)
-		draw_rect(Rect2(x, Socket.CENTER.y - Socket.DOORS, 168, Socket.DOORS * 2), Color("#343cae"))
-		for i in 8: draw_rect(Rect2(x + i * 21, Socket.CENTER.y - Socket.DOORS, 3, Socket.DOORS * 2), Color("#2a2f8c"))
-	# le mur : on ne le voit bien qu'au fond
-	var pit := Socket.PIT
-	draw_rect(Rect2(INNER.position, Vector2(INNER.size.x, pit.position.y - INNER.position.y)), Color("#4fb3dc"))
-	for i in 54: draw_rect(Rect2(INNER.position.x + 6 + i * 24, INNER.position.y + 6, 12, 24), Color("#2f86bd")); draw_rect(Rect2(INNER.position.x + 9 + i * 24, INNER.position.y + 9, 6, 15), GOLD)
-	draw_rect(Rect2(INNER.position.x, INNER.position.y, INNER.size.x, 3), Color("#c9f1ff"))
-	for side in 3:
-		var wall: Rect2 = [Rect2(INNER.position.x, pit.position.y, 16, pit.size.y), Rect2(pit.end.x, pit.position.y, 16, pit.size.y), Rect2(INNER.position.x, pit.end.y, INNER.size.x, 16)][side]
-		for part: Rect2 in ([wall] if side == 2 else [Rect2(wall.position, Vector2(16, Socket.CENTER.y - Socket.DOORS - wall.position.y)), Rect2(wall.position.x, Socket.CENTER.y + Socket.DOORS, 16, wall.end.y - Socket.CENTER.y - Socket.DOORS)]):
-			draw_rect(part, Color("#2f86bd")); draw_rect(part.grow(-6), Color("#4fb3dc"))
+		draw_rect(Rect2(x, Socket.CENTER.y - Socket.DOORS, 168, Socket.DOORS * 2 + Bowl.SLACK), Color("#343cae"))
+		for i in 8: draw_rect(Rect2(x + i * 21, Socket.CENTER.y - Socket.DOORS, 3, Socket.DOORS * 2 + Bowl.SLACK), Color("#2a2f8c"))
 	# la piste : un circuit bleu roi, des pistes de cuivre qui partent toutes du processeur
 	draw_rect(pit, FLOOR)
 	for y in range(192, 770, 24):
@@ -119,7 +106,9 @@ func _draw() -> void:
 		var d := Vector2.from_angle(r.randf() * TAU) * r.randf_range(24, 66)
 		for j in 3: draw_line(p + d.orthogonal() * .2 * j, p + d.orthogonal() * .2 * j + d, Color(.12, .13, .42, .8), 3)
 	_processor()
+	if bowl: draw_set_transform(Vector2.ZERO); draw_texture(bowl.get_texture(), Vector2.ZERO); _pen(self)
 	# la loge : un drap rouge, un rail d'or où glisse l'œil
+	for i in 3: draw_rect(Rect2(LOGE.position.x - 12 + i * 6, LOGE.end.y + 6, LOGE.size.x + 24 - i * 12, 14 + i * 7), Color(.06, .03, .16, .30))      # son ombre sur le mur : elle avance
 	draw_rect(LOGE.grow(12), INK); draw_rect(LOGE.grow(6), GOLD); draw_rect(LOGE, Color("#8c1f3a"))
 	for i in 25: draw_rect(Rect2(LOGE.position + Vector2(i * 20, 0), Vector2(7, LOGE.size.y)), Color("#5f1230"))
 	draw_rect(Rect2(LOGE.position.x, Socket.LOGE.y - 5, LOGE.size.x, 10), Color("#4a2a14")); draw_rect(Rect2(LOGE.position.x, Socket.LOGE.y - 5, LOGE.size.x, 4), PALE)
@@ -175,7 +164,7 @@ func _draw_live() -> void:
 	for s in _seats: _guest(s, t, her)
 	for side: int in [-1, 1]: _grille(side, view.shut if side < 0 else 1.0 - view.way_out)
 	for b in w.fallen: _rubble(b)
-	for b in w.blocks: _block(b)
+	if is_map: for b in w.blocks: _block(b)
 	var lost := 1 if view.way_out > 0 else 0      # le tableau d'affichage
 	for side in 2: _score(Rect2([396, 1062][side], 54, 144, 66), Texts.SCORE[side], Texts.WINS + maxi(0, w.trip().duels - 1) if side == 0 else lost)
 
@@ -236,32 +225,22 @@ func _guest(s: Dictionary, t: float, her: Vector2) -> void:
 	if flash: _dot(_live, p + Vector2(size.x - 6, -9), 5, 5, Color.WHITE)
 	if view.left > .9 and s.at < .06: _dot(_live, p + Vector2(size.x, -9 * absf(sin(t * 5)) - 6), 2, 5, coat)      # l'un d'eux fait signe
 
-## Une grille de broches dorées ferme un passage. k : 1, fermée.
+## Une grille de broches dorées sort du sol et ferme un passage. k : 1, fermée.
 func _grille(side: int, k: float) -> void:
 	if k <= 0: return
 	var x := Socket.CENTER.x + side * (Socket.PIT.size.x / 2 + 6)
+	var high := 66 * ease(k, 2.5)
 	for i in 9:
-		var from := -Socket.DOORS - 30 if i < 5 else Socket.DOORS + 30
-		var y := Socket.CENTER.y + lerpf(from, (i - 4) * 17.5, ease(k, 2.5))
-		if is_map: _dot(_live, Vector2(x - 6, y - 3), 4, 3, Color.BLACK); continue
-		_dot(_live, Vector2(x - 12, y - 6), 8, 5, INK); _dot(_live, Vector2(x - 9, y - 6), 6, 4, Color("#a8762f")); _dot(_live, Vector2(x - 9, y - 6), 6, 2, GOLD); _dot(_live, Vector2(x - 6, y - 6), 3, 1, PALE)
+		var foot := Vector2(x, Socket.CENTER.y + (i - 4) * 17.5); var top := Bowl.seen(foot, high)
+		if is_map: _live.draw_line(foot, top, Color.BLACK, 12); continue
+		_dot(_live, foot - Vector2(9, 6), 6, 4, INK); _live.draw_line(foot, top, INK, 12); _live.draw_line(foot, top, Color("#a8762f"), 6); _live.draw_line(foot - Vector2(0, 1.5), top - Vector2(0, 1.5), GOLD, 3)
+		_dot(_live, top - Vector2(6, 6), 4, 4, GOLD); _dot(_live, top - Vector2(3, 6), 2, 1, PALE)
 
-## Un bloc : un grand radiateur rouge sombre. Le premier choc le fend.
+## Tout ce qu'un bloc couvre à l'écran, en vert plein : sa propre ombre ne doit pas le cacher.
 func _block(b: Fight.Block) -> void:
-	if is_map: _live.draw_colored_polygon(b.shape, Color.GREEN); return
-	_live.draw_colored_polygon(b.shape, RIM); _live.draw_colored_polygon(_shrunk(b, 6), Color("#5b0f22"))
-	var inside := _shrunk(b, 15)
-	_live.draw_colored_polygon(inside, Color("#8c1b30"))
-	var low := minf(inside[0].y, inside[1].y); var high := maxf(inside[0].y, inside[1].y)
-	for i in range(1, int((high - low) / 15)):      # les ailettes
-		var y := low + i * 15
-		var k := absf(y - inside[0].y) / (high - low)
-		var a := inside[0].lerp(inside[1], k); var z := inside[0].lerp(inside[2], k)
-		_live.draw_line(a, z, Color("#5b0f22"), 6); _live.draw_line(a - Vector2(0, 4), z - Vector2(0, 4), Color("#b9334a"), 3)
-	if b.hp > 1: return
-	var crack := PackedVector2Array([b.shape[0].lerp(b.shape[1], .18), b.at + Vector2(16, -30), b.at + Vector2(-14, -6), b.at + Vector2(12, 14), b.at + Vector2(-8, 36), b.shape[1].lerp(b.shape[2], .55)])
-	_live.draw_polyline(crack, INK, 12); _live.draw_polyline(crack, Color("#ff8a4a"), 3)
-	_live.draw_line(crack[2], b.shape[0].lerp(b.shape[2], .6), INK, 6); _live.draw_line(crack[3], b.shape[1].lerp(b.shape[0], .25), INK, 6)
+	var all := b.shape.duplicate()
+	for p in b.shape: all.append(Bowl.seen(p, Bowl.TALL))
+	_live.draw_colored_polygon(Geometry2D.convex_hull(all).slice(1), Color.GREEN)
 
 static func _shrunk(b: Fight.Block, by: float) -> PackedVector2Array:
 	var o := PackedVector2Array()

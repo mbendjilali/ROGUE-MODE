@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://socket_board.gd" id="17"]
 [ext_resource type="Script" path="res://leaves.gd" id="18"]
 [ext_resource type="Script" path="res://forest.gd" id="19"]
+[ext_resource type="Script" path="res://bowl.gd" id="20"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -101,6 +102,9 @@ color = Color(0, 0, 0, 1)
 [node name="Draw" type="Node2D" parent="BoardIs"]
 script = ExtResource("13")
 is_map = true
+
+[node name="Bowl" type="SubViewport" parent="."]
+script = ExtResource("20")
 
 [node name="Pit" type="SubViewport" parent="."]
 disable_3d = true

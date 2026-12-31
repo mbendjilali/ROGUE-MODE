@@ -347,7 +347,7 @@ Déjà en place : figé, il ne reste presque que la basse ; en marche, le rythme
 - [D] Écran cathodique dans un moniteur en plastique, bureau rétro inspiré d'Ubuntu, lumière tirée de Pulse. Ce style plaît, on le garde.
 - [D] La lisibilité passe avant l'effet rétro.
 - [D] Le fond d'écran montre des paysages, comme dans une aventure. Décors originaux. Vue de dessus, sol en gros pixels tramés sous des fenêtres nettes.
-- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Thread Forest est en jeu, en entier ; le colisée du Gatekeeper suit.
+- [D] **Le relief : de vrais volumes, partout**, arène du Gatekeeper comprise (31 décembre 2026). Thread Forest et le colisée sont en jeu. Dans le colisée, le sol reste à plat et le combat ne change pas : le mur, les gradins et les blocs montent autour.
 - [D] **Les points d'arrêt sont des abris** : ni l'œil ni les patrouilles n'y voient.
 - [D] La batterie est dans l'interface de l'écran, touche WORLD pour la carte, touche DEBUG pour le combat.
 - [D] Plein écran : l'image remplit l'écran. F11, icône de la barre du haut ou menu System ; Échap pour en sortir.

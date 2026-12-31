@@ -314,7 +314,7 @@ func _grass() -> void:
 	for j in ceili(world.size.y / PART): for i in ceili(world.size.x / PART):
 		for n in 130:
 			var c := Vector2(i + _r.randf(), j + _r.randf()) * PART; var kind := n % 26 == 0
-			if paths.has(Vector2i(c / 45)) or _in_hole(c) or world.stone(c, 14.0) and kind or world.ramps.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(24).has_point(c)): continue
+			if paths.has(Vector2i(c / 45)) or _in_hole(c) or c.distance_to(Vector2(world.ring.x, world.ring.y)) < world.ring.z - 60 or world.stone(c, 14.0) and kind or world.ramps.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(24).has_point(c)): continue
 			var z := world.ground(c)
 			if kind:
 				if world.zone_at(c) > 0 or absf(world.ground(c + Vector2(0, 9)) - z) > 1: continue
