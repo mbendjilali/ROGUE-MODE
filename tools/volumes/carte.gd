@@ -22,6 +22,8 @@ const PATH := [Vector2(-60, 800), Vector2(190, 790), Vector2(360, 812), Vector2(
 const DEAD := [7, 20, 28]
 ## Les faucheurs : l'arbre, où ils coupent, où ils portent ce qu'ils ont coupé.
 const REAPERS := [[7, Vector2(632, 262), Vector2(505, 268)], [20, Vector2(964, 618), Vector2(1080, 512)], [28, Vector2(764, 884), Vector2(640, 905)]]
+## Les fils tendus d'un arbre à l'autre : le courrier y passe.
+const LINES := [[3, 5], [9, 11], [17, 19], [19, 22], [26, 28], [30, 33]]
 const LAMPS := [[Vector2(790, 590), 150], [Vector2(960, 800), 165]]
 
 static func on_path(p: Vector2) -> float:

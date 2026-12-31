@@ -16,6 +16,9 @@ var _tint := 0.0
 var _r := RandomNumberGenerator.new()
 var _foot := 0.0                          # hauteur du sol sous les boîtes à venir
 var reapers: Array = []
+var mails: Array = []                      # ce qui court sur les fils tendus : [objet, d'où, vers où, son heure]
+var young: Array = []                      # l'arbre qu'on lance : ses fenêtres, une à une, puis sa jauge
+const SPROUT := 3                          # le buisson dont il prend la place
 
 func point(p: Vector3, n: Vector3, uv: Vector2, k: float) -> void:
 	_v.append(Vector3(p.x, -p.y, p.z)); _n.append(Vector3(n.x, -n.y, n.z)); _u.append(uv); _a.append_array([_is.x, k, _is.z, _is.w]); _b.append_array([_of.x, _of.y, _tint, 0])
@@ -57,12 +60,15 @@ func build() -> void:
 		for s: Array in Rules.stairs(): _face(s[0] + from, s[1] + from)
 	for i in Carte.TREES.size(): _tree(Carte.TREES[i], i)
 	for i in Carte.BUSHES.size():
+		if i == SPROUT: continue
 		var b: Array = Carte.BUSHES[i]; var c: Vector2 = b[0] + from
 		_crown(c, Rules.ground(c), b[1] * 1.25, 34, Floor.crown_at(Carte.TREES.size() + i), b[1] * 1.7, 9)
 	for l: Array in Carte.LAMPS: _lamp(l[0] + from)
 	_grass()
 	_done()
 	for q: Array in Carte.REAPERS: reapers.append(_reaper(q))
+	_launch(Carte.BUSHES[SPROUT][0] + from)
+	for q: Array in Carte.LINES: _line(q[0], q[1])
 
 # ---------- ce qui est construit : marches, réverbères, fenêtres, faucheurs ----------
 ## Une boîte de couleur unie. p : son coin en haut à gauche et en bas. glow : ce qu'elle éclaire toute seule ; kind 12 : un curseur, qui clignote.
@@ -101,6 +107,43 @@ func _pane(c: Vector2, z: float, what: int) -> void:
 	var up := Vector3((Rules.HERE.x + 800 - c.x) * s.y / H, 0, s.y); var a := Vector3(c.x - s.x / 2, c.y, z); var b := a + Vector3(s.x, 0, 0)      # inclinée pour rester droite à l'écran
 	quad([a + up, b + up, b, a], Vector3(0, 1, 0), _corners(Rect2(Floor.panel_at(what), Vector2(Floor.PANEL * 3))), [1, 1, 0, 0])
 
+## Une feuille : une petite fenêtre debout, et son ombre juste derrière. lit : ce qu'elle reçoit de jour.
+func _sheet(c: Vector2, z: float, from: Vector2, pts: Vector2, size: float, lit: float, base: float) -> void:
+	_is = Vector4(13, 0, base, lit); _of = c; _tint = 0; var s := pts * 3 * size; s.y *= 1.25
+	var up := Vector3((Rules.HERE.x + 800 - c.x) * s.y / H, 0, s.y); var a := Vector3(c.x - s.x / 2, c.y, z); var b := a + Vector3(s.x, 0, 0); var o := Vector3(5, -1.5, -6)
+	quad([a + up + o, b + up + o, b + o, a + o], Vector3(0, 1, 0), [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [1, 1, 0, 0])
+	quad([a + up, b + up, b, a], Vector3(0, 1, 0), _corners(Rect2(from, pts * 3)), [1, 1, 0, 0])
+
+## Un feuillage de fenêtres, en cascade sur un dôme : celles du bas dans l'ombre, celles du haut au jour.
+func _leaves(c: Vector2, z: float, r: float, high: float, tint: int, base: float) -> void:
+	var size := clampf(r / 78, .78, 1.2)
+	for row: Array in [[.72, .80, 2, .92, -1.0], [-.22, .92, 4, .66, 1.0], [.12, 1.0, 5, .86, 1.0], [.48, .86, 4, 1.06, 1.0], [.84, .56, 3, 1.26, 1.0], [1.14, .12, 1, 1.5, 1.0]]:
+		for i in row[2]:
+			var a := lerpf(.10, PI - .10, (i + .5) / row[2] + _r.randf_range(-.05, .05)); var p: Vector2 = c + Vector2(cos(a), sin(a) * .72 * row[4]) * r * row[1]
+			_sheet(p, z + (high + 34) * row[0] + _r.randf_range(-7, 7), Floor.leaf_at(tint, 6 if _r.randf() < .10 else _r.randi_range(0, 5)), Vector2(Floor.LEAF), size * _r.randf_range(.92, 1.12), row[3], base)
+
+## L'arbre qu'on vient de lancer : il pousse fenêtre par fenêtre, puis il recommence.
+func _launch(c: Vector2) -> void:
+	var z: float = Rules.ground(c)
+	for j in 4: _ring(c, 2, z, 9 - j * .8, z + j * 24, j / 4.0, 8.2 - j * .8, z + j * 24 + 24, (j + 1) / 4.0, 1)
+	_done()
+	for q: Array in [[-26, 70, .85], [24, 76, .9], [0, 92, 1.0], [-34, 104, 1.0], [32, 110, 1.05], [2, 126, 1.15], [-18, 146, 1.2], [18, 152, 1.25], [0, 176, 1.35]]:
+		_sheet(c + Vector2(q[0], 14 - absf(q[0]) * .3), z + q[1], Floor.leaf_at(1, young.size() % 7), Vector2(Floor.LEAF), .82, q[2], z); _done(); young.append(root.get_child(-1))
+	_sheet(c + Vector2(0, 26), z + 14, Floor.LOADING, Vector2(34, 14), 1, 1.5, z); _done()
+	_foot = z; _box(Vector3(0, 0, 0), Vector3(90, 1, 10), Color("#7dffb0"), 1); _done(); var bar: Node3D = root.get_child(-1); bar.position = Vector3(c.x - 45, -(c.y + 27.5), z + 18.5); young.append(bar)
+
+## Un fil tendu d'un arbre à l'autre, et un message qui y court.
+static func _hang(a: Vector3, b: Vector3, k: float) -> Vector3: return a.lerp(b, k) - Vector3(0, 0, a.distance_to(b) * .32 * k * (1 - k))
+func _line(i: int, j: int) -> void:
+	var e := []; for n: int in [i, j]: var t: Array = Carte.TREES[n]; var c: Vector2 = t[0] + Rules.HERE; e.append(Vector3(c.x, c.y + 4, Rules.ground(c) + t[3] + (t[5] * .52 if t[2] == Carte.FIR else -14.0)))
+	for s: float in [0, 7]: for k in 18: 
+		var p := _hang(e[0], e[1], k / 18.0) + Vector3(0, 0, s); var q := _hang(e[0], e[1], (k + 1) / 18.0) + Vector3(0, 0, s); var c := Color("#48d8c0") if s else Color("#e08a4a")
+		_is = Vector4(9, 0, 0, .55); _of = Vector2(c.r, c.g); _tint = c.b; quad([p + Vector3(0, 0, 3), q + Vector3(0, 0, 3), q, p], Vector3(0, 1, 0), [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], [1, 1, 0, 0])
+	_done(); _foot = 0
+	_box(Vector3(-15, 0, -20), Vector3(30, 2, 21), Color("#fff4dc"), .75)
+	for k in 5: for x: float in [-13.5 + k * 3, 10.5 - k * 3]: _box(Vector3(x, 2, -2.5 - k * 2.4), Vector3(3, 1, 3), Color("#8a6a58"), .5)
+	_box(Vector3(-3, 3, -15), Vector3(6, 1, 6), Color("#ff5a4a"), 1); _done(); mails.append([root.get_child(-1), e[0], e[1], mails.size() * .37])
+
 ## Un faucheur : une pèlerine, deux yeux, et les ciseaux de « Couper », plus grands que lui. Rend [corps, lame, lame, arbre, travail, dépôt, hauteur, où il est, son heure].
 func _reaper(q: Array) -> Array:
 	var from: Vector2 = Rules.HERE; var z: float = Rules.ground(q[1] + from); _foot = z; var coat := Color("#b4a4d8"); var o := []
@@ -117,6 +160,11 @@ func _reaper(q: Array) -> Array:
 
 ## Ils coupent, portent, reviennent. dt n'y change rien : tout se lit dans l'heure.
 func work(time: float) -> void:
+	var grown := fposmod(time * .11 + .35, 1.25)
+	for i in young.size() - 1: (young[i] as Node3D).visible = grown > (i + .6) / (young.size() - 1)
+	(young[-1] as Node3D).scale = Vector3(clampf(floorf(grown * 15) / 15, .04, 1), 1, 1)
+	for q: Array in mails:
+		var k := pingpong(time * .10 + q[3], 1.0); var p := _hang(q[1], q[2], k); (q[0] as Node3D).position = Vector3(p.x, -p.y - 2, p.z); (q[0] as Node3D).rotation.y = .10 * sin(time * 3 + q[3] * 9)
 	for i in reapers.size():
 		var r: Array = reapers[i]; var t := fposmod(time + i * 3.7, 11.0); var k := smoothstep(4.0, 6.2, t) * (1 - smoothstep(8.4, 10.6, t)); var at: Vector2 = r[4].lerp(r[5], k)
 		var moving := k > .01 and k < .99; var snip := absf(sin(t * 3.2)) if t < 3.6 else .12; var tree: Vector2 = Carte.TREES[r[3]][0] + Rules.HERE; var hop := absf(sin(time * 9)) * 4 if moving else 0.0
@@ -138,12 +186,18 @@ func _tree(t: Array, i: int) -> void:
 		_pane(c + Vector2(0, 40), z + 92, Floor.PANELS.size() - 1); return
 	if t[2] == Carte.WIDE:
 		for q: Array in [[1.0, -26.0, .34], [.90, 2.0, .52]]: _ring(c, 5, z, t[4] * q[0], z + t[3] + q[1], 0, t[4] * .80, z + t[3] + t[5] * q[2] + 8, 1, t[6] + .3)      # les fils retombent tout autour
-		_crown(c, z + t[3], t[4], t[5], Floor.crown_at(i), minf(t[4], 88), 22, .34)
-		_pane(c + Vector2(0, t[4] + 9), z + t[3] - 34, i % (Floor.PANELS.size() - 1)); return
-	const N := 7
-	for j in N:                              # chaque jupe couvre le haut de celle d'en dessous
+		_crown(c, z + t[3], t[4] * .86, t[5] * .9, Floor.crown_at(i), minf(t[4], 88), 9, .34)      # le sombre entre les fenêtres
+		_leaves(c, z + t[3], t[4], t[5], t[6], z)
+		if i % 2: _pane(c + Vector2(0, t[4] + 9), z + t[3] - 34, i % (Floor.PANELS.size() - 1))
+		return
+	const N := 6
+	for j in N:                              # un sapin : des fenêtres de plus en plus petites, chacune avec sa frange de fils
 		var u := j / float(N); var foot: float = z + t[3] + t[5] * u * .86; var wide: float = t[4] * (1 - u * .86)
-		_ring(c, 5, z, wide, foot, 0, wide * .16, foot + t[5] * .30, 1, t[6] + .1 * j)
+		_ring(c, 5, z, wide * 1.04, foot, 0, wide * .74, foot + t[5] * .15, 1, t[6] + .1 * j)
+		var w := wide * 1.72; var n := 0; for q in Floor.WIDTHS.size(): if absf(Floor.WIDTHS[q] * 3 - w) < absf(Floor.WIDTHS[n] * 3 - w): n = q
+		var x := c.x - w / 2 + _r.randf_range(-.07, .07) * w; var pts := Vector2(Floor.WIDTHS[n], 8) * 3
+		_is = Vector4(13, 0, z, .74 + .13 * j); _of = c; _tint = 0
+		_block(Vector3(x, c.y - w * .36, foot + t[5] * .13), Vector3(w, w * .72, 25), Rect2(Floor.tier_at(t[6], n, (i + j) % 2), pts), Rect2(Floor.body_at(t[6]), Vector2(minf(w, 156), minf(w * .72, 108))))
 
 ## Un anneau de paroi, d'un cercle à l'autre.
 func _ring(c: Vector2, kind: float, z: float, r0: float, z0: float, k0: float, r1: float, z1: float, k1: float, tint: float) -> void:
@@ -160,7 +214,7 @@ func _crown(c: Vector2, z: float, r: float, high: float, from: Vector2, read: fl
 
 ## L'herbe : des brins debout, jamais sur le sentier.
 func _grass() -> void:
-	for i in 2200:
+	for i in 900:
 		var p := Vector2(_r.randf_range(-60, 1660), _r.randf_range(150, 960)); var c: Vector2 = p + Rules.HERE; var z: float = Rules.ground(c)
 		if Carte.on_path(p) < 42 or Rules.RAMPS.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(10).has_point(p)) or Carte.LAMPS.any(func(l: Array) -> bool: return p.distance_to(l[0]) < 50): continue
 		_is = Vector4(8, 0, z, 0); _of = c; _tint = _r.randf()

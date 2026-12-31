@@ -6,6 +6,15 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Troisième retour, 31 décembre 2026
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Les reapers, les marches, les réverbères : « cool » | | On n'y touche plus | Acquis |
+| Forêt : « tu as été timide », pas assez loin dans l'idée « Thread Forest » | Conception | Les objets ne portent plus un signe du logiciel, ils en sont faits : couronnes et sapins en fenêtres, falaises qui sont des barres de titre, fils tendus où court le courrier, un arbre en cours de chargement | **Refait**, à juger |
+| Le fond : « j'y comprends rien » | Compréhension | Jeté. Le lieu se dit en un mot : une prison, QUARANTINE | **Refait**, à juger |
+| ROGUE paroxysmique : « brouillon, pas de détail, un jeu pour enfant » | Conception | Plus d'aplats : du volume, de la matière, de la lumière | **Refait**, à juger |
+
 ## Deuxième retour sur la forêt et le fond, 31 décembre 2026 (`retour-test/note-2.md`)
 Note globale : 13/20.
 

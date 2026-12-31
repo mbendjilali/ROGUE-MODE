@@ -101,7 +101,7 @@ vec2 ledge(vec3 p) {
 
 void fragment() {
 	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix) - .5, k = tall_;
-	bool steps = is.x > 6.5 && is.x < 7.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, thing = is.x > 8.5, pane = thing && is.x > 9.5 && is.x < 10.5;
+	bool steps = is.x > 6.5 && is.x < 7.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, thing = is.x > 8.5, live_leaf = is.x > 12.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
 	if (is.x > 10.5 && is.x < 11.5) {        // la lumière qui tombe : une trame, plus serrée près de la lanterne
 		if (probe > .5 || bayer(pix) > .02 + .24 * k * k) { discard; }
 		ALBEDO = vec3(1., .78, .42) * (.55 + .45 * k);
@@ -118,23 +118,27 @@ void fragment() {
 		float root = h1(vec2(floor(q.x / 2.), 11.)), deep = .35 + .6 * h1(vec2(floor(q.x / 2.), 12.));
 		if (root > .90 && y < deep) { a = root > .95 ? vec3(.50, .86, .74) : vec3(.95, .60, .34); glow = vec3(.10, .85, .72) * step(.93, fract(y * .8 - now * .3 + root * 40.)) * step(.95, root); }
 		// la terre est de la mémoire : des octets, rangée par rangée. Quelques-uns changent encore.
-		vec2 t = vec2(q.x, floor(y * is.w * (is.z < -9. ? .70 : .88) / 3.) - 5.), cell = floor(t / vec2(4., 6.)); float id_ = h1(cell + 3.);
+		vec2 t = vec2(q.x, floor(y * is.w * (is.z < -9. ? .70 : .88) / 3.) - 15.), cell = floor(t / vec2(4., 6.)); float id_ = h1(cell + 3.);
 		if (t.y >= 0. && mod(cell.x, 3.) < 1.5) {
 			float live = step(.93, h1(vec2(floor(cell.x / 3.), cell.y) + 9.)), on = letter(mod(t, vec2(4., 6.)), 16. * fract(id_ + live * floor(now * 3. + id_ * 7.) * .37));
 			a = mix(a * (on > .5 ? 1. : .80), live > .5 ? vec3(.40, 1.05, .90) : vec3(1.30, 1.02, .70) * (1. - .35 * y), on * (live > .5 ? 1. : .80)); glow += vec3(.10, .80, .70) * on * live;
 		}
+		// le haut de la paroi est la barre de titre d'une fenêtre immense
+		if (q.y < 13.) { a = texture(board, (vec2(1252., 446.) + vec2(mod(q.x, 140.), q.y) + .5) * 3. / world_size).rgb * vec3(.95, 1.05, 1.15); glow = a * .16; hang *= step(.58, h1(vec2(floor(q.x / 11.), 6.))); }
+		else if (q.y < 15.) { a *= .45; }
 		if (q.y < hang) { a = mix(vec3(.62, 1.10, .46), vec3(.34, .70, .38), q.y / hang) * (.85 + .3 * h1(q)); }
 		a *= 1. - .55 * smoothstep(.86, 1., y);
 	} else if (is.x > 6.5 && steps) {
 	} else if (thing) {                      // ce qui est construit : une couleur par face
-		a = (pane ? (abs(nor.y) > .5 ? a : vec3(.30, .34, .52)) : of) * (nor.z > .5 ? 1.18 : abs(nor.x) > .5 ? .62 : .92);
-		if (is.x > 11.5) { glow = a * .75 * step(.5, fract(now * .8 + is.w * 7.)); a *= .4; } else if (!pane) { glow = of * is.w * (nor.z > .5 ? .9 : 1.1); }
-		if (pane) { glow = a * .34; }
+		if (live_leaf) { a = dot(g, g) < 1. ? vec3(.035, .06, .08) : a * is.w * (nor.z > .5 ? .95 : abs(nor.x) > .5 ? .5 : 1.1); }
+		else { a = (pane ? (abs(nor.y) > .5 ? a : vec3(.30, .34, .52)) : of) * (nor.z > .5 ? 1.18 : abs(nor.x) > .5 ? .62 : .92); }
+		if (is.x > 11.5 && !live_leaf) { glow = a * .75 * step(.5, fract(now * .8 + is.w * 7.)); a *= .4; } else if (!pane) { glow = of * is.w * (nor.z > .5 ? .9 : 1.1); }
+		if (pane) { glow = a * (live_leaf ? .20 : .34); }
 	} else if (trunk) {                     // des fils tressés
 		float turn = atan(at.y - of.y, at.x - of.x) / TAU + (at.z - is.z) * .0032, n = floor(turn * 26.), f = fract(turn * 26.), id = h1(vec2(mod(n, 26.), of.x));
 		a = (id > .84 ? vec3(.40, .78, .70) : id > .70 ? vec3(.95, .58, .30) : mix(vec3(.62, .42, .30), vec3(.86, .64, .44), id)) * (.55 + .55 * step(.25, f)) * (.72 + .4 * k) * (nor.x < -.2 ? 1.2 : nor.x > .5 ? .7 : 1.);
 		bool dead = of.z > 3.5; if (dead) { a = vec3(dot(a, vec3(.4))) * vec3(1.05, 1.05, 1.15); }
-		glow = dead ? vec3(0.) : vec3(.10, .85, .72) * step(.84, id) * step(.86, fract((at.z - is.z) / 130. - now * .45 + id * 30.));      // un signal monte
+		glow = dead ? vec3(0.) : vec3(.10, .85, .72) * 1.25 * step(.72, id) * step(.80, fract((at.z - is.z) / 130. - now * .45 + id * 30.));      // un signal monte
 		a *= mix(1., .45, smoothstep(.75, 1., k));      // sous la couronne
 	} else if (leaf) {
 		if (w.b < .5 && dot(a, vec3(.40, .40, .30)) < .05 + .30 * k * k) { discard; }
@@ -163,7 +167,7 @@ void fragment() {
 	vec2 P = cliff ? at.xy + nor.xy * 5. : at.xy;
 	float sd; vec3 L = lit(P, solid || blade ? is.z : at.z, solid, sd);
 	if (thing && !pane) { L = min(L, vec3(1.)) * .55; }
-	if (probe > .5) { ALBEDO = ground ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || is.x > 11.5) { discard; } }
+	if (probe > .5) { ALBEDO = ground ? (sd > 0. ? vec3(1., 0., 0.) : vec3(0., 0., 1.)) : vec3(0., 1., 0.); if (blade || (is.x > 11.5 && is.x < 12.5)) { discard; } }
 	else {
 		// un étage se reconnaît à sa teinte : bleu et sombre en bas, vert au milieu, clair et chaud en haut
 		vec3 air = level < 0. ? mix(vec3(1.15), vec3(.62, .84, 1.26), -level) : mix(vec3(1.15), vec3(1.85, 1.62, .95), level);
@@ -174,7 +178,7 @@ void fragment() {
 		c += vec3(.10, .85, .72) * sig * (smoothstep(.90, 1., run) * 1.05 + .035);
 		c += busy.rgb * step(.9, busy.a) * .42 * (1. - .75 * min(L.r, 1.));
 		c += a * w.b * (.75 + .45 * sin(now * 1.6 + g.x * .021 + g.y * .013)) + glow;
-		if (pane) { c = max(c, a * .62); }
+		if (pane && !live_leaf) { c = max(c, a * .62); }
 		if (!solid && !blade) { c += vec3(1., .72, .42) * .30 * exp(-pow((sd - 1.5) / 2.6, 2.)); }
 		ALBEDO = clamp(c, 0., 1.);
 	}

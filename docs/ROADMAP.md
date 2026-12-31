@@ -12,7 +12,7 @@ Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide
 | Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |
 
 ## L'ordre
-1. **Se mettre d'accord sur l'image.** *En cours.* La forêt avec ses hauteurs (troisième version), et le fond de la machine (troisième version). Moussa juge.
+1. **Se mettre d'accord sur l'image.** *En cours.* La forêt avec ses hauteurs (quatrième version), et le fond de la machine (quatrième version). Moussa juge.
 2. **La forêt et l'arène en vrais volumes** [D]. Une seule technique partout ; la touche P disparaît. Les trois étages de l'essai entrent dans la grande carte, puis le colisée du Gatekeeper passe en 3D. Les puzzles validés gardent leurs règles.
 3. **Le premier quart d'heure** [D]. Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
 4. **La démo pour ses amies** [D], quand Moussa le dit. Un dossier à ouvrir sous Windows. Personne ne leur explique rien : on regarde où elles se perdent.
@@ -25,13 +25,13 @@ On descend sans jamais remonter [D]. Un lieu montre ce que la machine y fait, et
 
 | Lieu | Avis de Moussa | Ce qu'il reste à faire |
 |---|---|---|
-| Thread Forest | 13/20 : une vraie forêt, un relief clair, mais pas assez « dans un software » | Troisième version à juger : `propositions/foret.png` |
+| Thread Forest | Relief, marches, réverbères et reapers acquis ; trop timide sur l'idée du logiciel | Quatrième version à juger : `propositions/foret.png` |
 | UPTIME, la ville (ex-Metrocity) [D] | Superbe, mais elle pourrait venir d'un autre jeu | Nouvelle image : là où logent, vivent et se déplacent les programmes. Les files de petits porteurs y ont leur place [D]. Garder le panneau, la hauteur, les niveaux. Une lampe n'éclaire que son étage |
 | LOST+FOUND | « Un grand oui » | La mettre au thème sans perdre le courrier, les fenêtres et la neige de disquettes |
 | Data Mine | La plus forte | La pousser : une tour de Babel à l'envers, creusée dans les données, en pleine activité |
 | Memory Leak | Où sont les emplacements mémoire ? | Nouvelle image : des cases numérotées, vides ou pleines |
 | Legacy, The Port | Faibles ; au choix du studio | Legacy est retirée. Du Port reste la dernière image, la sortie |
-| Le fond (ex-Hell BIOS, jeté) | Un peu plus angoissant, mais il empruntait à ROGUE paroxysmique | Troisième version, avec des sbires en patrouille : `propositions/fond.png`, à juger en mouvement |
+| Le fond (ex-Hell BIOS, jeté) | « J'y comprends rien » | Quatrième version, une prison, QUARANTINE [P] : `propositions/fond.png`, à juger en mouvement |
 
 Pas de matériel visible (ventilateurs, puces) : « on est littéralement du code ». [P] On n'en voit que l'effet.
 

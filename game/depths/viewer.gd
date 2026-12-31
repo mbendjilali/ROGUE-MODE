@@ -109,7 +109,8 @@ func _look_from(c: Vector2) -> void:
 	for q: Array in [["lamp_at", la], ["lamp_is", li], ["nl", nl], ["scan_at", sa], ["scan_is", si], ["scan_tint", st], ["ns", ns], ["stop", stop], ["nb", nb], ["her_at", (place.her - o) / 3]]: s.set_shader_parameter(q[0], q[1])
 	_scene.set_shader_parameter("bulb", bulb)
 	var eye: Dictionary = place.mood.get("rogue", {})      # l'œil de ROGUE, s'il est là
-	_post.set_shader_parameter("lamp", eye.at - c if eye else Vector2(-9000, -9000)); _post.set_shader_parameter("flick", 1.0 if eye else 0.0); _post.set_shader_parameter("gaze", Vector2.from_angle(eye.dir) if eye else Vector2.ZERO)
+	var up: float = eye.get("z", 0.0)      # perché : là où l'image le montre
+	_post.set_shader_parameter("lamp", e + (eye.at - e) * DepthPlace.H / (DepthPlace.H - up) - c if eye else Vector2(-9000, -9000)); _post.set_shader_parameter("flick", 1.0 if eye else 0.0); _post.set_shader_parameter("gaze", Vector2.from_angle(eye.dir) if eye else Vector2.ZERO)
 
 func go(i: int) -> void: if i != at and i < PLACES.size() and _next < 0: _next = i
 

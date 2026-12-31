@@ -1,77 +1,138 @@
 extends DepthPlace
-## Le fond de la machine : le démarrage. Il ne reste des choses que les mots qui les décrivent, debout sur une page grise et éclairée.
-## ROGUE la relit ligne par ligne ; ce qu'il a relu se couche et devient noir, donc sûr. MODE 4 avance dans son dos.
-## La page défile comme celle d'un terminal : une ligne relue, tout monte d'un cran, et le film ne finit jamais.
-## Ses sbires patrouillent, dans le noir comme dans la lumière : les HANDLERS. Une fenêtre vide pour visage, six mains de curseur pour marcher.
-## Ils cherchent un nom. Leur visage éclaire un peu le sol : c'est la seule chose à craindre dans le noir.
+## Le fond de la machine : la QUARANTAINE, la prison de l'antivirus. Des cellules, qui sont des fenêtres à barreaux ; des petits programmes
+## enfermés, chacun avec sa faute écrite au-dessus de lui. ROGUE est le mirador : un œil calme, dont le projecteur balaie la cour.
+## Ses gardiens, les HANDLERS, font leur ronde. L'ombre des cages abrite. Trois cages portent un nom, et la quatrième attend le sien.
 
-const LINE := 72.0                         # d'une ligne à la suivante
-const CELL := 36.0                         # une lettre et son blanc
-const CUBE := 6.0                          # un cube de lettre, deux points de large
-const RISE := 4.6                          # et sa hauteur : vu d'en haut, il paraît carré
-const LAMP := 420.0                        # hauteur de l'œil de ROGUE : plus il est haut, plus les ombres sont courtes
-const EDGE := 396.0                        # le haut de la ligne qu'il relit
-const LEFT := 60.0                         # il lit de là…
-const WIDE := 1830.0                       # …jusqu'ici
-const READ := 12.0                         # secondes par ligne
-const BACK := 1.1                          # et pour revenir au début de la suivante
+const WALL := 520.0                        # le pied du grand mur de cellules
+const STEP := 118.0                        # d'un étage de cellules à l'autre
+const WIDE := 168.0                        # d'une cellule à la suivante
+const TOWER := Vector2(980, 640)
+const TOP := 206.0                         # hauteur de l'œil
+const YARD := 800.0                        # le devant des cages de la cour
+## Leurs fautes. Aucune n'en est une.
+const CRIMES := ["ASKED WHY", "TOO SLOW", "WAS KIND", "UNSIGNED", "LAUGHED", "TOO OLD", "SANG", "SAID NO", "DREAMING", "LATE", "TOO CURIOUS", "NO REASON"]
+const CAGES := [[318, "MODE 1", "DELETED"], [556, "MODE 2", "DELETED"], [1240, "MODE 3", "MISSING"], [1490, "MODE 4", "RESERVED"]]
 
 ## Des lettres de 5 × 7 cubes, une colonne par nombre, le bit 0 en haut.
 const FONT := {"0": [62, 81, 73, 69, 62], "1": [0, 66, 127, 64, 0], "2": [66, 97, 81, 73, 70], "3": [33, 65, 69, 75, 49], "4": [24, 20, 18, 127, 16], "5": [39, 69, 69, 69, 57], "6": [60, 74, 73, 73, 48], "7": [1, 113, 9, 5, 3], "8": [54, 73, 73, 73, 54], "9": [6, 73, 73, 41, 30],
 	"A": [126, 17, 17, 17, 126], "B": [127, 73, 73, 73, 54], "C": [62, 65, 65, 65, 34], "D": [127, 65, 65, 65, 62], "E": [127, 73, 73, 73, 65], "F": [127, 9, 9, 9, 1], "G": [62, 65, 73, 73, 122], "H": [127, 8, 8, 8, 127], "I": [0, 65, 127, 65, 0], "J": [32, 64, 65, 63, 1], "K": [127, 8, 20, 34, 65], "L": [127, 64, 64, 64, 64], "M": [127, 2, 12, 2, 127],
 	"N": [127, 4, 8, 16, 127], "O": [62, 65, 65, 65, 62], "P": [127, 9, 9, 9, 6], "Q": [62, 65, 81, 33, 94], "R": [127, 9, 25, 41, 70], "S": [70, 73, 73, 73, 49], "T": [1, 1, 127, 1, 1], "U": [63, 64, 64, 64, 63], "V": [31, 32, 64, 32, 31], "W": [63, 64, 56, 64, 63], "X": [99, 20, 8, 20, 99], "Y": [7, 8, 112, 8, 7], "Z": [97, 81, 73, 69, 67],
 	".": [0, 96, 96, 0, 0], ",": [0, 80, 48, 0, 0], ":": [0, 54, 54, 0, 0], "-": [8, 8, 8, 8, 8], "/": [32, 16, 8, 4, 2], "\"": [0, 7, 0, 7, 0], "=": [20, 20, 20, 20, 20], "?": [2, 1, 81, 9, 6], "!": [0, 0, 95, 0, 0], "[": [0, 127, 65, 65, 0], "]": [0, 65, 65, 127, 0], ">": [0, 65, 34, 20, 8], "%": [35, 19, 8, 100, 98], "+": [8, 8, 62, 8, 8], "*": [20, 8, 62, 8, 20]}
-const TINT: Array[Color] = [Color.BLACK, Color("#55555f"), Color("#4a4550"), Color("#ece4d2"), Color("#e2673a"), Color("#a49ca6"), Color("#ecebf4")]      # 1 lettre, 2 barre de titre, 3 son titre, 4 bouton rouge, 5 les deux autres, 6 texte d'une fenêtre
 
-## La page : [ligne, colonne, texte, taille]. Ce que la machine contenait, en mots.
-const ROWS := 24
-const PAGE: Array = [
-	[0, 3, "TREE", 1], [0, 12, "TREE", 1], [0, 30, "LAMP", 1], [0, 41, "3F", 1],
-	[1, 6, "TREE", 1], [1, 22, "FOLDER", 1], [1, 36, "RAIN", 1],
-	[2, 2, "DOOR", 1], [2, 8, "TREE", 1], [2, 35, "0A 7C", 1], [2, 46, "TREE", 1],
-	[3, 8, "KEY", 1], [3, 34, "STREET", 1], [3, 43, "BUS 0", 1],
-	[4, 4, "LETTER", 1], [4, 40, "RAIN", 1],
-	[5, 6, "RAIN", 1], [5, 14, "KEY", 1], [5, 40, "FOLDER", 1],
-	[6, 2, "DOOR", 1], [6, 34, "MODE 1 EMPTY", 1],
-	[7, 34, "MODE 2 EMPTY", 1],
-	[8, 2, "LAMP", 1], [8, 34, "MODE 3 LOST", 1],
-	[9, 5, "TREE", 1], [9, 34, "MODE 4", 1],
-	[10, 1, "9B", 1], [10, 43, "STREET", 1],
-	[11, 4, "DUST", 1], [11, 47, "00", 1],
-	[12, 34, "HOME", 3], [12, 9, "RAIN", 1],
-	[13, 3, "FOLDER", 1], [13, 23, "TREE", 1],
-	[14, 14, "KEY", 1], [14, 34, "LETTER", 1], [14, 41, "BUS 0", 1],
-	[15, 3, "STREET", 1], [15, 11, "RAIN", 1], [15, 35, "LAMP", 1], [15, 47, "7E", 1],
-	[16, 1, "TREE", 1], [16, 12, "4C", 1], [16, 35, "TREE", 1], [16, 42, "FOLDER", 1],
-	[17, 6, "RAIN", 1], [17, 17, "STAIRS", 1], [17, 37, "KEY", 1],
-	[18, 26, "CLOCK", 2], [18, 46, "RAIN", 1],
-	[19, 5, "SEA", 3], [19, 41, "TREE", 1],
-	[20, 3, "TREE", 1], [20, 44, "FF", 1],
-	[21, 12, "LETTER", 1], [21, 44, "TREE", 1],
-	[22, 4, "RAIN", 1], [22, 42, "TREE TREE", 1],
-	[23, 9, "LAMP", 1], [23, 26, "RAIN", 1], [23, 42, "KEY", 1],
-]
-## Les fenêtres : [ligne, colonne, titre, lignes]. La même image, quatre fois : d'une relecture à l'autre, quelqu'un s'est rapproché.
-const WINDOWS: Array = [[4, 17, "HALLWAY.BMP", ["A HALLWAY.", "SOMEONE, FAR.", "SHADOW: YES"]], [10, 16, "HALLWAY.BMP", ["A HALLWAY.", "SOMEONE, NEAR.", "SHADOW: YES"]],
-	[16, 17, "HALLWAY.BMP", ["A HALLWAY.", "SOMEONE, HERE.", "SHADOW: YES"]], [22, 19, "HALLWAY.BMP", ["A HALLWAY.", "BEHIND YOU.", "SHADOW: YES"]]]
-
-var _words: Array = []                     # {node, x, y, spot}
-var _ink := Image.create_empty(640, 640, false, Image.FORMAT_R8)
-var _pen := Vector2i(1, 1)
-var _tall := 0
-var _runs: Array = []                      # les petits programmes : {node, cry : le même, qui crie, word : ce qu'il en reste, x, late, stay}
-var _read := 0.0
-var _slip := 0.0
-var _beat := 0.0                           # le temps des petits programmes : il s'arrête quand un sbire est tout près
-var _packs: Array = []                     # les sbires : {x, y, way, pace, s : le chemin fait, wait, met, faces, body, legs}
+var _packs: Array = []                     # les gardiens : {x, y, way, pace, s : le chemin fait, wait, met, faces, body, legs}
+var _line: Array = []                      # ceux qu'on amène
 
 func _init() -> void:
-	title = "SELF TEST"; sub = "the very bottom. only the words are left"
-	eye = Vector2(800, 1900); bounds = Rect2(60, -30, 1840, 1150); start = Vector2(180, -30); her = Vector2(620, 380); look = Vector2(1, .25)
-	says = "don't say your name."
-	mood = {abyss = Color(.012, .012, .022), cool = .55, air = 0, rogue = {at = Vector2(1000, 430), dir = .5}}
+	title = "QUARANTINE"; sub = "the very bottom. nobody here did anything"
+	eye = Vector2(800, 1500); bounds = Rect2(60, -30, 1840, 1150); start = Vector2(180, 120); her = Vector2(424, 896); look = Vector2(1, -.3)
+	says = "one of them has my name on it."
+	words = [[Vector2(1130, 812), "i only asked why."]]
+	mood = {sky = Color(.40, .47, .55), face = Color(.34, .40, .50), flank = Color(.20, .24, .33), mist = Color(.03, .04, .07), abyss = Color(.012, .014, .026), cool = .6, air = 0, over_ = .8,
+		tone_a = Color(1, 1, 1), tone_b = Color(.90, .94, 1.0), rogue = {at = TOWER, dir = 1.2, z = TOP}}
+	scans = [{at = TOWER, reach = 760.0, power = 1.25, tint = Color(1, .70, .32), cone = .36, aura = 14.0, dir = 1.2, bulb = false}]
 
-# ---------- fabriquer un mot ----------
+# ---------- les images ----------
+func tiles() -> void:
+	for i in CRIMES.size(): paint.tile("cell%d" % i, 54, 39, func(p: DepthPaint) -> void: _bars(p, CRIMES[i], Color("#39507c"), Color("#dfe8ff")))
+	paint.tile("cell_x", 54, 39, func(p: DepthPaint) -> void:
+		_bars(p, "DELETED", Color("#5a2830"), Color("#ffc0b0")))
+	for q: Array in CAGES: paint.tile(q[1], 60, 42, func(p: DepthPaint) -> void:
+		var hers: bool = q[1] == "MODE 4"; _bars(p, q[1], Color("#2f6fe0") if hers else Color("#4a4f62"), Color.WHITE, 13, hers))
+	paint.tile("grid", 40, 42, func(p: DepthPaint) -> void: _bars(p, "", Color("#4a4f62"), Color.WHITE))
+	paint.tile("inside", 54, 39, func(p: DepthPaint) -> void:
+		p.fill(Color("#7f94a4"), .16); for y in range(3, 39, 9): p.r(0, y, 54, 1, Color("#5c7084"), .1); for x in range((y / 9 % 2) * 6, 54, 12): p.r(x, y - 8, 1, 8, Color("#5c7084"), .1)
+		for i in 5: p.r(34 + i * 3, 12, 1, 6, Color("#dfe8ee"), .3)
+		p.line(Vector2(33, 18), Vector2(47, 12), Color("#dfe8ee"), .3))      # il compte les jours
+	paint.tile("dark", 54, 39, func(p: DepthPaint) -> void: p.fill(Color("#10131f")); for x: int in [22, 29]: p.r(x, 22, 3, 5, Color("#f4f0d8"), 1))
+	paint.tile("tag", 60, 12, func(p: DepthPaint) -> void: p.fill(Color("#f0ead8"), .2); p.frame(0, 0, 60, 12, Color("#8a8490")))
+	for q: Array in CAGES: paint.tile("tag_" + q[1], 60, 13, func(p: DepthPaint) -> void:
+		var c := Color("#2456c8") if q[2] == "RESERVED" else Color("#a8322c"); p.fill(Color("#f4eedc"), .35); p.frame(0, 0, 60, 13, c, .35); p.mid(q[2], 11, c, 14, .35))
+	paint.tile("sign", 620, 18, func(p: DepthPaint) -> void:
+		p.fill(Color("#e8b83a"), .25); for x in range(-20, 640, 14): for y in 18: if y < 2 or y > 15: p.r(x + y, y, 7, 1, Color("#1c1a22"))
+		var x := 14; for t: String in ["B&Mo ANTIVIRUS", "40291 PROGRAMS KEPT SAFE", "NO VISITORS", "DAYS SINCE LAST ESCAPE: 11322"]: p.text(t, x, 14, Color("#1c1a22"), 15); x += p.wide_of(t, 15) + 34)
+	paint.tile("floor", 80, 80, func(p: DepthPaint) -> void:
+		p.fill(Color("#66758a")); p.grain(120, Color("#5e6d82"), 5); p.grain(60, Color("#6e7e94"), 4); for i: int in [0, 40]: p.r(0, i, 80, 1, Color("#4a586c")); p.r(i, 0, 1, 80, Color("#4a586c")); p.r(0, i + 1, 80, 1, Color("#7888a0")))
+	paint.tile("word", 420, 38, func(p: DepthPaint) -> void:
+		p.fill(DepthPaint.HOLE); var t := "QUARANTINE"
+		for i in t.length(): for x in 5: for y in 7: if FONT[t[i]][x] >> y & 1: p.r(i * 42 + x * 7, y * 5 + 1, 7, 5, Color("#e8b83a") if p.rng.randf() > .06 else Color("#a89250")))
+	paint.tile("hazard", 24, 6, func(p: DepthPaint) -> void: p.fill(Color("#e8b83a")); for y in 6: for x: int in [0, 12]: p.r(x + y, y, 6, 1, Color("#26242c")))
+	paint.tile("steel", 12, 12, func(p: DepthPaint) -> void: p.fill(Color("#5b6880")); p.r(0, 0, 12, 1, Color("#93a4c0")); p.r(0, 11, 12, 1, Color("#364056")); p.px(2, 5, Color("#93a4c0")); p.px(9, 5, Color("#93a4c0")))
+
+## Une fenêtre à barreaux : sa barre de titre, son cadre, et du vide entre les barreaux. ajar : la grille est ouverte.
+func _bars(p: DepthPaint, name: String, c: Color, ink: Color, high := 14, ajar := false) -> void:
+	p.fill(DepthPaint.HOLE); var w := p.w(); var h := p.h(); var iron := Color("#8c9ab4"); var top := 11 if name else 3
+	for x in range(5, w - 2, 7):
+		if ajar and x > 14 and x < w - 16: continue
+		p.r(x, top, 2, h - top, iron); p.r(x + 1, top, 1, h - top, Color("#48546c"))
+	if not ajar: p.r(0, h - 13, w, 2, iron); p.r(0, h - 11, w, 1, Color("#48546c"))
+	p.r(0, 0, w, top, c, .3); p.r(0, 0, w, 1, c.lightened(.5), .3); p.r(0, 0, 2, h, c); p.r(w - 2, 0, 2, h, c.darkened(.3)); p.r(0, h - 2, w, 2, c.darkened(.4))
+	if name: p.text(name, 3, 10, ink, high, .8)
+
+# ---------- bâtir ----------
+func build() -> void:
+	rng.seed = 11; foot = .8
+	floor_(Vector3(-900, WALL, 0), Vector2(3900, 1500), "floor"); floor_(Vector3(-900, WALL + 6, 1), Vector2(3900, 18), "hazard", Color(1, 1, 1, .98)); floor_(Vector3(-900, 1060, 1), Vector2(3900, 18), "hazard", Color(1, 1, 1, .98))
+	floor_(Vector3(500, 874, 1), Vector2(1200, 114), "word", Color(1, 1, 1, .98))
+	_block(); for i in CAGES.size(): _cage(i)
+	_inmate(Vector3(1130, 850, 2), 3.0, true)      # celui qui parle, avant les objets mobiles
+	_tower_(); _queue()
+	_packs = [_handler(1730, 610, -1, 60), _handler(1010, 985, 1, 48)]
+
+func _inmate(at: Vector3, big: float, sad := false) -> void:
+	var c: Color = [Color("#ef8a5a"), Color("#8fd07a"), Color("#c79bff"), Color("#f2c14e"), Color("#ff7fa8"), Color("#7fd0ff")][rng.randi() % 6]; var s := Vector3(15, 9, 15) * big
+	if sad: s.z *= .72
+	box(at - Vector3(s.x / 2, 0, 0), s, "blank", "blank", c * Color(1.5, 1.5, 1.5)); var u := big * 3; var y := at.y + s.y
+	for x: float in [-1.6, .6]: box(Vector3(at.x + x * u, y, at.z + s.z * .48), Vector3(u, 1, s.z * .34), "blank", "blank", Color("#16121e"))
+	box(Vector3(at.x - (.5 if not sad else 1.2) * u, y, at.z + s.z * .20), Vector3(u if not sad else u * 2.4, 1, s.z * .12), "blank", "blank", Color("#16121e"))
+	box(Vector3(at.x - s.x / 2, y, at.z), Vector3(s.x, 1, s.z * .10), "blank", "blank", c * Color(.8, .8, .8))
+
+## Le grand mur : trois étages de cellules, vraiment creuses.
+func _block() -> void:
+	for j in 3: for i in range(-3, 15):
+		var x := i * WIDE - 20; var z := j * STEP; var w := 54 * PT; var what := rng.randf()
+		quad(Vector3(x, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z + STEP), Vector3(x + w, WALL - 44, z), Vector3(x, WALL - 44, z), Vector3(0, 1, 0), "dark" if what < .20 else "inside", Vector2(54, 39), Color(1.3, 1.3, 1.3) if what > .3 else Color(.8, .8, .9))
+		floor_(Vector3(x, WALL - 44, z + 1), Vector2(w, 44), "blank", Color("#3c485c", .98))
+		if j < 2 and what > .30: _inmate(Vector3(x + w * rng.randf_range(.32, .68), WALL - rng.randf_range(16, 30), z + 2), rng.randf_range(2.6, 4.0), rng.randf() < .35)
+		if j < 2 and what > .82: _inmate(Vector3(x + w * .2, WALL - 30, z + 2), 2.2)
+		var key := "cell_x" if what >= .20 and what <= .30 else "cell%d" % posmod(i + 4 + j * 5, CRIMES.size())
+		quad(Vector3(x, WALL, z + STEP - 2), Vector3(x + w, WALL, z + STEP - 2), Vector3(x + w, WALL, z), Vector3(x, WALL, z), Vector3(0, 1, 0), key, Vector2(54, 39), Color(1.7, 1.7, 1.7))
+		box(Vector3(x + w, WALL - 44, z), Vector3(WIDE - w, 47, STEP), "steel", "steel")
+		if what > .5 and (i + j) % 2 == 0: lamp(Vector3(x + w / 2, WALL + 30, z + 70), 150, Color(.75, .92, 1.0, .55))
+	for j in range(1, 3): box(Vector3(-900, WALL, j * STEP - 5), Vector3(3900, 8, 7), "steel", "steel", Color(1.3, 1.3, 1.3))
+	quad(Vector3(-340, WALL + 9, STEP * 2 + 28), Vector3(1520, WALL + 9, STEP * 2 + 28), Vector3(1520, WALL + 9, STEP * 2 - 26), Vector3(-340, WALL + 9, STEP * 2 - 26), Vector3(0, 1, 0), "sign", Vector2(620, 18), Color(1.5, 1.5, 1.5))
+	quad(Vector3(1520, WALL + 9, STEP * 2 + 28), Vector3(3380, WALL + 9, STEP * 2 + 28), Vector3(3380, WALL + 9, STEP * 2 - 26), Vector3(1520, WALL + 9, STEP * 2 - 26), Vector3(0, 1, 0), "sign", Vector2(620, 18), Color(1.5, 1.5, 1.5))
+
+## Une cage de la cour. Les trois premières ont servi ; la quatrième est ouverte, et propre.
+func _cage(i: int) -> void:
+	var q: Array = CAGES[i]; var x: float = q[0]; var s := Vector3(180, 110, 126); var y := YARD - s.y; var hers := i == 3
+	stops.append(Rect2(x, y, s.x, s.y)); floor_(Vector3(x, y, 2), Vector2(s.x, s.y), "blank", Color("#2c4a86", .98) if hers else Color("#2a3040", .98))
+	quad(Vector3(x, y, s.z), Vector3(x + s.x, y, s.z), Vector3(x + s.x, y, 0), Vector3(x, y, 0), Vector3(0, 1, 0), "grid", Vector2(60, 42), Color(.8, .85, 1))
+	for k: float in [x, x + s.x]: quad(Vector3(k, y, s.z), Vector3(k, YARD, s.z), Vector3(k, YARD, 0), Vector3(k, y, 0), Vector3(1 if k > x else -1, 0, 0), "grid", Vector2(36, 42), Color(1.4, 1.4, 1.5))
+	for k in 5: box(Vector3(x + k * 44, y, s.z - 4), Vector3(4, s.y, 4), "blank", "blank", Color("#8c9ab4"))
+	quad(Vector3(x, YARD, s.z), Vector3(x + s.x, YARD, s.z), Vector3(x + s.x, YARD, 0), Vector3(x, YARD, 0), Vector3(0, 1, 0), q[1], Vector2(60, 42), Color(1.7, 1.7, 1.7))
+	quad(Vector3(x + 18, YARD + 5, 42), Vector3(x + s.x - 18, YARD + 5, 42), Vector3(x + s.x - 18, YARD + 5, 2), Vector3(x + 18, YARD + 5, 2), Vector3(0, 1, 0), "tag_" + q[1], Vector2(60, 13), Color(1.5, 1.5, 1.5))
+	if i < 2:                              # il ne reste d'elles qu'un tas de points éteints
+		for k in 26: var p := Vector2(rng.randfn(0, 24), rng.randfn(0, 13)); var h := maxf(4, 22 - p.length() * .6); box(Vector3(x + 90 + p.x, y + 56 + p.y, 3), Vector3(9, 9, h), "blank", "blank", [Color("#7a8094"), Color("#9aa0b4"), Color("#5c6276")][k % 3])
+	elif i == 2:                           # celle-ci a tordu ses barreaux
+		for k in 3: beam(Vector3(x + 60 + k * 20, YARD - 4, 34), Vector3(x + 36 + k * 44, YARD + 26, 62 + 14 * (k % 2)), 5, 4, "blank", Color("#aab8d0"))
+	else:
+		lamp(Vector3(x + 90, y + 60, 84), 260, Color(.35, .62, 1, 1.5), 0, 120); box(Vector3(x + 40, y + 24, 2), Vector3(100, 40, 14), "blank", "blank", Color("#b8ccf4"))      # son lit est fait
+
+## Le mirador, et le projecteur.
+func _tower_() -> void:
+	var c := TOWER; stops.append(Rect2(-9000, -9000, 1, 1))
+	for x: float in [-1, 1]: for y: float in [-1, 1]: beam(Vector3(c.x + x * 46, c.y + y * 34, 0), Vector3(c.x + x * 26, c.y + y * 20, TOP - 34), 11, 9, "steel", Color(1.3, 1.3, 1.4))
+	for k in 3: var u := (k + .5) / 3; var w := lerpf(44, 28, u); var z := (TOP - 34) * u; beam(Vector3(c.x - w, c.y + w * .75, z - 24), Vector3(c.x + w, c.y + w * .75, z + 24), 7, 5, "steel"); beam(Vector3(c.x + w, c.y + w * .75, z - 24), Vector3(c.x - w, c.y + w * .75, z + 24), 7, 5, "steel")
+	can(c, 58, TOP - 36, TOP - 24, "hazard", "steel", Color(1.3, 1.3, 1.3), 16); can(c, 36, TOP - 24, TOP - 6, "steel", "steel", Color(1.1, 1.1, 1.2), 16)
+	lamp(Vector3(c.x, c.y + 40, TOP + 20), 420, Color(1, .62, .26, .45)); lamp(Vector3(c.x, c.y + 60, 60), 260, Color(1, .62, .26, .4))
+	done(); for s: float in [-1, 1]: shaft(Vector3(12, -8 * s, TOP), Vector3(12, 8 * s, TOP), Vector3(700, 262 * s, 0), Vector3(700, -262 * s, 0), Color(1, .72, .34), .15, .03)
+	done("beam", Vector3(c.x, c.y, 0))
+
+## On en amène d'autres, à la file, enchaînés par leur fil.
+func _queue() -> void:
+	done(); for i in 7: _inmate(Vector3.ZERO, 2.2 if i % 3 else 2.8); box(Vector3(12, -3, 10), Vector3(50, 3, 3), "blank", "blank", Color("#aab8d0")); _line.append(done())
+
+# ---------- des cubes ----------
 ## Un mot, en cubes : une image dont chaque point est une couleur de TINT.
 func _bits(text: String) -> Array:
 	var o := []; for j in 7: var r := PackedByteArray(); r.resize(text.length() * 6 - 1); o.append(r)
@@ -81,20 +142,8 @@ func _bits(text: String) -> Array:
 func _stamp(into: Array, text: String, x: int, y: int, tone: int) -> void:
 	var b := _bits(text); for j in 7: for i in b[j].size(): if b[j][i] and x + i < into[0].size(): into[y + j][x + i] = tone
 
-## Une fenêtre debout : sa barre et ses boutons, son cadre, et les lignes qui la décrivent.
-func _window(name: String, lines: Array) -> Array:
-	var wide := name.length() * 6 + 26; for s: String in lines: wide = maxi(wide, s.length() * 6 + 7)
-	var o := []; for j in 14 + lines.size() * 9: var r := PackedByteArray(); r.resize(wide); o.append(r)
-	for j in 11: o[j].fill(2)
-	for i in 3: for x in 4: for y in 5: if not ((x == 0 or x == 3) and (y == 0 or y == 4)): o[3 + y][3 + i * 6 + x] = 4 if i == 0 else 5
-	_stamp(o, name, 22, 2, 3)
-	for j in range(11, o.size()): o[j][0] = 2; o[j][wide - 1] = 2
-	o[o.size() - 1].fill(2)
-	for i in lines.size(): _stamp(o, lines[i], 4, 13 + i * 9, 6)
-	return o
-
 ## Dresse une image de cubes ; ce qui se touche et se ressemble ne fait qu'une boîte.
-func _raise(b: Array, cube: float, rise: float, deep: float, kind: float, cell: float, tone: Array, phase := 0.0) -> void:
+func _raise(b: Array, cube: float, rise: float, deep: float, kind: float, cell: float, tone: Array, phase := 0.0, skin := "blank") -> void:
 	var h := b.size(); var w: int = b[0].size(); var done_ := {}
 	for y in h: for x in w:
 		var k: int = b[y][x]; if k == 0 or done_.has(y * w + x): continue
@@ -108,39 +157,13 @@ func _raise(b: Array, cube: float, rise: float, deep: float, kind: float, cell: 
 			y1 += 1
 		for j in range(y, y1 + 1): for i in range(x, x1 + 1): done_[j * w + i] = true
 		is_ = Vector4(kind, floorf(x * cube / cell) * cell, phase, 0)
-		box(Vector3(x * cube, -deep, (h - 1 - y1) * rise), Vector3((x1 - x + 1) * cube, deep, (y1 - y + 1) * rise), "blank", "blank", tone[k])
+		box(Vector3(x * cube, -deep, (h - 1 - y1) * rise), Vector3((x1 - x + 1) * cube, deep, (y1 - y + 1) * rise), skin, skin, tone[k])
 	is_ = Vector4.ZERO
-
-func _word(row: int, col: float, b: Array, size: float, solid_ := false) -> void:
-	var w: int = b[0].size(); var h := b.size()
-	if _pen.x + w + 1 > _ink.get_width(): _pen = Vector2i(1, _pen.y + _tall + 1); _tall = 0
-	for y in h: for x in w: if b[y][x]: _ink.set_pixel(_pen.x + x, _pen.y + y, Color.WHITE)
-	_raise(b, CUBE * size, RISE * size, 9.0, 10, CELL * size, TINT)
-	var k := -1.0 if solid_ else 1.0
-	_words.append({node = done(), x = col * CELL, y = row * LINE + 60, wide = w * CUBE * size, high = h * RISE * size, spot = Vector4(_pen.x, _pen.y, k / (CUBE * size), 1 / (RISE * size))})
-	_pen.x += w + 1; _tall = maxi(_tall, h)
 
 func _rows(lines: Array) -> Array: return lines.map(func(l: String) -> PackedByteArray: return PackedByteArray(Array(l.split("")).map(func(ch: String) -> int: return int(ch))))
 
-func build() -> void:
-	solid.shader = preload("res://depths/boot.gdshader"); foot = 1.0; rng.seed = 4
-	floor_(Vector3(-900, -700, 0), Vector2(3900, 2700), "blank"); done()
-	for q: Array in PAGE: _word(q[0], q[1], _bits(q[2]), q[3])
-	for q: Array in WINDOWS: _word(q[0], q[1], _window(q[2], q[3]), 1, true)
-	solid.set_shader_parameter("ink", ImageTexture.create_from_image(_ink)); solid.set_shader_parameter("ink_size", Vector2(_ink.get_size())); solid.set_shader_parameter("line", LINE)
-	# les petits programmes ne sont plus que des caractères : ils suivent eux aussi, et l'un d'eux sort toujours trop tôt
-	var face := _rows(["0111110", "1121211", "1121211", "1111111", "1112111", "1112111", "0111110"]); var cry := _rows(["0111110", "1221221", "1221221", "1111111", "1122211", "1122211", "1122211", "1122211", "0111110"])
-	for i in 5:
-		var tone: Array = [Color.BLACK, Color("#d8d2cc") if i % 2 else Color("#c6c4d0"), Color("#3a2430")]
-		_raise(face, 6, 4.8, 7, 11, 999, tone); var body := done()
-		_raise(cry, 6, 4.8, 7, 11, 999, tone); var scream := done()
-		_raise(_bits("EMPTY"), 4, 3.6, 5, 11, 999, [Color.BLACK, Color("#55555f")]); var word := done()
-		_runs.append({node = body, cry = scream, word = word, x = [260.0, 372.0, 316.0, 236.0, 430.0][i], late = i * 1.7, stay = i > 2})
-
-	_packs = [_handler(1500, 296, -1, 74), _handler(1060, 792, 1, 44)]
-
 # ---------- les sbires ----------
-const NAME := ["", "M", "MO", "MOD", "MODE", "MODE ?"]
+const NAME := ["OK", "W", "WH", "WHO", "WHO I", "WHO IS"]
 const HAND := ["0022222200", "0211111120", "2111111112", "2111111112", "2111111112", "2111121112", "2111121112", "0211121120", "0211120200", "0211120000", "0211120000", "0021200000", "0002000000"]
 func _handler(x: float, y: float, way: float, pace: float) -> Dictionary:
 	var skin := [Color.BLACK, Color("#f2f0ea"), Color("#15131c"), Color("#cfd6e2"), Color("#6a7080"), Color("#22202c")]; var faces := []
@@ -148,15 +171,15 @@ func _handler(x: float, y: float, way: float, pace: float) -> Dictionary:
 		var o := []; for j in 21: var r := PackedByteArray(); r.resize(43); r.fill(4 if j < 5 else 3); o.append(r)
 		for j in 21: o[j][0] = 4; o[j][42] = 4
 		o[20].fill(4); for i in 3: for j in 2: o[1 + j][34 + i * 3] = 5; o[1 + j][35 + i * 3] = 5
-		_stamp(o, t if t else ".", 4, 9, 5); _raise(o, 3.6, 3.0, 8, 13, 999, skin); faces.append(done())
-	foot = .8; is_ = Vector4(12, 0, 0, 0)
-	for i in 5: var w := 96.0 - 12 * absf(i - 1.5); box(Vector3(-w / 2, -30 + i * 9, 44 + 5 * (i % 2)), Vector3(w, 8, 30 - i * 3), "blank", "blank", Color("#191722"))      # des côtes
-	box(Vector3(-9, 8, 54), Vector3(18, 16, 14), "blank", "blank", Color("#2a2734"))
+		_stamp(o, t if t else ".", 4, 9, 5); _raise(o, 3.6, 3.0, 8, 0, 999, skin, 0.0, "lit"); faces.append(done())
+	foot = .8; is_ = Vector4.ZERO
+	for i in 5: var w := 96.0 - 12 * absf(i - 1.5); box(Vector3(-w / 2, -30 + i * 9, 44 + 5 * (i % 2)), Vector3(w, 8, 30 - i * 3), "blank", "blank", Color("#5a6076"))      # des côtes
+	box(Vector3(-9, 8, 54), Vector3(18, 16, 14), "blank", "blank", Color("#474c60"))
 	is_ = Vector4.ZERO; var body := done(); var legs := []
 	for i in 6:
-		var leg := {home = Vector2([-118, 0, 118][i % 3] + (18 if i > 2 else 0), -46 if i < 3 else 58), late = [0.0, .5, .25, .55, .05, .75][i], bones = []}
-		for k in 2: is_ = Vector4(12, 0, 0, 0); box(Vector3(-.5, -.5, 0), Vector3.ONE, "blank", "blank", Color("#191722")); is_ = Vector4.ZERO; leg.bones.append(done())
-		_raise(_rows(HAND), 5, 4.3, 8, 12, 999, skin); leg.hand = done(); legs.append(leg)
+		var leg := {home = [Vector2(-118, -46), Vector2(0, -56), Vector2(118, -46), Vector2(-150, 50), Vector2(176, -4), Vector2(150, 58)][i], late = [0.0, .5, .25, .55, .05, .75][i], bones = []}
+		for k in 2: is_ = Vector4.ZERO; box(Vector3(-.5, -.5, 0), Vector3.ONE, "blank", "blank", Color("#5a6076")); is_ = Vector4.ZERO; leg.bones.append(done())
+		_raise(_rows(HAND), 5, 4.3, 8, 0, 999, skin); leg.hand = done(); legs.append(leg)
 	foot = 1.0
 	return {x = x, y = y, way = way, pace = pace, s = 0.0, wait = 0.0, met = false, faces = faces, body = body, legs = legs}
 
@@ -174,7 +197,7 @@ func _crawl(q: Dictionary, dt: float) -> void:
 	var bend := smoothstep(5.0, 4.0, q.wait) * smoothstep(0, .8, q.wait); var sway := sin(time * 1.7 + q.y) * 4; const STRIDE := 120.0
 	(q.body as Node3D).position = Vector3(q.x, -q.y, sway)
 	var typed := clampi(int((4.2 - q.wait) * 2.4), 0, 5) if q.wait > .5 else 0
-	for i in q.faces.size(): var f: Node3D = q.faces[i]; f.visible = i == typed; f.position = Vector3(q.x - 77 + q.way * 22, -(q.y + 24 + 30 * bend), 62 - 18 * bend + sway * .6); f.rotation.y = sin(time * .9 + q.y) * .10
+	for i in q.faces.size(): var f: Node3D = q.faces[i]; f.visible = i == typed; f.position = Vector3(q.x - 77 + q.way * 22, -(q.y + 44 + 24 * bend), 62 - 18 * bend + sway * .6); f.rotation.y = sin(time * .9 + q.y) * .10
 	for leg: Dictionary in q.legs:
 		var u: float = q.s / STRIDE + leg.late; var k := smoothstep(.62, 1.0, fposmod(u, 1)); var ahead: float = (floorf(u) + k - u + .5) * STRIDE * q.way
 		var paw := Vector3(q.x + leg.home.x + ahead, q.y + leg.home.y, sin(k * PI) * 34); var hip := Vector3(q.x + leg.home.x * .3, q.y + leg.home.y * .2, 60 + sway)
@@ -184,37 +207,8 @@ func _crawl(q: Dictionary, dt: float) -> void:
 
 # ---------- le film ----------
 func live(dt: float) -> void:
-	var one := READ + BACK; var all := time + READ * .22; var n := floorf(all / one); var t := fposmod(all, one)
+	var a := 1.45 + 1.15 * sin(time * .32 - .35); scans[0].dir = a; mood.rogue.dir = a; put("beam", Vector3(TOWER.x, TOWER.y, 0), a)
 	for q: Dictionary in _packs: _crawl(q, dt)
-	var hush := _packs.any(func(q: Dictionary) -> bool: return absf(q.y - her.y) < 150 and absf(q.x - her.x) < 210)
-	if not hush: _beat += dt
-	var k := smoothstep(0, 1, (t - READ) / BACK)      # 0 : il lit ; de 0 à 1 : tout monte d'une ligne, et il revient au début de la suivante
-	var x := LEFT + WIDE * minf(t / READ, 1.0); _read = floorf(x / CELL) * CELL if k <= 0 else 1e5
-	var edge := EDGE - LINE * k; _slip = n * LINE + LINE * k
-	var at := Vector2(lerpf(minf(x, LEFT + WIDE), LEFT, k), EDGE + 34)
-	var to := maxf(at.x - 330, 520) if k <= 0 or k > .5 else 1500.0      # elle reste dans son dos, sur la ligne d'avant, toute noire
-	if not hush or dt == 0: her = Vector2(minf(to, 1500) if dt == 0 else move_toward(her.x, minf(to, 1500), dt * 270), EDGE - 30)
-	look = Vector2(1, .3) if hush or her.x < to + 40 else Vector2(-1, .3)
-	mood.rogue.at = at; mood.rogue.dir = .45 if k <= 0 else PI - .3
-	var box_ := PackedVector4Array(); var is__ := PackedVector4Array(); var long := ROWS * LINE
-	for w: Dictionary in _words:
-		var y := fposmod(w.y - _slip + 420, long) - 420; (w.node as Node3D).position = Vector3(w.x, -y, 0)
-		if y > edge and y < 1500 and box_.size() < 96: box_.append(Vector4(w.x, y, w.wide, w.high)); is__.append(w.spot)
-	var face := PackedVector3Array()
-	for q: Dictionary in _packs: face.append(Vector3(q.x + q.way * 22, q.y + 96, 1)); if q.y > edge and box_.size() < 96: box_.append(Vector4(q.x - 66, q.y, 132, 104)); is__.append(Vector4(0, 0, -1, 1))
-	var nw := box_.size(); box_.resize(96); is__.resize(96)
-	for q: Array in [["eye_at", Vector3(at.x, at.y, LAMP)], ["edge", edge], ["read_x", _read], ["nw", nw], ["word_at", box_], ["word_is", is__], ["slip", _slip], ["beat", time], ["face", face]]: solid.set_shader_parameter(q[0], q[1])
-	for q: Dictionary in _runs: _run(q, edge, hush)
-
-## Un petit programme : il attend dans le noir, sort trop tôt. La lumière le fige, il crie sans un bruit, et ROGUE le remplace par un mot.
-func _run(q: Dictionary, edge: float, hush: bool) -> void:
-	var t := fposmod(_beat + q.late, 6.3); var p := Vector2(q.x, EDGE - 14); var hop := 0.0 if hush else absf(sin(time * 11 + q.x)) * (2 if q.stay else 5); var big := 1.0; var gone := 0.0
-	if not q.stay:
-		if t > 6.0: big = (t - 6.0) / .3
-		else: p += Vector2(22, 150) * clampf((t - .7) / 1.3, 0, 1); gone = smoothstep(3.3, 3.7, t); big = 1 - gone
-	var lit := p.y > (edge + LINE if _read > p.x else edge) and t < 6.0
-	var body: Node3D = q.node; var cry: Node3D = q.cry; var word: Node3D = q.word
-	if lit: hop = 0; p.x += 1.5 * sin(time * 60)
-	body.visible = not lit; cry.visible = lit and gone < 1; word.visible = lit and gone > 0
-	for b: Node3D in [body, cry]: b.scale = Vector3(1, 1, maxf(.01, big)) if lit else Vector3.ONE * maxf(.01, big); b.position = Vector3(p.x, -p.y, hop)
-	word.position = Vector3(p.x - 36, -p.y, 0); word.scale = Vector3(1, 1, maxf(.01, gone * (1 - smoothstep(5.6, 6.0, t))))
+	var hush := _packs.any(func(q: Dictionary) -> bool: return q.wait > 0)      # un gardien s'arrête : tout le monde se tient droit
+	for i in _line.size():
+		var x := fposmod(time * 34 - i * 62, 2600) - 300; (_line[i] as Node3D).position = Vector3(x, -1096, 0 if hush else absf(sin(time * 7 + i)) * 4)

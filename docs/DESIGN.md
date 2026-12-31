@@ -59,7 +59,7 @@ Une idée qui n'en sert aucun n'entre pas dans le jeu.
 - [D] **Son œil est ambré, avec une pupille ronde, tant qu'il ne voit pas MODE 4.** À l'alerte seulement, il devient l'œil fendu, rouge et maléfique.
 
 [D] **ROGUE paroxysmique ne se voit nulle part avant l'affrontement final.** Ni lui, ni un morceau de lui : pas de gueule, de flammes, d'œil rouge déchiré ou de faisceaux multiples dans un autre lieu, une affiche, un rêve ou un ennemi. « Je ne veux jamais le voir ailleurs. »
-[P] Son image est fixée une fois : `docs/propositions/rogue-paroxysmique.png`, source `tools/paroxysme/`, que le jeu ne charge pas. On n'y touche plus avant la dernière étape. Il sort de l'œil calme : la pupille se fend, la fente descend et se déchire en gueule, l'anneau d'ambre éclate et tourne autour de lui en morceaux. Flammes rouges au contour bordeaux, sans symétrie, lignes de balayage manquantes, sept regards qui partent dans tous les sens, braises rouges et blanches.
+[P] Son image est fixée une fois : `docs/propositions/rogue-paroxysmique.png`, source `tools/paroxysme/`, que le jeu ne charge pas. On n'y touche plus avant la dernière étape. Un corps sombre et sculpté : la fente de la pupille s'est ouverte en une gueule verticale pleine de crocs, et l'œil d'ambre, resté calme, regarde du fond. Des bras annelés en sortent ; l'anneau brisé, en fer sombre, tourne autour.
 [P] C'est sa forme de boss, à Hell BIOS. Les faisceaux y tournent, et les secteurs sombres entre eux sont les seuls abris.
 
 [P], en place : l'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
@@ -201,7 +201,7 @@ Propositions [P] :
 | **Thread Forest** [D] | Le processeur. [D] Une vraie forêt au premier coup d'œil, faite de fils. [P] Trois hauteurs de sol, sans circuit ni composants | Les arbres sont des programmes. En arrêter un ouvre un passage, mais retire son ombre | Ambrée, en îlots |
 | **Data Mine** [D] | Le disque dur | Des galeries. La tête de lecture balaie en cercle ; on remet les blocs en ordre pour ouvrir la voie | Blanche, tournante |
 | Memory Leak [P] | La mémoire vive | Région inondée, dont l'eau monte et descend. Ce qu'on quitte des yeux est oublié et reprend sa place. Les restes de MODE 1, 2 et 3 y vivent | Reflets bleutés, mouvants |
-| Le fond, à la place de Hell BIOS, **jeté** [D] | Le démarrage [P] | Une page éclairée, des mots debout. ROGUE la relit ; ce qu'il a relu devient noir, donc sûr. Parfois, il se retourne | Blafarde, puis rouge |
+| Le fond, à la place de Hell BIOS, **jeté** [D] | QUARANTINE, la prison de l'antivirus [P] | Des cellules-fenêtres, la faute de chacun écrite au-dessus de lui. ROGUE est le mirador, son projecteur balaie la cour ; l'ombre des cages abrite. MODE 1 et 2 : DELETED, MODE 3 : MISSING, MODE 4 : RESERVED | Acier bleu, ambre du projecteur |
 | La sortie, reste de The Port [P] | Le modem | Plus une région : la dernière image, par où l'on part | Une aube |
 
 Autres idées [P] : **le Bus**, une ligne de nuit qui relie les régions ; les **caches**, nom des lieux secrets ; **la corbeille**, cimetière des programmes supprimés.

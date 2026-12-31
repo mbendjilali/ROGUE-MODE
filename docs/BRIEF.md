@@ -14,17 +14,17 @@ Les huit lieux de `docs/MONDE.md` sont beaux, mais la plupart pourraient sortir 
 - Deuxième version de la forêt : 13/20. La forêt et le relief sont là ; il manque le logiciel. Les files de porteurs vont à UPTIME.
 - ROGUE paroxysmique est dessiné une fois, puis rangé jusqu'à l'affrontement final.
 
-## Troisième version, à juger
+- Troisième version : reapers, marches et réverbères sont acquis. La forêt est trop timide, le fond ne se comprend pas, ROGUE paroxysmique est brouillon et enfantin.
+
+## Quatrième version, à juger
 **1. Thread Forest** (`Essayer les hauteurs.bat`, `propositions/foret.png`)
-- Les formes de la forêt, la matière du logiciel : fenêtres prises dans les arbres, falaises en octets, mousse en commentaires de code, sentier de boutons usés, cases à cocher en guise de fleurs.
-- Trois faucheurs, les *reapers*, coupent les threads morts et les emportent. Un vrai système a ce programme et ce nom.
-- Escaliers et réverbères sont de vrais volumes.
+- La silhouette reste celle d'une forêt, mais chaque chose est faite de logiciel : les feuillages et les sapins sont des fenêtres, le haut d'une falaise est la barre de titre de FOREST.EXE, des fils relient les arbres et le courrier y court. Un arbre est en train de se charger.
 - Réussi si l'on se dit en même temps « une forêt » et « je suis dans un logiciel ».
 
-**2. Le fond** (`Voir les profondeurs.bat`, touche 6, `propositions/fond.png`)
-- ROGUE y reste l'œil calme. La peur vient de deux sbires, les HANDLERS : une fenêtre vide pour visage, six pattes finies par des mains de curseur.
-- L'un patrouille dans le noir, l'autre dans la lumière, où son ombre abrite. Celui du noir s'arrête au-dessus de MODE 4 et cherche son nom, lettre par lettre.
-- Le noir reste l'abri. Réussi si Moussa n'ose plus bouger pendant qu'il tape.
+**2. Le fond : QUARANTINE** (`Voir les profondeurs.bat`, touche 6, `propositions/fond.png`)
+- La prison de l'antivirus. Un mur de cellules, et au-dessus de chaque prisonnier sa faute : ASKED WHY, TOO SLOW, SANG. ROGUE est le mirador, œil calme ; son projecteur balaie la cour. Les HANDLERS sont les gardiens.
+- Quatre cages ont un nom : MODE 1 et MODE 2, DELETED ; MODE 3, MISSING ; MODE 4, RESERVED.
+- Réussi si Moussa dit « une prison » en moins de deux secondes, et comprend ce qui attend MODE 4.
 
 **3. ROGUE paroxysmique** (`propositions/rogue-paroxysmique.png`) : à accepter ou à refaire maintenant, puis plus jamais avant la fin.
 

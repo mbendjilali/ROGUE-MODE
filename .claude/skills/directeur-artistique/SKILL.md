@@ -18,6 +18,9 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 - **Un changement important se met en scène.** Pendant ce moment, rien d'autre ne bouge, il dure au moins deux secondes, et il se voit de loin. Le passage de l'orbe à Wisp, étalé, n'a pas été remarqué.
 - **ROGUE paroxysmique est réservé à l'affrontement final** [D]. Son image existe (`docs/propositions/rogue-paroxysmique.png`) : ne pas y toucher, ne rien lui emprunter. Pour faire peur ailleurs, montrer ses sbires ou son absence.
 - **Les formes de la nature, la matière du logiciel.** Une forêt sans arbres n'est plus une forêt ; une forêt sans fenêtres ni texte pourrait être dans n'importe quel jeu. Garder la silhouette, changer ce dont elle est faite.
+- **Ne pas être timide :** un objet *est* l'idée, il n'en porte pas l'autocollant. Un feuillage fait de fenêtres, pas un arbre avec une icône dessus.
+- **Un lieu se dit en un mot** (une prison, une forêt). S'il faut l'expliquer, il est raté.
+- **Un boss ne se dessine pas en aplats :** du volume, de la matière, de la lumière, sinon c'est un jeu pour enfant.
 - **Une lumière a un support :** un réverbère, pas une ampoule plate au sol.
 - Un ennemi important a sa propre silhouette, jamais une fenêtre plus grosse [D].
 - MODE 4 est Wisp : bleue, en gros pixels, sans crête au calme. Écartés : couronne de flammes, curseur dentelé, traînée blanche, fumée lisse.

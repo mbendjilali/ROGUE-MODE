@@ -18,6 +18,18 @@ const PANELS := ["MAIL", "PHOTOS", "RAIN", "NEWS", "CHESS", "SONGS", "CLOCK", "M
 const STAIRS := ["FOREST", "FOREST/UP", "UP/UP", "UP/MORE", "TOP"]
 const BAR := Vector2i(37, 7)
 
+## Un arbre est un programme qui tourne : ses étages et ses feuilles sont des fenêtres. Une teinte par couleur d'arbre : sombre, moyenne, claire, encre.
+const LEAF := Vector2i(20, 14)
+const BODY := Vector2i(52, 36)
+const WIDTHS := [52, 44, 36, 28, 20, 12]
+const TINTS := [[Color("#4a2418"), Color("#a8562c"), Color("#f0a058"), Color("#ffdca0")], [Color("#0c3a42"), Color("#1f8a88"), Color("#5fe0cc"), Color("#c8fff0")], [Color("#2c1c52"), Color("#6f48b8"), Color("#b890ff"), Color("#ecdcff")], [Color("#143c20"), Color("#2f8a3c"), Color("#8ee060"), Color("#e4ffc0")]]
+const NAMES := ["THREAD.EXE", "INIT", "GROW.EXE", "CRON", "PINE", "IDLE", "FERN.DLL", "ROOT"]
+static func tier_at(tint: int, w: int, odd: int) -> Vector2: return Vector2(1252 + [0, 53, 98, 0, 29, 50][w], 160 + tint * 36 + odd * 18 + (9 if w > 2 else 0)) * 3
+static func body_at(tint: int) -> Vector2: return Vector2(1252 + (tint % 2) * 54, 306 + tint / 2 * 38) * 3
+static func leaf_at(tint: int, i: int) -> Vector2: return Vector2(1252 + i * 21, 384 + tint * 15) * 3
+const LOADING := Vector2(1252, 460) * 3    # 34 × 14 points
+const EDGE := Vector2(1252, 446) * 3       # la barre de titre des falaises, 140 × 13. Même place dans sol.gdshader
+
 static func panel_at(i: int) -> Vector2: return Vector2(1252 + (i % 4) * 36, 20 + (i / 4) * 24) * 3
 static func bar_at(i: int) -> Vector2: return Vector2(1252, 100 + i * 9) * 3
 const MOSS := [Color("#3c7a54"), Color("#4a8c58"), Color("#5fa05a"), Color("#326a52")]
@@ -73,16 +85,42 @@ func _plates() -> void:
 	var t := bar_at(STAIRS.size()); _box(t, 0, 0, BAR.x, BAR.y, Color("#d8ccb0")); _box(t, 0, BAR.y - 2, BAR.x, 2, Color("#fff6dc")); _box(t, 0, 0, BAR.x, 1, Color("#8a7c68"))
 	for i in 40: _box(t, _r.randi_range(1, BAR.x - 2), _r.randi_range(1, BAR.y - 3), 1, 1, Color("#c4b698"))
 
+	for c in 4:
+		var q: Array = TINTS[c]
+		for odd in 2: for w in WIDTHS.size():      # les étages d'un sapin : des barres de titre
+			var o := tier_at(c, w, odd); var n: int = WIDTHS[w]; _box(o, 0, 0, n, 8, q[1].lerp(q[2], .30)); _box(o, 0, 0, n, 1, q[3]); _box(o, 0, 7, n, 1, q[0]); _box(o, 0, 0, 1, 8, q[2])
+			var room := (n - (16 if n > 24 else 2)) / 4; var fit := NAMES.filter(func(t: String) -> bool: return t.length() <= room)
+			if fit: _write(fit[(c * 3 + odd * 2 + w) % fit.size()], o + Vector2(3, 2) * 3, q[3])
+			if n > 24: for k in 3: _box(o, n - 13 + k * 4, 2, 3, 3, q[3] if k < 2 else Color("#ff9a5a"))
+		var b := body_at(c); _box(b, 0, 0, BODY.x, BODY.y, q[2]); _box(b, 1, 1, BODY.x - 2, BODY.y - 2, q[0].lerp(q[1], .22))
+		for y in 8: _box(b, 4 + (y * 5) % 3 * 3, 4 + y * 4, _r.randi_range(12, 34), 1, q[1])
+		for i in 7:                          # ses feuilles : de petites fenêtres. La dernière est allumée
+			var o := leaf_at(c, i); var on := i == 6; var ink: Color = q[1] if on else q[2]; _box(o, 0, 0, LEAF.x, LEAF.y, q[0]); _box(o, 1, 1, LEAF.x - 2, 3, q[2] if i % 2 else q[1].lightened(.15)); _box(o, 1, 4, LEAF.x - 2, LEAF.y - 5, Color("#fff4d0") if on else q[0].lerp(q[1], [.35, .6, .85, .5, .7, .25][i]))
+			_box(o, LEAF.x - 4, 2, 2, 1, q[3]); _box(o, 0, 0, LEAF.x, 1, q[2])
+			match i:
+				1: _write("{}", o + Vector2(3, 6) * 3, q[3]); _write(";", o + Vector2(13, 6) * 3, q[3])
+				3: for x in 7: var h: int = [2, 4, 6, 3, 5, 7, 4][x]; _box(o, 3 + x * 2, 12 - h, 1, h, q[2])
+				4: _write("OK", o + Vector2(6, 6) * 3, q[3])
+				_: for y in 3: _box(o, 3, 6 + y * 2, [13, 8, 11, 6, 12][(y * 2 + i) % 5], 1, ink)
+	_box(EDGE, 0, 0, 140, 13, Color("#2f57a8")); _box(EDGE, 0, 0, 140, 1, Color("#a4c4ff")); _box(EDGE, 0, 1, 140, 1, Color("#5a88dc")); _box(EDGE, 0, 12, 140, 1, Color("#142450"))
+	_write("FOREST.EXE", EDGE + Vector2(4, 2) * 3, Color.WHITE, 2)
+	for k in 3: _box(EDGE, 104 + k * 10, 3, 8, 7, Color("#e8dcc0") if k < 2 else Color("#ff9a5a")); _box(EDGE, 106 + k * 10, [8, 5, 6][k], 4, 1, Color("#2a2030"))
+	_box(LOADING, 0, 0, 34, 14, Color("#1f6a3c")); _box(LOADING, 1, 1, 32, 7, Color("#2f8a3c")); _write("LOADING", LOADING + Vector2(3, 2) * 3, Color.WHITE); _box(LOADING, 1, 8, 32, 5, Color("#f0ead8")); _box(LOADING, 2, 9, 30, 3, Color("#24343c"))
+
+## Le papier peint « FOREST.BMP » : quatre motifs de 8 × 8 points, répétés par plaques.
+const PAPER := [["00100000", "01110000", "00100010", "00000111", "00000010", "01000000", "11100000", "01000000"], ["10000001", "01000010", "00100100", "00011000", "00011000", "00000000", "00000000", "00000000"], ["00000000", "00110000", "01111000", "00110110", "00001111", "00000110", "00000000", "00000000"], ["10001000", "00000000", "00100010", "00000000", "10001000", "00000000", "00100010", "00000000"]]
 func _moss() -> void:
 	draw_rect(Rect2(Vector2.ZERO, SHEET), MOSS[0])
-	for i in 2600:                           # des plaques, faites de touffes
-		var p := Vector2(_r.randf() * Carte.SIZE.x, _r.randf() * Carte.SIZE.y); var c: Color = MOSS[_r.randi_range(0, 3)]
-		for k in 9: _dot(p + Vector2(_r.randfn(0, 26), _r.randfn(0, 15)), _r.randi_range(1, 4), _r.randi_range(1, 2), c)
+	var field := FastNoiseLite.new(); field.seed = 4; field.frequency = .0042
+	for j in range(12, 60): for i in range(12, 88):
+		var o := Vector2(i, j) * 24; var v := field.get_noise_2dv(o + Vector2(_r.randf(), _r.randf()) * 14); var k := 0 if v < -.18 else 3 if v < .02 else 1 if v < .22 else 2
+		draw_rect(Rect2(o, Vector2(24, 24)), [MOSS[0], MOSS[3], MOSS[0].lerp(MOSS[1], .5), MOSS[0].lerp(MOSS[3], .5)][k]); var ink: Color = [MOSS[1], MOSS[1], MOSS[2], MOSS[1]][k]
+		for y in 8: for x in 8: if PAPER[k][y][x] == "1": draw_rect(Rect2(o + Vector2(x, y) * 3, Vector2(3, 3)), ink)
 	for j in range(14, 48):                  # les commentaires, ligne après ligne, mangés par la mousse
 		var x := 330.0 + _r.randi_range(0, 5) * 24
 		while x < 2050:
-			var t: String = NOTES[_r.randi() % NOTES.size()]; var c := Color("#8fd884") if _r.randf() < .3 else Color("#6fb870")
-			_write(t, Vector2(x, j * 27 + 6), c, 1, .04); x += t.length() * 12 + 12 * _r.randi_range(5, 22)
+			var t: String = NOTES[_r.randi() % NOTES.size()]; var c := Color("#b8f09a") if _r.randf() < .4 else Color("#8fd884")
+			_write(t, Vector2(x, j * 27 + 6), c, 1, .04); x += t.length() * 12 + 12 * _r.randi_range(34, 90)
 	for j in range(0, 40): for i in range(-1, 46):      # le sentier : des boutons usés, en quinconce
 		var o := Vector2(330 + i * 39 + (j % 2) * 18, 420 + j * 27); var d := Carte.on_path(o + Vector2(18, 12) - Carte.HERE)
 		if d > 36 or (d > 24 and _r.randf() < .45): continue
