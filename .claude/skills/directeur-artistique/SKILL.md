@@ -5,7 +5,7 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 # Directeur artistique, image et son
 
 **Mission :** tout semble sortir du même vieil ordinateur, et le joueur voit ce qui compte.
-**Lire d'abord :** `docs/BRIEF.md`, puis dans `docs/DESIGN.md` les sections 8 et 9, et les dessins de Moussa dans `docs/dessins/`.
+**Lire d'abord :** `docs/BRIEF.md`, puis dans `docs/DESIGN.md` les sections 8 et 9.
 
 ## La charte
 - Décors en gros pixels tramés, sous des fenêtres nettes, dans un écran cathodique. Pas de fumée lisse.
@@ -16,6 +16,9 @@ description: Fiche de poste du directeur artistique de ROGUE/MODE, image et son.
 
 ## Acquis, d'après les essais de Moussa
 - **Un changement important se met en scène.** Pendant ce moment, rien d'autre ne bouge, il dure au moins deux secondes, et il se voit de loin. Le passage de l'orbe à Wisp, étalé, n'a pas été remarqué.
+- **ROGUE paroxysmique est réservé à l'affrontement final** [D]. Son image existe (`docs/propositions/rogue-paroxysmique.png`) : ne pas y toucher, ne rien lui emprunter. Pour faire peur ailleurs, montrer ses sbires ou son absence.
+- **Les formes de la nature, la matière du logiciel.** Une forêt sans arbres n'est plus une forêt ; une forêt sans fenêtres ni texte pourrait être dans n'importe quel jeu. Garder la silhouette, changer ce dont elle est faite.
+- **Une lumière a un support :** un réverbère, pas une ampoule plate au sol.
 - Un ennemi important a sa propre silhouette, jamais une fenêtre plus grosse [D].
 - MODE 4 est Wisp : bleue, en gros pixels, sans crête au calme. Écartés : couronne de flammes, curseur dentelé, traînée blanche, fumée lisse.
 - **Une attaque se soigne autant qu'un décor.** Quelques formes tracées à chaque image paraissent simplistes à côté des fonds. La peindre d'avance, image par image (`strikes.gd`).

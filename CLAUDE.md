@@ -36,7 +36,7 @@ Le détail des commandes, des fichiers, du moteur et des pièges est rangé dans
 | `combat.md` | `fight`, `arena`, `keeper`, `strikes`, `socket*` : combat, Sentinelles, Gatekeeper, et leurs robots de test |
 | `rendu.md` | `shaders/`, `*_view`, `arena`, `board`, `facade` |
 | `son.md` | `sound`, `synth`, les musiques |
-| `propositions.md` | `depths/`, `tools/monde/`, `tools/volumes/` |
+| `propositions.md` | `depths/`, `tools/monde/`, `tools/volumes/`, `tools/paroxysme/` |
 
 Un piège nouveau s'écrit dans la fiche de son sujet ; ici seulement s'il concerne tout le projet.
 

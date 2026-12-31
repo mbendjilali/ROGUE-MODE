@@ -20,6 +20,7 @@ var pix := SubViewport.new(); var view := SubViewport.new(); var panes := SubVie
 var lens := Camera3D.new()
 var decor: RefCounted
 var shown := TextureRect.new(); var glass := Node2D.new(); var marks := Node2D.new()
+var _met := {}; var said := {}             # les faucheurs : depuis quand elle est près d'eux, et ce qu'ils disent
 var lift := {}                             # hauteur de chaque fenêtre
 var photo := false
 var _down := false; var _quit := false
@@ -65,7 +66,7 @@ func start(tall: float) -> void:
 	if decor: decor.root.queue_free()
 	decor = Decor.new(); decor.paper = paper; pix.add_child(decor.root); decor.build()
 	for v: SubViewport in [under_, under_is]: v.get_child(0).world = w; v.get_child(0).queue_redraw(); v.render_target_update_mode = SubViewport.UPDATE_ONCE
-	for k: Array in [["board", under_.get_texture()], ["board_is", under_is.get_texture()], ["life", main.get_node("Life").get_texture()], ["here", cam], ["bulb_z", Rules.BULB]]: paper.set_shader_parameter(k[0], k[1])
+	for k: Array in [["board", under_.get_texture()], ["board_is", under_is.get_texture()], ["life", main.get_node("Life").get_texture()], ["here", cam], ["bulb_z", Rules.BULB], ["world_size", Floor.SHEET]]: paper.set_shader_parameter(k[0], k[1])
 	var at := PackedVector4Array(); var z := PackedVector2Array()
 	for s: Array in Rules.stairs() if tall > 0 else []: at.append(Vector4(s[0].x + cam.x, s[0].y + cam.y, s[1].x + cam.x, s[1].y + cam.y)); z.append(Vector2(s[2], s[3]))
 	paper.set_shader_parameter("nt", at.size()); at.resize(64); z.resize(64); paper.set_shader_parameter("step_at", at); paper.set_shader_parameter("step_z", z)
@@ -91,7 +92,7 @@ static func under(s: Vector2) -> Vector2:
 
 func step(dt: float) -> void:
 	time += dt; w.steer = main._steering() if not photo else Vector2.ZERO
-	w.frame(dt)
+	w.frame(dt); decor.work(time); _chat(dt)
 	var r: Node2D = main.realm; r.cam = cam; r.position = -cam; r.shift = cam; r.step(dt)
 	if not photo: main.sound.follow_world(w, dt)
 	_draw_all()
@@ -101,7 +102,7 @@ func _draw_all() -> void:
 	lens.position = Vector3(e.x, -e.y, Decor.H); lens.set_frustum(LOW.y * 3 * k, Vector2(mid.x - e.x, e.y - mid.y) * k, near, 6000)
 	var lamps := w.lamps.filter(func(l: World.Lamp) -> bool: return l.off <= 0 and Rect2(cam, World.SCREEN).grow(l.r).has_point(l.at)).slice(0, 6)
 	var light := PackedVector4Array(); var bulb := PackedVector4Array()
-	for l: World.Lamp in lamps: var z: float = Rules.ground(l.at); var s := seen(l.at, z); light.append(Vector4(l.at.x, l.at.y, l.r, z + Rules.BULB)); bulb.append(Vector4(s.x, s.y, 1, 0))
+	for l: World.Lamp in lamps: var z: float = Rules.ground(l.at); var s := seen(l.at, z + Rules.BULB - 2); light.append(Vector4(l.at.x, l.at.y, l.r, z + Rules.BULB)); bulb.append(Vector4(s.x, s.y, 1, 0))
 	light.resize(6); bulb.resize(6)
 	var box := PackedVector4Array(); for b in w.wins: if box.size() < 8 and Rect2(cam, World.SCREEN).grow(300).intersects(Rect2(b.x, b.y, b.w, b.h)): box.append(Vector4(b.x, b.y, b.w, b.h))
 	var nb := box.size(); box.resize(8)
@@ -138,9 +139,21 @@ func _marks() -> void:
 		var p := stand(t.at) + Vector2(0, 4 * sin(time * 2.2)); for r: float in [58, 40, 25]: marks.draw_circle(p, r * (1 + .05 * sin(time * 3)), Color("#cfdcff", .09))
 		marks.draw_rect(Rect2(p - Vector2(17, 22), Vector2(34, 44)), Color("#10131f")); marks.draw_rect(Rect2(p - Vector2(14, 19), Vector2(28, 38)), Color("#cfdcff"))
 		for i in 4: marks.draw_rect(Rect2(p + Vector2(-9, -12 + i * 7), Vector2([18, 13, 18, 9][i], 3)), Color("#5a6690"))
+	for i in decor.reapers.size(): if said.get(i, ""): var r: Array = decor.reapers[i]; _bubble(seen(r[7], r[6] + 72), said[i])
 	if not photo and time < 14: marks.draw_string(MONO, Vector2(60, 862), "click or arrows: walk     drag the window     H: flat or heights     R: again     Esc: quit", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#f3ece2", clampf(14 - time, 0, 1)))
 	var last := w.at; var far := 0.0
 	for p in w.path_left(): far += last.distance_to(p); last = p; if far > 26: far = 0; marks.draw_rect(Rect2(stand(p) - Vector2(2.5, 2.5), Vector2(5, 5)), Color("#8fb4ff", .55))
+
+## Ce que disent les faucheurs. De près, ils regardent si elle est sur leur liste.
+func _chat(dt: float) -> void:
+	for i in decor.reapers.size():
+		var r: Array = decor.reapers[i]; var close: bool = (r[7] as Vector2).distance_to(w.at) < 170; _met[i] = _met.get(i, 0.0) + dt if close else 0.0
+		var m: float = _met[i]; said[i] = ("not on my list." if m < 2.6 else "not yet." if m < 5.0 else "") if close else ["thread 214. no reply.", "snip.", "sorry."][i] if r[8] < 3.0 else ""
+
+func _bubble(p: Vector2, text: String) -> void:
+	p.y = maxf(p.y, 92); var s := MONO.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24); var b := Rect2(p - Vector2(s.x / 2 + 10, 30), Vector2(s.x + 20, 28))
+	marks.draw_rect(b.grow(2), Color("#141020")); marks.draw_rect(b, Color("#ece6f8")); marks.draw_colored_polygon(PackedVector2Array([p + Vector2(-6, -3), p + Vector2(6, -3), p + Vector2(0, 7)]), Color("#ece6f8"))
+	marks.draw_string(MONO, b.position + Vector2(10, 21), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("#3a3050"))
 
 # ---------- le joueur ----------
 

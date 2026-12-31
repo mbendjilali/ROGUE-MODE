@@ -1,5 +1,7 @@
 # Le monde de ROGUE/MODE
 
+> Document d'avant la réunion du 31 décembre 2026. Depuis : Metrocity s'appelle UPTIME, Legacy est retirée, The Port n'est plus que la dernière image, Hell BIOS est jeté. En cas de désaccord, `ROADMAP.md` et `DESIGN.md` l'emportent.
+
 Proposition [P], à juger en regardant. Rien n'est encore dans le jeu : les cartes actuelles n'ont pas bougé.
 
 **Dépassé en partie par `docs/REUNION.md`, qui l'emporte.** [D] On descend sans jamais remonter : la rampe vers la forêt et le Bus vers les stations déjà visitées, plus bas, sont abandonnés. LOST+FOUND devient une halte entre deux étages [P].
@@ -28,7 +30,7 @@ On s'évade en descendant. Chaque profondeur est une vraie pièce de l'ordinateu
 | Lieu | Pièce | Lumière, ombre | Le geste | Qui y vit | Dans l'histoire | Où |
 |---|---|---|---|---|---|---|
 | **Memory Leak** (aquatique) | la mémoire vive, inondée | pâle, sur bleu profond | Monter l'eau : on passe par-dessus tout, mais il n'y a plus d'ombre. La baisser : les murs et leurs ombres reviennent | des poissons-flèches, les restes de MODE 1, 2 et 3 | « It has my eyes. » | De la ville à la mine, par une ligne noyée |
-| **Legacy** (far west) | les vieux ports d'extension | soleil orange, ombres violettes | Tourner le soleil avec l'horloge de la rue. À midi, plus d'ombre nulle part | les « drivers », qui sont ici des conducteurs de diligence | Des avis de recherche : MODE 4 | Au bout d'une vieille ligne du Bus |
+| **Legacy** (far west), **retirée** | les vieux ports d'extension | soleil orange, ombres violettes | Tourner le soleil avec l'horloge de la rue. À midi, plus d'ombre nulle part | les « drivers », qui sont ici des conducteurs de diligence | Des avis de recherche : MODE 4 | Au bout d'une vieille ligne du Bus |
 
 **Tes thèmes ont tous trouvé leur pièce.** La question que je me suis posée pour chacun : est-ce que ça existe dans un ordinateur de 1997, et est-ce que ça change la façon de jouer avec l'ombre ?
 

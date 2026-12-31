@@ -18,14 +18,14 @@ Autour de la table : Moussa, qui décide ; le level designer (L.D.) ; le directe
 | **Data Mine** | La proposition la plus forte. À pousser plus loin |
 | Metrocity | Superbe : le panneau publicitaire, la hauteur des tours, les niveaux. Mais elle pourrait venir d'un autre jeu. Le nom est à changer |
 | Memory Leak | Où sont les emplacements mémoire ? À refaire |
-| Legacy, The Port | À refaire, ou à retirer |
+| Legacy, The Port | À refaire, ou à retirer. Ensuite, au choix du studio : Legacy est retirée, The Port n'est plus que la dernière image |
 | Hell BIOS | **À jeter** |
 
 Du matériel se voit un peu partout (ventilateurs, etc.) : discutable, puisqu'on est du code. Dans la visionneuse, la lumière touche des choses qui ne sont pas à son étage : à corriger plus tard.
 
 ## Proposé par le L.D. et le D.A., d'accord entre eux [P]
 - **Une règle :** rien n'est fait de matière, tout est fait de ce qu'un ordinateur de 1997 sait afficher : fenêtres, barres, blocs, lettres. Si une forme bouge, c'est qu'un programme travaille.
-- **La ville**, nom proposé : UPTIME. Chaque tour est un programme, chaque étage une fenêtre ouverte. Une tâche commence, un étage s'ajoute et son ombre s'allonge. Les rues sont des files d'attente vers une place où un seul passe à la fois. Le métro est une barre de progression.
+- **La ville** s'appelle UPTIME [D]. Les files de petits porteurs sont à elle, pas à la forêt [D]. Chaque tour est un programme, chaque étage une fenêtre ouverte. Une tâche commence, un étage s'ajoute et son ombre s'allonge. Les rues sont des files d'attente vers une place où un seul passe à la fois. Le métro est une barre de progression.
 - **La mémoire :** des cases numérotées. Vide, une case est un sol pâle, sans abri ; pleine, elle fait de l'ombre. La fuite est un programme qui prend sans jamais rendre : il fait des abris, puis il emmure.
 - **Le fond**, à la place de l'enfer : le démarrage. Un fond gris, éclairé, plein de lettres debout. ROGUE relit la machine ligne par ligne, et ce qu'il a vérifié devient noir, donc sûr : on avance dans son dos.
 - **Le noir veut dire « à l'abri »**, partout, sans exception.

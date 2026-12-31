@@ -33,7 +33,7 @@ Une idée qui n'en sert aucun n'entre pas dans le jeu.
 - Au début, une **orbe bleue**, avec les mêmes yeux qu'une fois éveillée. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle s'enflamme et se couvre de glitchs.
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
-[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte. [D] Version B : mince, deux lignes de texte, et un bouton s'éteint à chaque tiers d'usure.
+[D] **MODE 4 éveillée, dessinée par Moussa** (30 décembre 2026 ; dessin retiré par Moussa, la description fait foi) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte. [D] Version B : mince, deux lignes de texte, et un bouton s'éteint à chaque tiers d'usure.
 [D] **Éveillée, elle est bleue**, comme sur ce dessin.
 [D] Du dessin, on garde **le bleu et le bouclier**. On abandonne la couronne de flammes, le curseur dentelé et sa petite traînée blanche : son épée est le curseur d'origine. Le personnage doit être plus « péchu », plus cool.
 
@@ -58,7 +58,8 @@ Une idée qui n'en sert aucun n'entre pas dans le jeu.
 - [D] Il n'éclaire jamais toute la carte, seulement une zone. L'ombre, ce sont les parties du PC qu'il n'est pas en train d'analyser.
 - [D] **Son œil est ambré, avec une pupille ronde, tant qu'il ne voit pas MODE 4.** À l'alerte seulement, il devient l'œil fendu, rouge et maléfique.
 
-[D] **ROGUE paroxysmique, dessiné par Moussa** (`docs/dessins/rogue-paroxysmique.png`, 30 décembre 2026) : l'œil devenu une masse de flammes rouges au contour bordeaux, pupille fendue, lignes de balayage noires, gueule à crocs blancs, plusieurs faisceaux qui partent de la pupille, braises rouges et blanches autour.
+[D] **ROGUE paroxysmique ne se voit nulle part avant l'affrontement final.** Ni lui, ni un morceau de lui : pas de gueule, de flammes, d'œil rouge déchiré ou de faisceaux multiples dans un autre lieu, une affiche, un rêve ou un ennemi. « Je ne veux jamais le voir ailleurs. »
+[P] Son image est fixée une fois : `docs/propositions/rogue-paroxysmique.png`, source `tools/paroxysme/`, que le jeu ne charge pas. On n'y touche plus avant la dernière étape. Il sort de l'œil calme : la pupille se fend, la fente descend et se déchire en gueule, l'anneau d'ambre éclate et tourne autour de lui en morceaux. Flammes rouges au contour bordeaux, sans symétrie, lignes de balayage manquantes, sept regards qui partent dans tous les sens, braises rouges et blanches.
 [P] C'est sa forme de boss, à Hell BIOS. Les faisceaux y tournent, et les secteurs sombres entre eux sont les seuls abris.
 
 [P], en place : l'orbe bleue des débuts ne craint rien, elle est elle-même lumineuse. La lumière ne devient dangereuse qu'à l'éveil : le joueur voit la même lampe changer de sens.
@@ -201,7 +202,7 @@ Propositions [P] :
 | **Data Mine** [D] | Le disque dur | Des galeries. La tête de lecture balaie en cercle ; on remet les blocs en ordre pour ouvrir la voie | Blanche, tournante |
 | Memory Leak [P] | La mémoire vive | Région inondée, dont l'eau monte et descend. Ce qu'on quitte des yeux est oublié et reprend sa place. Les restes de MODE 1, 2 et 3 y vivent | Reflets bleutés, mouvants |
 | Le fond, à la place de Hell BIOS, **jeté** [D] | Le démarrage [P] | Une page éclairée, des mots debout. ROGUE la relit ; ce qu'il a relu devient noir, donc sûr. Parfois, il se retourne | Blafarde, puis rouge |
-| The Port [P] | Le modem | Port de mer, au sens propre : là où la bouteille est arrivée, et par où l'on part | Une aube |
+| La sortie, reste de The Port [P] | Le modem | Plus une région : la dernière image, par où l'on part | Une aube |
 
 Autres idées [P] : **le Bus**, une ligne de nuit qui relie les régions ; les **caches**, nom des lieux secrets ; **la corbeille**, cimetière des programmes supprimés.
 
@@ -285,7 +286,7 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 ### À la sortie d'une région
 [D] Tout doit être à l'écran et compréhensible avant que le combat commence. Pendant une poursuite, ce qui se bat hors de l'écran est signalé par une flèche au bord.
 
-[D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (`docs/dessins/arene.png`, 30 décembre 2026) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
+[D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (30 décembre 2026 ; dessin retiré par Moussa, la description fait foi) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
 - **L'entrée**, 5 s la première fois, 2 s ensuite : la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge comme un empereur. [D] **Le Gatekeeper se décroche du processeur : il en est une pièce.** Il y dort à plat, ses broches sautent une à une, puis il s'arrache. Le trou reste.
 - [D] **La foule est en délire**, et ce sont de petits robots, ni un souffle, ni une boucle. [P], en place : sifflements, gazouillis et râles, dans l'esprit de R2D2 sans le copier, dans l'aigu et sur les côtés. Pour qu'on ne les prenne pas pour le Gatekeeper, ils parlent toujours à plusieurs, réagissent un temps après le coup, un gradin puis l'autre, et se taisent dès qu'il prépare une attaque ou s'arrache. À l'écran : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
 - **La lumière** : un projecteur la suit, plus lent qu'elle. Il empêche de camper, il ne gagne pas le combat à lui seul. Il s'énerve si elle ne fait que courir. Les deux blocs donnent la seule ombre : un choc du Gatekeeper les fend, le suivant les brise.

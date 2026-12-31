@@ -1,12 +1,12 @@
 extends DepthPlace
-## Metrocity : la carte mère. Une ville de puces, vue depuis ses toits ; le Bus passe au-dessus, et son ombre avec lui.
+## UPTIME : la carte mère. Une ville de puces, vue depuis ses toits ; le Bus passe au-dessus, et son ombre avec lui.
 
 const RAIL_A := Vector2(-300, 380)
 const RAIL_B := Vector2(2700, 760)
 const HIGH := 190.0
 
 func _init() -> void:
-	title = "METROCITY"; sub = "the mainboard. everyone works, nobody looks up"
+	title = "UPTIME"; sub = "the mainboard. everyone works, nobody looks up"
 	eye = Vector2(800, 1010); bounds = Rect2(150, 60, 2150, 1300); start = Vector2(400, 330); her = Vector2(668, 892); look = Vector2(.8, .3)
 	says = "that is me. on their roof."; slide = -96
 	mood = {sky = Color(.50, .47, .70), face = Color(.56, .44, .66), flank = Color(.28, .26, .46), mist = Color(.07, .11, .25), abyss = Color(.10, .20, .32), abyss_b = Color(.36, .10, .25), thick = 1.05, bottom = 1100.0, over_ = .42,

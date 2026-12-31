@@ -4,6 +4,7 @@ paths:
   - "game/depths.tscn"
   - "tools/monde/**"
   - "tools/volumes/**"
+  - "tools/paroxysme/**"
   - "docs/monde/**"
 ---
 # Plans et essais hors du jeu
@@ -14,9 +15,11 @@ paths:
 
 ## Fichiers
 - `depths/`, `depths.tscn` : une visionneuse des huit lieux proposés (`Voir les profondeurs.bat`), à part du jeu, sans aucune règle. `boot.gd` et `boot.gdshader`, touche 6 : le fond de la machine, qui remplace Hell BIOS. Un lieu par fichier, sur `place.gd` ; de vrais volumes, rendus en 536 × 302. À retirer si Moussa refuse la proposition.
-- Le fond : `live` fige tout une ligne sur deux (`HOLD`) ; `mood.rogue.evil` et `near` disent à la visionneuse de rougir l'œil et d'approcher l'image. Le bord du noir est calculé dans `_run` et dans le shader (`unread`) : changer l'un oblige à changer l'autre.
-- `tools/volumes/` : `carte.gd`, la clairière (arbres, sentier, lampes) ; `regles.gd`, qui étend `World` : falaises, escaliers, une marche fait de l'ombre et arrête la lumière ; `sous_bois.gd`, le sol peint ; `decor.gd`, les volumes ; `sol.gdshader`, le même calcul d'ombre que `regles.gd`, à changer ensemble (l'essai compte les cases en désaccord).
+- Le fond : ROGUE y reste l'œil calme. Deux HANDLERS (`_handler`, `_crawl`) ; pendant que celui du noir tape, `hush` fige les petits programmes et MODE 4. Le bord du noir est calculé dans `_run` et dans le shader (`unread`) : changer l'un oblige à changer l'autre.
+- `tools/volumes/` : `carte.gd`, la clairière (arbres, sentier, lampes, `DEAD` et `REAPERS` : threads morts et faucheurs) ; `regles.gd`, qui étend `World` : falaises, escaliers, une marche fait de l'ombre et arrête la lumière ; `sous_bois.gd`, le sol peint et l'alphabet 3 × 5 que le shader relit (`GLYPHS`, `LETTERS`, `letter()`) ; `decor.gd`, les volumes, dont ceux qui bougent (`work`) ; `sol.gdshader`, le même calcul d'ombre que `regles.gd`, à changer ensemble (l'essai compte les cases en désaccord).
+- `tools/paroxysme/` : la planche de ROGUE paroxysmique, 3 s (commande en tête de `planche.gd`). Réservé à l'affrontement final [D] : rien n'en est repris ailleurs, et on n'y touche plus une fois acceptée.
 
 ## Pièges déjà rencontrés
 - Une hauteur se lit à une falaise vue de face, haut de l'écran vers le haut. Vue de dessus, une marche n'est qu'un trait.
 - Un feuillage posé au sol fait une boule : lever la couronne et montrer le tronc.
+- `decor.gd` : `_done()` doit vider ses tableaux, sinon chaque objet mobile emporte tout le décor d'avant.

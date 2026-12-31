@@ -14,6 +14,8 @@ var _is := Vector4.ZERO                    # nature, rien, hauteur du sol à son
 var _of := Vector2.ZERO                    # le milieu de l'objet
 var _tint := 0.0
 var _r := RandomNumberGenerator.new()
+var _foot := 0.0                          # hauteur du sol sous les boîtes à venir
+var reapers: Array = []
 
 func point(p: Vector3, n: Vector3, uv: Vector2, k: float) -> void:
 	_v.append(Vector3(p.x, -p.y, p.z)); _n.append(Vector3(n.x, -n.y, n.z)); _u.append(uv); _a.append_array([_is.x, k, _is.z, _is.w]); _b.append_array([_of.x, _of.y, _tint, 0])
@@ -38,6 +40,7 @@ func _done() -> void:
 	a[Mesh.ARRAY_VERTEX] = _v; a[Mesh.ARRAY_NORMAL] = _n; a[Mesh.ARRAY_TEX_UV] = _u; a[Mesh.ARRAY_CUSTOM0] = _a; a[Mesh.ARRAY_CUSTOM1] = _b; a[Mesh.ARRAY_INDEX] = _i
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 	var o := MeshInstance3D.new(); o.mesh = m; o.material_override = paper; o.extra_cull_margin = 16384; root.add_child(o)
+	_v = PackedVector3Array(); _n = PackedVector3Array(); _u = PackedVector2Array(); _a = PackedFloat32Array(); _b = PackedFloat32Array(); _i = PackedInt32Array()
 
 func build() -> void:
 	var from: Vector2 = Rules.HERE; var t: float = Rules.STEP * Rules.tall; _r.seed = 8
@@ -49,28 +52,94 @@ func build() -> void:
 		for a: PackedVector2Array in Geometry2D.clip_polygons(all, low): for b: PackedVector2Array in Geometry2D.clip_polygons(a, high): lid(b, 0)
 		for a: PackedVector2Array in Geometry2D.intersect_polygons(all, low): lid(a, -t)
 		for a: PackedVector2Array in Geometry2D.intersect_polygons(all, high): lid(a, t)
-		_is = Vector4(7, 0, 0, 0)
-		for r: Array in Rules.RAMPS:
-			var b := Rect2(r[0].position + from, r[0].size); var c := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
-			quad([0, 1, 2, 3].map(func(i: int) -> Vector3: return Vector3(c[i].x, c[i].y, r[1] + (Rules.STEP if i < 2 else 0.0))), Vector3(0, 0, 1), c, [0, 1, 1, 0])
+		_is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0
+		for r: Array in Rules.RAMPS: _cascade(Rect2(r[0].position + from, r[0].size), r[1])
 		for s: Array in Rules.stairs(): _face(s[0] + from, s[1] + from)
 	for i in Carte.TREES.size(): _tree(Carte.TREES[i], i)
 	for i in Carte.BUSHES.size():
 		var b: Array = Carte.BUSHES[i]; var c: Vector2 = b[0] + from
 		_crown(c, Rules.ground(c), b[1] * 1.25, 34, Floor.crown_at(Carte.TREES.size() + i), b[1] * 1.7, 9)
+	for l: Array in Carte.LAMPS: _lamp(l[0] + from)
 	_grass()
 	_done()
+	for q: Array in Carte.REAPERS: reapers.append(_reaper(q))
+
+# ---------- ce qui est construit : marches, réverbères, fenêtres, faucheurs ----------
+## Une boîte de couleur unie. p : son coin en haut à gauche et en bas. glow : ce qu'elle éclaire toute seule ; kind 12 : un curseur, qui clignote.
+func _box(p: Vector3, s: Vector3, c: Color, glow := 0.0, kind := 9.0) -> void:
+	_is = Vector4(kind, 0, _foot, glow); _of = Vector2(c.r, c.g); _tint = c.b; _block(p, s)
+func _block(p: Vector3, s: Vector3, front := Rect2(), top := Rect2()) -> void:
+	var q := p + s; var no := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]; const K := [1, 1, 0, 0]
+	var f := _corners(front); var t := _corners(top)
+	quad([Vector3(p.x, p.y, q.z), Vector3(q.x, p.y, q.z), Vector3(q.x, q.y, q.z), Vector3(p.x, q.y, q.z)], Vector3(0, 0, 1), t if top.has_area() else no, [1, 1, 1, 1])
+	quad([Vector3(p.x, q.y, q.z), Vector3(q.x, q.y, q.z), Vector3(q.x, q.y, p.z), Vector3(p.x, q.y, p.z)], Vector3(0, 1, 0), f if front.has_area() else no, K)
+	for x: float in [p.x, q.x]: quad([Vector3(x, p.y, q.z), Vector3(x, q.y, q.z), Vector3(x, q.y, p.z), Vector3(x, p.y, p.z)], Vector3(signf(x - p.x - 1), 0, 0), f if front.has_area() else no, K)
+static func _corners(b: Rect2) -> Array: return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
+
+## Un escalier : cinq fenêtres en cascade. Le devant d'une marche est sa barre de titre, le dessus est la fenêtre, usée par les pas.
+func _cascade(b: Rect2, z: float) -> void:
+	const N := 5; var deep := b.size.y / N; var high: float = Rules.STEP / N
+	for i in N:
+		var y := b.end.y - i * deep; var x := b.position.x + (i - 2) * 2.0
+		_block(Vector3(x, b.position.y, z), Vector3(b.size.x, y - b.position.y, (i + 1) * high - 5))
+		_block(Vector3(x - 3, y - deep - 2, z + i * high), Vector3(b.size.x + 6, deep + 5, high), Rect2(Floor.bar_at(i), Vector2(Floor.BAR * 3)), Rect2(Floor.bar_at(N), Vector2(Floor.BAR * 3)))
+
+## Un réverbère : un socle, un mât, une lanterne à quatre vitres, et la lumière qui tombe. L'ampoule est à la hauteur que dit la règle.
+func _lamp(c: Vector2) -> void:
+	var z: float = Rules.ground(c); var b: float = Rules.BULB; _foot = z; var iron := Color("#2c3448"); var pale := Color("#5c6a90")
+	_box(Vector3(c.x - 11, c.y - 9, z), Vector3(22, 18, 5), iron); _box(Vector3(c.x - 7, c.y - 6, z + 5), Vector3(14, 12, 7), pale)
+	_box(Vector3(c.x - 3.5, c.y - 3.5, z + 12), Vector3(7, 7, b - 24), iron); _box(Vector3(c.x - 6, c.y - 5, z + 40), Vector3(12, 10, 4), pale)
+	_box(Vector3(c.x - 13, c.y - 11, z + b - 12), Vector3(26, 22, 4), pale)
+	_box(Vector3(c.x - 11, c.y - 9, z + b - 8), Vector3(22, 18, 26), Color(1, .80, .44), 1)
+	for x: float in [-13, 10]: for y: float in [-11, 8]: _box(Vector3(c.x + x, c.y + y, z + b - 8), Vector3(3, 3, 26), iron)
+	for i in 4: var w := 34.0 - i * 9; _box(Vector3(c.x - w / 2, c.y - w * .44, z + b + 18 + i * 5), Vector3(w, w * .88, 5), pale if i == 0 else iron)
+	_ring(c, 11, z, 74, z + 1, 0, 13, z + b - 12, 1, 0)
+
+## Une fenêtre a poussé dans le feuillage.
+func _pane(c: Vector2, z: float, what: int) -> void:
+	_is = Vector4(10, 0, z, 0); _of = c; _tint = 0; var s := Vector2(Floor.PANEL * 3) * Vector2(1, 1.25)
+	var up := Vector3((Rules.HERE.x + 800 - c.x) * s.y / H, 0, s.y); var a := Vector3(c.x - s.x / 2, c.y, z); var b := a + Vector3(s.x, 0, 0)      # inclinée pour rester droite à l'écran
+	quad([a + up, b + up, b, a], Vector3(0, 1, 0), _corners(Rect2(Floor.panel_at(what), Vector2(Floor.PANEL * 3))), [1, 1, 0, 0])
+
+## Un faucheur : une pèlerine, deux yeux, et les ciseaux de « Couper », plus grands que lui. Rend [corps, lame, lame, arbre, travail, dépôt, hauteur, où il est, son heure].
+func _reaper(q: Array) -> Array:
+	var from: Vector2 = Rules.HERE; var z: float = Rules.ground(q[1] + from); _foot = z; var coat := Color("#b4a4d8"); var o := []
+	for i in 4: var w := 34.0 - i * 4; _box(Vector3(-w / 2, -w * .36, i * 9), Vector3(w, w * .72, 9), coat.darkened(.34 - .1 * i), .22)
+	_box(Vector3(-13, -10, 36), Vector3(26, 20, 19), coat.lightened(.10), .28); _box(Vector3(-9, -7, 55), Vector3(18, 13, 5), coat, .28); _box(Vector3(-4, -6, 60), Vector3(8, 8, 6), coat, .28); _box(Vector3(-9, 9, 38), Vector3(18, 2, 13), Color("#141020"))
+	for x: float in [-6, 3]: _box(Vector3(x, 11, 42), Vector3(3.5, 1, 6), Color("#f4f0ff"), 1)
+	for i in 5: _box(Vector3(-20 + i * 2, -14 + i, 20 + i * 5), Vector3(38, 3, 3), Color("#c8c8d0").darkened(i * .08))      # son fagot de fils
+	_done(); o.append(root.get_child(-1))
+	for s: float in [-1, 1]:
+		_box(Vector3(0, -2.5, 0), Vector3(40, 5, 4), Color("#e4ecf4") if s > 0 else Color("#b8c4d4"), .4)
+		for r: Array in [[-24, -s * 3 - 2, 24, 4], [-24, -s * 15 - 2, 16, 4], [-24, minf(-s * 3, -s * 15), 4, 12], [-11, minf(-s * 3, -s * 15), 4, 12]]: _box(Vector3(r[0], r[1], 0), Vector3(r[2], r[3], 5), Color("#f0a0e8"), .4)
+		_done(); o.append(root.get_child(-1))
+	return o + [q[0], q[1] + from, q[2] + from, z, q[1] + from, 0.0]
+
+## Ils coupent, portent, reviennent. dt n'y change rien : tout se lit dans l'heure.
+func work(time: float) -> void:
+	for i in reapers.size():
+		var r: Array = reapers[i]; var t := fposmod(time + i * 3.7, 11.0); var k := smoothstep(4.0, 6.2, t) * (1 - smoothstep(8.4, 10.6, t)); var at: Vector2 = r[4].lerp(r[5], k)
+		var moving := k > .01 and k < .99; var snip := absf(sin(t * 3.2)) if t < 3.6 else .12; var tree: Vector2 = Carte.TREES[r[3]][0] + Rules.HERE; var hop := absf(sin(time * 9)) * 4 if moving else 0.0
+		(r[0] as Node3D).position = Vector3(at.x, -at.y, r[6] + hop)
+		var aim: float = (tree - at).angle() if t < 4 else (r[5] - r[4]).angle() if t < 8.4 else (r[4] - r[5]).angle(); var hold := at + Vector2.from_angle(aim) * 12 + Vector2(0, 14)
+		for j in 2: var b: Node3D = r[1 + j]; b.position = Vector3(hold.x, -hold.y, r[6] + 26 + hop); b.scale = Vector3.ONE * 1.35; b.rotation.z = -aim + (.05 + .45 * snip) * (1 if j else -1)
+		r[7] = at; r[8] = t
 
 ## Un arbre à threads, entier : des fils sortent de terre, se tressent en tronc, montent, et retombent.
 func _tree(t: Array, i: int) -> void:
 	var c: Vector2 = t[0] + Rules.HERE; var z: float = Rules.ground(c); var r: float = t[1]; const M := 9
-	var high: float = t[3] + 24
+	var high: float = t[3] + 24; var dead := i in Carte.DEAD
+	if dead: high = 150
 	for j in M:
 		var u := j / float(M); var w := (j + 1) / float(M)
-		_ring(c, 2, z, r * (.40 + .64 * pow(1 - u, 4.0)), z + high * u, u, r * (.40 + .64 * pow(1 - w, 4.0)), z + high * w, w, t[6])
+		_ring(c, 2, z, r * (.40 + .64 * pow(1 - u, 4.0)), z + high * u, u, r * (.40 + .64 * pow(1 - w, 4.0)), z + high * w, w, 4.0 if dead else float(t[6]))
+	if dead:                                 # quelques fils gris pendent encore, et une fenêtre qui ne répond plus
+		for q: Array in [[.62, 74.0], [.40, 104.0]]: _ring(c, 5, z, 74 * q[0], z + q[1], 0, 9, z + 156, 1, 4.1)
+		_pane(c + Vector2(0, 40), z + 92, Floor.PANELS.size() - 1); return
 	if t[2] == Carte.WIDE:
 		for q: Array in [[1.0, -26.0, .34], [.90, 2.0, .52]]: _ring(c, 5, z, t[4] * q[0], z + t[3] + q[1], 0, t[4] * .80, z + t[3] + t[5] * q[2] + 8, 1, t[6] + .3)      # les fils retombent tout autour
-		_crown(c, z + t[3], t[4], t[5], Floor.crown_at(i), minf(t[4], 88), 22, .34); return
+		_crown(c, z + t[3], t[4], t[5], Floor.crown_at(i), minf(t[4], 88), 22, .34)
+		_pane(c + Vector2(0, t[4] + 9), z + t[3] - 34, i % (Floor.PANELS.size() - 1)); return
 	const N := 7
 	for j in N:                              # chaque jupe couvre le haut de celle d'en dessous
 		var u := j / float(N); var foot: float = z + t[3] + t[5] * u * .86; var wide: float = t[4] * (1 - u * .86)
@@ -99,6 +168,12 @@ func _grass() -> void:
 			var x := c.x + (k - 1.5) * 4.5; var tip := x + (k - 1.5) * 3 + _r.randf_range(-3, 3); var o := _v.size(); var tall := _r.randf_range(16, 32)
 			for q: Array in [[Vector3(x - 1.8, c.y, z), 0.0], [Vector3(x + 1.8, c.y, z), 0.0], [Vector3(tip, c.y, z + tall), 1.0]]: point(q[0], Vector3(0, 1, 0), c, q[1])
 			_i.append_array([o, o + 1, o + 2])
+
+	for i in 46:                             # et parmi eux, des curseurs de texte, qui attendent qu'on écrive
+		var p := Vector2(_r.randf_range(20, 1580), _r.randf_range(210, 890)); var c: Vector2 = p + Rules.HERE
+		if Carte.on_path(p) < 46 or Rules.RAMPS.any(func(q: Array) -> bool: return (q[0] as Rect2).grow(24).has_point(p)) or Carte.TREES.any(func(t: Array) -> bool: return p.distance_to(t[0]) < t[1] + 14) or Rules._on_a_step(c + Vector2(0, 9)): continue
+		_foot = Rules.ground(c); var tone := Color(.92, 1, .90); var beat := .5 + .5 * _r.randf()
+		for q: Array in [[-1.5, 0, 3, 33], [-6, 0, 12, 4], [-6, 33, 12, 4]]: _box(Vector3(c.x + q[0], c.y, _foot + q[1]), Vector3(q[2], 2, q[3]), tone, beat, 12)
 
 ## La paroi d'une marche : là où le sol n'est pas à la même hauteur des deux côtés du trait.
 func _face(a: Vector2, b: Vector2) -> void:

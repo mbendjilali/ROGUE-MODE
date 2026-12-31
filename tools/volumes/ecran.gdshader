@@ -25,10 +25,8 @@ void fragment() {
 	vec2 P = UV * vec2(1600., 900.);
 	vec3 c = texture(relief, (floor((P + slip) / 3.) + .5) / vec2(536., 302.)).rgb;
 	for (int i = 0; i < nl; i++) {
-		float q = length(bulb[i].xy - P), r = length(bulb[i].xy - P + vec2(4., 5.));
-		c += vec3(1., .62, .28) * .34 * exp(-max(q - 15., 0.) / 16.);
-		c = mix(c, vec3(.16, .12, .14), smoothstep(24., 22.6, q));
-		c = mix(c, mix(vec3(1., .72, .36), vec3(1.25, 1.12, .92), smoothstep(16., 2., r)), smoothstep(17.6, 16.2, q));
+		float q = length((bulb[i].xy - P) * vec2(1., .9));      // la lanterne est en volume : ici, seulement son éclat
+		c += vec3(1., .62, .28) * (.16 * exp(-max(q - 12., 0.) / 18.) + .07 * exp(-q / 70.));
 	}
 	vec4 w = texture(panes, UV);
 	c = mix(c, w.rgb / max(w.a, .001), w.a);

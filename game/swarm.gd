@@ -287,7 +287,7 @@ func _talk(dt: float, her: Vector2, view: Rect2) -> void:
 		if scare > 0 or not view.has_point(words_at): words_t = 0
 		return
 	_wait -= dt
-	if _wait > 0 or scare > 0: return
+	if _wait > 0 or scare > 0 or lanes.is_empty(): return
 	_wait = .5
 	for turn in 12:
 		var l := lanes[_r.randi_range(0, lanes.size() - 1)]; var i := _r.randi_range(0, l.s.size() - 1); var p := l.spot(i)

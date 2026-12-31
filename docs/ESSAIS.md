@@ -6,6 +6,19 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Deuxième retour sur la forêt et le fond, 31 décembre 2026 (`retour-test/note-2.md`)
+Note globale : 13/20.
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Une vraie forêt, mais on ne se dit pas assez « je suis dans un software » | Conception | Même densité, autre matière : fenêtres, octets, lignes de code, boutons, curseurs | **Refait**, à juger |
+| Les files de petits porteurs iraient mieux dans UPTIME | Conception | Retirées de la forêt, gardées pour la ville. À leur place, trois faucheurs qui coupent les threads morts | **Refait**, à juger |
+| Les escaliers et les lumières ne font pas 3D | Réglage | De vraies marches, de vrais réverbères | **Refait**, à juger |
+| On comprend très bien le relief | | On n'y touche plus | Acquis |
+| Le fond dévoie ROGUE paroxysmique | Conception | Yeux, veines, page rouge et œil qui se retourne : retirés | **Retiré** |
+| « Des sbires monstrueux pourraient patrouiller ? » | Conception | Deux HANDLERS, dont un cherche MODE 4 par son nom | **Fait**, à juger |
+| Concevoir ROGUE paroxysmique une bonne fois, ne jamais le voir ailleurs | Conception | Une planche, hors du jeu, et une règle dans `DESIGN.md` | **Fait**, à juger |
+
 ## Retour de Moussa sur les trois images, 31 décembre 2026
 
 | Note | Cause | Ce qu'on en fait | État |
@@ -27,12 +40,12 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 | Hauteurs de sol dans Thread Forest | Dans l'essai, **pas dans le jeu** |
 | Carte du Gatekeeper pas en 3D | **Pas fait.** Étape 2 de la feuille de route |
 | Rework de l'intro | **Pas fait.** Étape 3 |
-| Metrocity : une ville où logent les programmes, un autre nom | **Pas fait.** Un nom proposé, aucune image |
+| Metrocity : une ville où logent les programmes, un autre nom | Elle s'appelle UPTIME. **Aucune image** |
 | Metrocity : la lumière touche des choses qui ne sont pas à son étage | **Pas corrigé là.** La règle existe dans l'essai de la forêt |
 | Memory Leak : où sont les emplacements mémoire ? | **Pas fait.** Une idée écrite, aucune image |
 | Data Mine : pousser plus loin | **Pas fait** |
 | LOST+FOUND : la mettre au thème | **Pas fait** |
-| Legacy, The Port | **Pas fait.** À retirer ou à refaire : Moussa décide |
+| Legacy, The Port | Legacy retirée ; du Port reste la sortie |
 | Hell BIOS, à jeter | **Jeté**, remplacé par le fond |
 | Du matériel visible un peu partout | Retiré de la forêt et du fond. **Pas ailleurs** |
 

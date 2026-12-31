@@ -3,8 +3,8 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 // Le fond de la machine (boot.gd) : une page grise, éclairée, et des lettres debout. ROGUE la relit ligne par ligne, et sa lumière part
 // de son œil. Le noir n'a que deux causes, une ligne déjà relue ou une ombre : les deux abritent. Rien d'autre n'est noir ici.
 // L'ombre est vraie : de chaque point du sol, un rayon remonte vers l'œil, et on regarde quelle lettre il traverse.
-// Dans le noir, des yeux : ceux de tout ce qui s'y cache. Ils se ferment tous juste avant que ROGUE se retourne.
-// CUSTOM1 : nature (10 une lettre, 11 un petit programme), bord gauche de sa case, et sa phase.
+// Dans le noir, les sbires : on ne voit d'eux que leurs mains, et la lueur froide de leur visage.
+// CUSTOM1 : nature (10 une lettre, 11 un petit programme, 12 un sbire, 13 son visage), bord gauche de sa case, et sa phase.
 
 uniform float now;
 uniform vec3 eye_at;                      // d'où vient la lumière : l'œil de ROGUE
@@ -18,9 +18,7 @@ uniform vec4 word_at[96];                 // x, y, largeur, hauteur debout
 uniform vec4 word_is[96];                 // sa place dans « ink », puis cubes par unité en largeur et en hauteur ; négatif : une fenêtre, pleine
 uniform float slip;                       // de combien la page a défilé
 uniform float beat;                       // le temps des anneaux
-uniform float rage;                       // 1 : il s'est retourné
-uniform float shut;                       // 1 : tous les yeux sont fermés
-uniform vec2 her;
+uniform vec3 face[2];                     // sous le visage de chaque sbire
 uniform vec3 paper = vec3(.56, .61, .60);
 uniform vec3 dark = vec3(.012, .012, .022);      // le seul noir du lieu
 
@@ -60,31 +58,6 @@ float shaded(vec3 p, float own) {
 	return 0.;
 }
 
-// des veines qui partent de l'œil et rampent sur la page
-float vein(vec2 q, float d) {
-	float a = atan(q.y, q.x) * 3.8197, o = 0.;      // vingt-quatre secteurs
-	for (float j = 0.; j < 2.; j++) {
-		float w = a * (1. + j) + 1.6 * (noise(vec2(d * .018 + j * 9., floor(now * 1.5) * .02)) - .5) + 1.1 * (noise(q * .035 + j * 7.) - .5);
-		float n = 24. * (1. + j), id = mod(floor(w), n), reach = (110. + 370. * h1(vec2(id, 3. + j))) * (1. + .5 * rage) * (.94 + .06 * sin(now * 5.));
-		o = max(o, step(abs(fract(w) - .5) * d * 6.2832 / n, 5.5 * (1. - d / reach)) * step(d, reach) * step(.5, h1(vec2(id, 8. + j))));
-	}
-	return o;
-}
-// deux points pâles, qui la regardent
-float eyes(vec2 P) {
-	vec2 q = vec2(P.x, P.y + slip - 24.), id = floor(q / vec2(84., 72.)); float r = h1(id + 3.7);
-	vec2 mid = (id + .5) * vec2(84., 72.) + floor(vec2(34. * (h1(id + 9.1) - .5), 8. * (h1(id + 5.3) - .5)) / 3.) * 3.;
-	vec2 real = vec2(mid.x, mid.y - slip + 24.);
-	if (r > .36 || distance(real, her) < 110.) { return 0.; }
-	float open = step(.07, fract(now * (.11 + .1 * r) + r * 17.)) * (1. - shut), big = 2.;
-	vec2 e = floor((q - mid) / 3.), to = sign(her - real) * step(vec2(30.), abs(her - real));
-	e.x = abs(e.x + .5) - .5;             // les deux yeux d'une même tête
-	vec2 u = e - vec2(3. + big, 0.); float s = sign(q.x - mid.x);
-	if (abs(u.x) > big || abs(u.y) > big || (abs(u.x) == big && abs(u.y) == big && big > 1.)) { return 0.; }
-	if (open < .5) { return 0.; }
-	return big > 1. && vec2(u.x * s, u.y) == to ? 0. : .45 + .55 * step(r, .2);
-}
-
 void vertex() {
 	is = CUSTOM1; vec3 V = VERTEX; vec3 o = (MODEL_MATRIX * vec4(0., 0., 0., 1.)).xyz; o.y = -o.y;
 	nor = NORMAL; nor.y = -nor.y; base = o.y; fell = 0.;
@@ -102,20 +75,19 @@ void fragment() {
 	vec2 pix = floor(FRAGCOORD.xy); float by = bayer(pix);
 	vec3 a = COLOR.rgb, c;
 	float s = unread(at.xy), d = distance(at.xy, eye_at.xy);
-	float k = floor((.40 + .66 * exp(-d * d / 230000.)) * (1. - .22 * rage) * 24. + by) / 24.;
+	float k = floor((.40 + .66 * exp(-d * d / 230000.)) * 24. + by) / 24.;
 	vec3 warm = mix(mix(vec3(1.), vec3(1.05, .80, .78), smoothstep(300., 900., d)), vec3(1.55, .82, .50), exp(-d / 190.));
-	warm = mix(warm, vec3(1.45, .36, .30), rage);
 	float ring = .93 + .10 * step(.62, fract(d / 30. - beat * .55));      // la lumière qui menace, dans tout le jeu : des anneaux qui s'éloignent
 	if (is.x < 9.5) {                      // la page
 		vec2 g = floor(at.xy / 3.);
 		vec2 cell = mod(at.xy, vec2(36., 72.));
 		vec3 lit = paper * k * warm * ring * (.96 + .07 * step(.55, noise(g / 34.) + (by - .5) * .2));
 		if (cell.x < 3. && cell.y < 3.) { lit *= 1.14; }
-		lit = mix(lit, vec3(.36, .03, .05) * (.7 + .5 * k), vein(at.xy - eye_at.xy, d) * .85);
 		float dim = s < 0. ? 1. : shaded(vec3(at.xy, 0.), -1e4);
 		c = mix(lit, dark, dim);
-		if (s < -9.) { c = mix(c, vec3(.62, .66, .60), eyes(at.xy) * .8); }
-		c = mix(c, mix(vec3(1., .82, .56), vec3(1., .25, .14), rage), step(0., s) * (1. - dim) * step(s, 4.5) * .85);
+		float glim = 0.; for (int i = 0; i < 2; i++) { glim = max(glim, 1. - length((at.xy - face[i].xy) * vec2(1., 1.5)) / 135.); }
+		if (s < 0. && glim > 0.) { c = mix(c, vec3(.27, .33, .44) * (.35 + .65 * glim), step(bayer(pix) * .8 + .1, glim * 1.6)); }      // là où ils regardent
+		c = mix(c, vec3(1., .82, .56), step(0., s) * (1. - dim) * step(s, 4.5) * .85);
 	} else if (is.x < 10.5) {
 		float own = fell > .02 ? 0. : 1.;
 		vec3 up = a * paper * k * warm * 1.9, front = a * (.52 + .20 * exp(-d / 420.)), side = a * .8 * warm;
@@ -127,9 +99,13 @@ void fragment() {
 		if (own > .5 && shaded(at, base) > .5) { c *= .42; }
 		vec3 flat_ = vec3(.16, .17, .21) + a * .22;      // relue : un texte gris, couché dans le noir
 		c = mix(c, flat_ * (nor.y > .5 || nor.z > .5 ? 1. : .4), fell);
+	} else if (is.x > 12.5) {               // une fenêtre vide, allumée
+		c = a * (nor.z > .5 ? 1.1 : abs(nor.x) > .5 ? .4 : 1.) * (.92 + .08 * step(.5, fract(at.z / 6. - now * 1.5)));
+	} else if (is.x > 11.5) {
+		c = a * (nor.z > .5 ? 1.9 : abs(nor.x) > .5 ? .6 : 1.) * (s < 0. ? .72 : 1.);
 	} else {
 		c = a * (nor.z > .5 ? 1.15 : abs(nor.x) > .5 ? .55 : .92);
-		c *= s < 0. ? .62 : 1.; if (s >= 0.) { c *= mix(vec3(1.12), vec3(1.2, .5, .45), rage); }
+		c *= s < 0. ? .62 : 1.; if (s >= 0.) { c *= 1.12; }
 	}
 	ALBEDO = clamp(c, 0., 1.);
 }

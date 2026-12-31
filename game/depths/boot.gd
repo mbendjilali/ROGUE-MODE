@@ -2,6 +2,8 @@ extends DepthPlace
 ## Le fond de la machine : le démarrage. Il ne reste des choses que les mots qui les décrivent, debout sur une page grise et éclairée.
 ## ROGUE la relit ligne par ligne ; ce qu'il a relu se couche et devient noir, donc sûr. MODE 4 avance dans son dos.
 ## La page défile comme celle d'un terminal : une ligne relue, tout monte d'un cran, et le film ne finit jamais.
+## Ses sbires patrouillent, dans le noir comme dans la lumière : les HANDLERS. Une fenêtre vide pour visage, six mains de curseur pour marcher.
+## Ils cherchent un nom. Leur visage éclaire un peu le sol : c'est la seule chose à craindre dans le noir.
 
 const LINE := 72.0                         # d'une ligne à la suivante
 const CELL := 36.0                         # une lettre et son blanc
@@ -12,8 +14,6 @@ const EDGE := 396.0                        # le haut de la ligne qu'il relit
 const LEFT := 60.0                         # il lit de là…
 const WIDE := 1830.0                       # …jusqu'ici
 const READ := 12.0                         # secondes par ligne
-const HOLD := 5.0                          # une ligne sur deux, il s'arrête et se retourne
-const TURN_AT := .74                       # à cet endroit de la ligne
 const BACK := 1.1                          # et pour revenir au début de la suivante
 
 ## Des lettres de 5 × 7 cubes, une colonne par nombre, le bit 0 en haut.
@@ -62,12 +62,13 @@ var _tall := 0
 var _runs: Array = []                      # les petits programmes : {node, cry : le même, qui crie, word : ce qu'il en reste, x, late, stay}
 var _read := 0.0
 var _slip := 0.0
-var _beat := 0.0                           # le temps des anneaux : il s'arrête quand ROGUE se retourne
+var _beat := 0.0                           # le temps des petits programmes : il s'arrête quand un sbire est tout près
+var _packs: Array = []                     # les sbires : {x, y, way, pace, s : le chemin fait, wait, met, faces, body, legs}
 
 func _init() -> void:
 	title = "SELF TEST"; sub = "the very bottom. only the words are left"
-	eye = Vector2(800, 1900); bounds = Rect2(60, 40, 1840, 1080); start = Vector2(180, 130); her = Vector2(620, 380); look = Vector2(1, .25)
-	says = "it never looks back."
+	eye = Vector2(800, 1900); bounds = Rect2(60, -30, 1840, 1150); start = Vector2(180, -30); her = Vector2(620, 380); look = Vector2(1, .25)
+	says = "don't say your name."
 	mood = {abyss = Color(.012, .012, .022), cool = .55, air = 0, rogue = {at = Vector2(1000, 430), dir = .5}}
 
 # ---------- fabriquer un mot ----------
@@ -136,32 +137,74 @@ func build() -> void:
 		_raise(_bits("EMPTY"), 4, 3.6, 5, 11, 999, [Color.BLACK, Color("#55555f")]); var word := done()
 		_runs.append({node = body, cry = scream, word = word, x = [260.0, 372.0, 316.0, 236.0, 430.0][i], late = i * 1.7, stay = i > 2})
 
+	_packs = [_handler(1500, 296, -1, 74), _handler(1060, 792, 1, 44)]
+
+# ---------- les sbires ----------
+const NAME := ["", "M", "MO", "MOD", "MODE", "MODE ?"]
+const HAND := ["0022222200", "0211111120", "2111111112", "2111111112", "2111111112", "2111121112", "2111121112", "0211121120", "0211120200", "0211120000", "0211120000", "0021200000", "0002000000"]
+func _handler(x: float, y: float, way: float, pace: float) -> Dictionary:
+	var skin := [Color.BLACK, Color("#f2f0ea"), Color("#15131c"), Color("#cfd6e2"), Color("#6a7080"), Color("#22202c")]; var faces := []
+	for t: String in NAME:                   # son visage : une fenêtre où rien ne s'affiche, sauf ce qu'il croit avoir trouvé
+		var o := []; for j in 21: var r := PackedByteArray(); r.resize(43); r.fill(4 if j < 5 else 3); o.append(r)
+		for j in 21: o[j][0] = 4; o[j][42] = 4
+		o[20].fill(4); for i in 3: for j in 2: o[1 + j][34 + i * 3] = 5; o[1 + j][35 + i * 3] = 5
+		_stamp(o, t if t else ".", 4, 9, 5); _raise(o, 3.6, 3.0, 8, 13, 999, skin); faces.append(done())
+	foot = .8; is_ = Vector4(12, 0, 0, 0)
+	for i in 5: var w := 96.0 - 12 * absf(i - 1.5); box(Vector3(-w / 2, -30 + i * 9, 44 + 5 * (i % 2)), Vector3(w, 8, 30 - i * 3), "blank", "blank", Color("#191722"))      # des côtes
+	box(Vector3(-9, 8, 54), Vector3(18, 16, 14), "blank", "blank", Color("#2a2734"))
+	is_ = Vector4.ZERO; var body := done(); var legs := []
+	for i in 6:
+		var leg := {home = Vector2([-118, 0, 118][i % 3] + (18 if i > 2 else 0), -46 if i < 3 else 58), late = [0.0, .5, .25, .55, .05, .75][i], bones = []}
+		for k in 2: is_ = Vector4(12, 0, 0, 0); box(Vector3(-.5, -.5, 0), Vector3.ONE, "blank", "blank", Color("#191722")); is_ = Vector4.ZERO; leg.bones.append(done())
+		_raise(_rows(HAND), 5, 4.3, 8, 12, 999, skin); leg.hand = done(); legs.append(leg)
+	foot = 1.0
+	return {x = x, y = y, way = way, pace = pace, s = 0.0, wait = 0.0, met = false, faces = faces, body = body, legs = legs}
+
+## Un os, d'un point à l'autre.
+func _bone(n: Node3D, a: Vector3, b: Vector3, thick: float) -> void:
+	a.y = -a.y; b.y = -b.y; var z := b - a; var x := z.cross(Vector3(0, 1, 0)).normalized() * thick
+	n.transform = Transform3D(Basis(x, z.cross(x).normalized() * thick, z), a)
+
+func _crawl(q: Dictionary, dt: float) -> void:
+	if q.wait > 0: q.wait -= dt
+	else:
+		q.x += q.way * q.pace * dt; q.s += q.pace * dt
+		if q.x < -150 or q.x > 2150: q.way *= -1; q.met = false
+		if not q.met and absf(q.y - her.y) < 150 and absf(q.x - her.x) < 70: q.met = true; q.wait = 5.0      # il sent quelque chose, et s'arrête au-dessus d'elle
+	var bend := smoothstep(5.0, 4.0, q.wait) * smoothstep(0, .8, q.wait); var sway := sin(time * 1.7 + q.y) * 4; const STRIDE := 120.0
+	(q.body as Node3D).position = Vector3(q.x, -q.y, sway)
+	var typed := clampi(int((4.2 - q.wait) * 2.4), 0, 5) if q.wait > .5 else 0
+	for i in q.faces.size(): var f: Node3D = q.faces[i]; f.visible = i == typed; f.position = Vector3(q.x - 77 + q.way * 22, -(q.y + 24 + 30 * bend), 62 - 18 * bend + sway * .6); f.rotation.y = sin(time * .9 + q.y) * .10
+	for leg: Dictionary in q.legs:
+		var u: float = q.s / STRIDE + leg.late; var k := smoothstep(.62, 1.0, fposmod(u, 1)); var ahead: float = (floorf(u) + k - u + .5) * STRIDE * q.way
+		var paw := Vector3(q.x + leg.home.x + ahead, q.y + leg.home.y, sin(k * PI) * 34); var hip := Vector3(q.x + leg.home.x * .3, q.y + leg.home.y * .2, 60 + sway)
+		var knee := hip.lerp(paw, .55); knee.z = 118 + sway + paw.z * .5
+		_bone(leg.bones[0], hip, knee, 11); _bone(leg.bones[1], knee, paw + Vector3(0, 0, 46), 8)
+		(leg.hand as Node3D).position = Vector3(paw.x - 25, -paw.y - 2, paw.z)
+
 # ---------- le film ----------
 func live(dt: float) -> void:
-	# deux lignes font un tour ; dans la première, tout se fige et il se retourne
-	var one := READ + BACK; var tour := one * 2 + HOLD; var all := time + READ * .22; var n := floorf(all / tour) * 2; var t := fposmod(all, tour); var hold := -1.0
-	if t >= one + HOLD: n += 1; t -= one + HOLD
-	elif t > READ * TURN_AT: hold = t - READ * TURN_AT; t = maxf(READ * TURN_AT, t - HOLD)
-	if hold > HOLD: hold = -1.0
-	var stare := smoothstep(.95, 1.15, hold) * (1 - smoothstep(HOLD - .5, HOLD - .1, hold)) if hold >= 0 else 0.0
-	var shut := smoothstep(0, .12, hold) * (1 - smoothstep(HOLD - .15, HOLD, hold)) if hold >= 0 else 0.0
-	if hold < 0: _beat += dt
+	var one := READ + BACK; var all := time + READ * .22; var n := floorf(all / one); var t := fposmod(all, one)
+	for q: Dictionary in _packs: _crawl(q, dt)
+	var hush := _packs.any(func(q: Dictionary) -> bool: return absf(q.y - her.y) < 150 and absf(q.x - her.x) < 210)
+	if not hush: _beat += dt
 	var k := smoothstep(0, 1, (t - READ) / BACK)      # 0 : il lit ; de 0 à 1 : tout monte d'une ligne, et il revient au début de la suivante
 	var x := LEFT + WIDE * minf(t / READ, 1.0); _read = floorf(x / CELL) * CELL if k <= 0 else 1e5
 	var edge := EDGE - LINE * k; _slip = n * LINE + LINE * k
 	var at := Vector2(lerpf(minf(x, LEFT + WIDE), LEFT, k), EDGE + 34)
 	var to := maxf(at.x - 330, 520) if k <= 0 or k > .5 else 1500.0      # elle reste dans son dos, sur la ligne d'avant, toute noire
-	if hold < 0: her = Vector2(minf(to, 1500) if dt == 0 else move_toward(her.x, minf(to, 1500), dt * 270), EDGE - 30)
-	look = Vector2(1, .3) if hold >= 0 or her.x < to + 40 else Vector2(-1, .3)
-	mood.rogue.at = at; mood.rogue.dir = (her - at).angle() if stare > .5 else .45 if k <= 0 else PI - .3
-	mood.rogue.evil = stare; mood.rogue.near = smoothstep(1.1, HOLD - .6, hold) * stare if hold >= 0 else 0.0
+	if not hush or dt == 0: her = Vector2(minf(to, 1500) if dt == 0 else move_toward(her.x, minf(to, 1500), dt * 270), EDGE - 30)
+	look = Vector2(1, .3) if hush or her.x < to + 40 else Vector2(-1, .3)
+	mood.rogue.at = at; mood.rogue.dir = .45 if k <= 0 else PI - .3
 	var box_ := PackedVector4Array(); var is__ := PackedVector4Array(); var long := ROWS * LINE
 	for w: Dictionary in _words:
 		var y := fposmod(w.y - _slip + 420, long) - 420; (w.node as Node3D).position = Vector3(w.x, -y, 0)
 		if y > edge and y < 1500 and box_.size() < 96: box_.append(Vector4(w.x, y, w.wide, w.high)); is__.append(w.spot)
+	var face := PackedVector3Array()
+	for q: Dictionary in _packs: face.append(Vector3(q.x + q.way * 22, q.y + 96, 1)); if q.y > edge and box_.size() < 96: box_.append(Vector4(q.x - 66, q.y, 132, 104)); is__.append(Vector4(0, 0, -1, 1))
 	var nw := box_.size(); box_.resize(96); is__.resize(96)
-	for q: Array in [["eye_at", Vector3(at.x, at.y, LAMP)], ["edge", edge], ["read_x", _read], ["nw", nw], ["word_at", box_], ["word_is", is__], ["slip", _slip], ["beat", _beat], ["rage", stare], ["shut", shut], ["her", her]]: solid.set_shader_parameter(q[0], q[1])
-	for q: Dictionary in _runs: _run(q, edge, hold >= 0)
+	for q: Array in [["eye_at", Vector3(at.x, at.y, LAMP)], ["edge", edge], ["read_x", _read], ["nw", nw], ["word_at", box_], ["word_is", is__], ["slip", _slip], ["beat", time], ["face", face]]: solid.set_shader_parameter(q[0], q[1])
+	for q: Dictionary in _runs: _run(q, edge, hush)
 
 ## Un petit programme : il attend dans le noir, sort trop tôt. La lumière le fige, il crie sans un bruit, et ROGUE le remplace par un mot.
 func _run(q: Dictionary, edge: float, hush: bool) -> void:

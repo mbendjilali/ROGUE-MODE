@@ -18,6 +18,10 @@ const TREES := [
 const BUSHES := [[Vector2(392, 250), 20, 1], [Vector2(770, 262), 22, 3], [Vector2(1240, 330), 22, 3], [Vector2(585, 610), 20, 3], [Vector2(1120, 625), 24, 1], [Vector2(560, 800), 22, 3], [Vector2(1300, 850), 22, 2], [Vector2(150, 740), 20, 1]]
 ## Le sentier : il monte d'étage en étage, et montre les escaliers.
 const PATH := [Vector2(-60, 800), Vector2(190, 790), Vector2(360, 812), Vector2(485, 775), Vector2(485, 640), Vector2(560, 545), Vector2(700, 470), Vector2(900, 450), Vector2(1060, 560), Vector2(1155, 540), Vector2(1155, 400), Vector2(1080, 320), Vector2(900, 312), Vector2(640, 300), Vector2(380, 316)]
+## Les threads morts : gris, sans réponse. Un faucheur s'occupe de chacun.
+const DEAD := [7, 20, 28]
+## Les faucheurs : l'arbre, où ils coupent, où ils portent ce qu'ils ont coupé.
+const REAPERS := [[7, Vector2(632, 262), Vector2(505, 268)], [20, Vector2(964, 618), Vector2(1080, 512)], [28, Vector2(764, 884), Vector2(640, 905)]]
 const LAMPS := [[Vector2(790, 590), 150], [Vector2(960, 800), 165]]
 
 static func on_path(p: Vector2) -> float:
@@ -33,6 +37,6 @@ static func write(path: String) -> String:
 	var lamps := LAMPS.map(func(l: Array) -> Dictionary: var p: Array = at.call(l[0]); return {x = p[0], y = p[1], r = l[1]})
 	var win: Array = at.call(Vector2(600, 392))
 	var d := {size = [SIZE.x, SIZE.y], walls = [], props = props, lamps = lamps, wins = [{file = "ticket", x = win[0] + 660, y = win[1] + 40, w = 290, h = 170}], knots = [], saves = [at.call(Vector2(190, 780))], exit = [0, 0, 1, 1], links = [], breakers = [], patrols = [],
-		rooms = [{box = [0, 0, 1, 1], by = ""}], eye = {nodes = [], roads = []}, traces = [{id = "chat", at = at.call(Vector2(350, 330))}], sorters = [], lanes = [{by = "", p = PATH.map(at)}]}
+		rooms = [{box = [0, 0, 1, 1], by = ""}], eye = {nodes = [], roads = []}, traces = [{id = "chat", at = at.call(Vector2(350, 330))}], sorters = [], lanes = []}
 	var f := FileAccess.open(path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
 	return path
