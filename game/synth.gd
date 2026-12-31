@@ -238,10 +238,10 @@ const DROIDS := [[1500.0, .0, 17.0], [980.0, .18, 11.0], [2050.0, .0, 26.0], [72
 const CHIRPS := {
 	u = [.10, .80, 1.70, .0, .0, .0], d = [.12, 1.60, .75, .0, .0, .0], b = [.05, 1.0, 1.02, .0, .0, .0], w = [.24, 1.05, 1.35, .20, .0, .0],
 	t = [.20, 1.10, 1.25, .0, 1.34, .0], r = [.24, .80, .58, .0, .0, 1.0], s = [.60, 1.35, .50, .05, .0, .0], z = [.28, .60, 2.10, .03, .0, .0]}
-## Ce qu'ils ont à dire : contents, fâchés, ou pour se moquer d'elle. bits : des bribes, pour qu'on sente la salle respirer.
+## Ce qu'ils ont à dire : contents, fâchés, ou pour se moquer d'elle.
 const MOBS := {
 	yay = ["zbz", "bbbz", "tuz", "ubuz", "wuz", "uuuz"], boo = ["rr", "drs", "rds", "brs", "ddr"],
-	tease = ["bub", "wbd", "tdb", "ubdr", "rbu", "bbdt", "udu", "bwu"], bits = ["b", "u", "w", "bb", "d", "ub", "t", "bu", "db", "bub"]}
+	tease = ["bub", "wbd", "tdb", "ubdr", "rbu", "bbdt", "udu", "bwu"]}
 
 ## Une phrase d'un robot, à 22 kHz, sans écho. long : pour étirer une plainte.
 static func droid(who: int, words: String, long := 1.0) -> PackedFloat32Array:
@@ -284,8 +284,11 @@ static func mob() -> Dictionary:
 	for k: String in MOBS:
 		o[k] = []
 		for i in MOBS[k].size():
-			var one := droid(i * 5 + k.length(), MOBS[k][i]); o[k].append(_stands(one, {yay = .26, boo = .24, tease = .20, bits = .11}[k]))
-			if k == "yay": glad.append(one)
+			var two := [droid(i * 5 + k.length(), MOBS[k][i]), droid(i * 5 + k.length() + 2, MOBS[k][i])]      # une phrase est reprise par tout un rang : une voix seule passe pour celle du Gatekeeper
+			var row := PackedFloat32Array(); row.resize(int(1.5 * RATE / 2))
+			for v in 7: _among(row, two[v % 2], v * .055 + randf() * .05, randf_range(1, 1.35), randf_range(.45, 1))
+			o[k].append(_stands(row, {yay = .26, boo = .24, tease = .20}[k]))
+			if k == "yay": glad.append(two[0])
 	for i in 5: glad.append(droid(i, "z", 2.2)); sad.append(droid(i, "s", 1.5))
 	o.roar = []; o.groan = []
 	for n in 4:

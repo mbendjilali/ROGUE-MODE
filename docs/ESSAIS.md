@@ -6,6 +6,14 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Réponses de Moussa après la réunion, 31 décembre 2026
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Bouclier : la B | | Mince, deux lignes, et ses boutons s'éteignent un à un avec l'usure | **Livré** [D] |
+| On descend sans jamais remonter | | Inscrit dans `DESIGN.md` et `REUNION.md` | [D] |
+| La foule se confond encore avec le Gatekeeper | Conception | Le timbre n'était pas en cause : elle criait à l'image même où il frappait, et un robot seul parlait pendant ses attaques. Elle parle à plusieurs, réagit 0,14 s puis 0,28 s après le coup, et se tait quand il attaque | **Corrigé**, à écouter |
+
 ## Neuvième essai, Moussa, 31 décembre 2026
 Les combos, le relief de la forêt, et une visite des huit lieux proposés.
 

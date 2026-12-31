@@ -7,6 +7,7 @@ Autour de la table : Moussa, qui décide ; le level designer (L.D.) ; le directe
 2. **On s'échappe en s'enfonçant.** « La seule façon d'échapper à l'emprise de ROGUE, c'est en s'enfonçant plus profondément dans son territoire. On y pénètre, on s'y faufile, on s'engouffre et on détruit ses hordes de sbires qui nous traquent. On y dérobe le matériel nécessaire à notre évasion, et on y devient plus fort, pour enfin affronter ROGUE, au plus profond de son royaume, au paroxysme de sa puissance, afin de réduire en miettes le pare-feu et s'échapper. »
 3. **Plus on descend, plus la matière du jeu est déstructurée, abstraite.** « Une bonne piste à suivre. Au moins, testons-la. »
 4. **Thread Forest :** le circuit, les bobines et les condensateurs peuvent devenir des objets très semblables, venus du logiciel. Propositions attendues. Des différences de hauteur du sol.
+5. **On descend dans un seul sens**, sans jamais remonter. Confirmé après la réunion.
 
 ## Les huit lieux, jugés par Moussa
 | Lieu | Son avis |
@@ -31,7 +32,7 @@ Du matériel se voit un peu partout (ventilateurs, etc.) : discutable, puisqu'on
 - **Le matériel ne se voit pas**, seulement son effet : « un programme ne voit jamais un disque, il attend sa réponse. »
 
 ## Ce que le L.D. en déduit, à confirmer par Moussa [P]
-- On descend dans un seul sens. Chaque étage a une entrée, un butin gardé et une sortie vers le bas. Plus de retours d'un étage à l'autre ; LOST+FOUND reste une halte.
+- Chaque étage a une entrée, un butin gardé et une sortie vers le bas. Plus de retours d'un étage à l'autre ; LOST+FOUND reste une halte.
 - Le butin : dans la forêt, l'adresse (où aller) ; en ville, le nom d'un programme autorisé (passer inaperçue) ; dans la mine, les morceaux effacés d'un virus (casser le pare-feu) ; dans la mémoire, en détour, de la place (plus de force).
 - Une même fenêtre, en haut, a sa barre et sa photo ; au milieu, elle est découpée en blocs numérotés ; tout en bas, il ne reste que les lignes qui la décrivent, et elles font encore de l'ombre.
 - Premier essai à dessiner : le fond. Réussi si, sans explication, on voit où elle est, où elle brûle, où elle s'abrite, et qu'on reconnaît une fenêtre dans les mots.

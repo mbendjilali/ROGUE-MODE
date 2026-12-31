@@ -32,8 +32,12 @@ var _voices: Array[AudioStreamPlayer] = []      # le public du colisée : huit v
 var _mob := {}                           # ce qu'ils savent crier (Synth.mob)
 var _turn := 0
 var _said: AudioStreamWAV                # le dernier cri
-var _shout := 1.0                        # temps avant le prochain cri, et avant la prochaine bribe
-var _bit := 0.0
+const REPLY := .28                       # la foule réagit après le coup, jamais avec lui
+const ACROSS := .14                      # et le gradin d'en face un peu après
+var _shout := 1.0                        # temps avant la prochaine phrase
+var _late := 0.0                         # temps avant sa réaction, et laquelle
+var _glee := 0
+var _talk: AudioStreamPlayer             # la phrase en cours, qu'une attaque fait taire
 var _feet := AudioStreamPlayer.new()     # les petits programmes de la forêt
 var _making := -1
 
@@ -96,29 +100,35 @@ func enter_fight() -> void:
 	_war_gain.fill(.0001)
 	_war.play()
 
-## La foule : de petits robots, dans les gradins de gauche et de droite. Des gazouillis, une phrase de temps en temps ; une clameur des deux
-## côtés quand elle prend un coup, une déception quand c'est lui. Quand il est vaincu, plus un bruit.
+## La foule : de petits robots, dans les gradins de gauche et de droite. Pour qu'on ne la prenne pas pour le Gatekeeper, elle parle
+## toujours à plusieurs, réagit un temps après le coup, un gradin puis l'autre, et retient son souffle dès qu'il prépare une attaque.
 func _crowd(f: Fight, dt: float) -> void:
 	if _mob.is_empty(): return
 	var b := f.boss(); var start := f.trap_long - f.trap if f.trap > 0 else 9.0
-	if f.won or b == null or start < .9: f.roar = 0; return
-	if f.roar:
-		for side in 2: _cry("roar" if f.roar > 0 else "groan", .95, randf_range(.95, 1.05))
-		_shout = randf_range(1.4, 2.6); f.roar = 0; return
-	if b.state == Fight.ARRIVE and Fight.waking(b) > 0: return      # il se réveille : elle retient son souffle
-	_bit -= dt; _shout -= dt
-	if _bit <= 0: _bit = randf_range(.15, .9) / (1 + f.cheer); _cry("bits", randf_range(.4, 1), randf_range(.85, 1.2))
+	if f.won or b == null or start < .9: f.roar = 0; _late = 0; return
+	if f.roar: _glee = f.roar; _late = REPLY + ACROSS; f.roar = 0
+	if _late > 0:
+		var was := _late; _late -= dt
+		for t: float in [ACROSS, 0.0]: if was > t and _late <= t: _cry("roar" if _glee > 0 else "groan", .95, randf_range(.95, 1.05))
+		_shout = randf_range(1.4, 2.6); return
+	if b.state not in [Fight.STALK, Fight.REST, Fight.STUNNED]:      # il se réveille ou il attaque
+		_shout = maxf(_shout, .35)
+		if _talk: _talk.volume_linear = move_toward(_talk.volume_linear, 0, dt * 6)
+		return
+	_shout -= dt
 	if _shout > 0: return
-	_shout = randf_range(1.2, 3.4) / (1 + f.cheer)
-	_cry("boo" if b.frozen() else "yay" if f.ink < f.full * .55 else "tease", randf_range(.6, 1), randf_range(.9, 1.12))
+	_shout = randf_range(1.6, 3.4) / (1 + f.cheer)
+	_talk = _cry("boo" if b.frozen() else "yay" if f.ink < f.full * .55 else "tease", randf_range(.6, 1), randf_range(.9, 1.12))
 
 ## Un gradin puis l'autre, et jamais deux fois de suite la même phrase.
-func _cry(what: String, loud: float, pitch := 1.0) -> void:
+func _cry(what: String, loud: float, pitch := 1.0) -> AudioStreamPlayer:
 	var all: Array = _mob[what]; var one: AudioStreamWAV = all.pick_random()
 	if one == _said: one = all[(all.find(one) + 1) % all.size()]
 	_said = one; _turn = (_turn + 1) % _voices.size()
 	var p := _voices[_turn]
 	p.stream = one; p.pitch_scale = pitch; p.volume_linear = loud; p.play()
+	if p == _talk: _talk = null
+	return p
 
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 

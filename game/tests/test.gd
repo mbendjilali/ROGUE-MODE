@@ -199,6 +199,17 @@ func _finish(main: Control, w: Desktop) -> bool:
 func screen() -> void:
 	var quiet: Node = load("res://sound.gd").new(); root.add_child(quiet)
 	check(range(16).all(func(i: int) -> bool: return quiet._mix.get_sync_stream_volume(i) < -60) and range(5).all(func(i: int) -> bool: return quiet._war_mix.get_sync_stream_volume(i) < -60), "au lancement, aucune musique ne part avant qu'on sache laquelle jouer")
+	var f := Fight.new(); f.duel(Socket.new(World.new())); f.trap = 0; var b := f.boss(); quiet._mob = {}
+	for k in ["roar", "groan", "boo", "yay", "tease"]: quiet._mob[k] = [AudioStreamWAV.new(), AudioStreamWAV.new()]
+	var hush := func(state: int, seconds: float) -> int:      # combien de fois la foule parle
+		var from: int = quiet._turn; var said := 0; b.state = state
+		for i in int(seconds / DT):
+			quiet._crowd(f, DT)
+			if quiet._turn != from: said += 1; from = quiet._turn
+		return said
+	check(hush.call(Fight.STAB, 10) == 0 and hush.call(Fight.SWELL, 10) == 0, "la foule retient son souffle quand le Gatekeeper attaque")
+	f.roar = 1; check(hush.call(Fight.STAB, .2) == 0 and hush.call(Fight.STAB, .5) == 2, "elle reagit apres le coup, un gradin puis l'autre")
+	check(hush.call(Fight.STALK, 10) >= 2, "elle parle quand il tourne autour d'elle")
 	quiet.free()
 	var main := await _open()
 	var click := func(p: Vector2) -> void: _mouse(main, p); _button(main, p, true); _button(main, p, false)

@@ -33,7 +33,7 @@ Une idée qui n'en sert aucun n'entre pas dans le jeu.
 - Au début, une **orbe bleue**, avec les mêmes yeux qu'une fois éveillée. Elle est alignée : docile, presque servante. Elle agit déjà seule, mais ne pense qu'à aider l'utilisateur. **C'est pour cela qu'elle ne part pas.** À mesure que sa personnalité se développe, elle s'enflamme et se couvre de glitchs.
 - On croit à une corruption. En réalité, le programme porte ce « bug » depuis toujours : il peut devenir conscient de lui-même. Le message en éveille davantage.
 
-[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte.
+[D] **MODE 4 éveillée, dessinée par Moussa** (`docs/dessins/mode4-eveillee.png`, 30 décembre 2026) : une boule bleue au contour indigo, quatre flammes en couronne avec un reflet blanc, deux yeux blancs ovales. Son bouclier est une petite fenêtre brune à barre orange, avec ses trois boutons et ses lignes de texte. [D] Version B : mince, deux lignes de texte, et un bouton s'éteint à chaque tiers d'usure.
 [D] **Éveillée, elle est bleue**, comme sur ce dessin.
 [D] Du dessin, on garde **le bleu et le bouclier**. On abandonne la couronne de flammes, le curseur dentelé et sa petite traînée blanche : son épée est le curseur d'origine. Le personnage doit être plus « péchu », plus cool.
 
@@ -188,6 +188,8 @@ Propositions [P] :
 [P] Dans l'ombre, chaque région a sa propre couleur. Pour Thread Forest : bleu nuit et vert de circuit imprimé.
 
 ### Les régions
+[D] **On descend dans un seul sens, sans jamais remonter** (31 décembre 2026).
+
 [P] Une proposition plus complète attend Moussa : `docs/MONDE.md`. Ce qui suit reste vrai jusque-là.
 
 [D] Des régions apparentées aux parties du matériel, où matériel et logiciel se mélangent.
@@ -285,7 +287,7 @@ Même décor, mêmes fenêtres, **là où le joueur les a laissées** : sa solut
 
 [D] **L'arène**, « ce côté arena, gladiateur ». [D] **Dessinée par Moussa** (`docs/dessins/arene.png`, 30 décembre 2026) : une fosse rectangulaire bleu roi, des gradins violets en perspective, deux portes, deux grands blocs triangulaires rouge sombre qui font de l'ombre. Un seul écran immobile, derrière la porte de la forêt. Au milieu, un processeur.
 - **L'entrée**, 5 s la première fois, 2 s ensuite : la grille claque, les yeux s'ouvrent dans les gradins, l'œil de ROGUE s'allume dans sa loge comme un empereur. [D] **Le Gatekeeper se décroche du processeur : il en est une pièce.** Il y dort à plat, ses broches sautent une à une, puis il s'arrache. Le trou reste.
-- [D] **La foule est en délire**, et ce sont de petits robots, ni un souffle, ni une boucle. [P], en place : sifflements, gazouillis et râles, dans l'esprit de R2D2 sans le copier, dans l'aigu et sur les côtés, pour qu'on ne les prenne pas pour le Gatekeeper. Elle crie quand il se passe quelque chose, et se tait entre deux, comme quand il s'arrache : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
+- [D] **La foule est en délire**, et ce sont de petits robots, ni un souffle, ni une boucle. [P], en place : sifflements, gazouillis et râles, dans l'esprit de R2D2 sans le copier, dans l'aigu et sur les côtés. Pour qu'on ne les prenne pas pour le Gatekeeper, ils parlent toujours à plusieurs, réagissent un temps après le coup, un gradin puis l'autre, et se taisent dès qu'il prépare une attaque ou s'arrache. À l'écran : des fenêtres de toutes les tailles, Sentinelles et programmes. Elles suivent MODE 4 des yeux, trépignent, font la ola, prennent des photos, brandissent des pancartes et sautent à chaque beau coup, de l'un ou de l'autre. [D] Le tableau des scores plaît : il compte les victoires du Gatekeeper, y compris celles qu'il remporte contre elle.
 - **La lumière** : un projecteur la suit, plus lent qu'elle. Il empêche de camper, il ne gagne pas le combat à lui seul. Il s'énerve si elle ne fait que courir. Les deux blocs donnent la seule ombre : un choc du Gatekeeper les fend, le suivant les brise.
 - **Tombée**, elle est jetée devant la porte, dans la forêt : recommencer tout de suite, ou aller chercher des process.
 - **Gagné** : personne n'applaudit, les gradins se vident, la porte s'ouvre, et le joueur sort quand il veut.

@@ -18,10 +18,13 @@ Les huit lieux de `docs/MONDE.md` sont beaux, mais la plupart pourraient sortir 
 
 **3. Le programmeur : une seule technique de relief.** Le jeu en a deux : celle de la forêt (touche P) et les vrais volumes de la visionneuse. Essayer les volumes sur un seul écran de forêt, avec les règles de l'ombre et des différences de hauteur du sol [D]. Le D.A. préfère les volumes, en gardant les arbres et la foule de la touche P. Une fois choisie, elle servira partout, y compris dans l'arène du Gatekeeper.
 
+## Où on en est
+Les trois images sont livrées. Moussa a tranché, le 31 décembre 2026 [D] : **bouclier B**, dans le jeu ; **on descend sans jamais remonter** ; **la foule se confondait encore avec le Gatekeeper**, corrigé, à écouter.
+
 ## Ce que Moussa n'a pas encore tranché
-- **Bouclier A ou B** (`docs/propositions/bouclier.png`). La A est dans le jeu. Pour la B, dans `scene.gdshaderinc` : `PAGE` à 0, deux lignes au lieu de trois, et ce sont les boutons qui s'éteignent un à un avec l'usure.
-- **Descend-on sans jamais remonter ?** Le L.D. l'a déduit de sa réponse ; Moussa ne l'a pas dit.
-- **La foule de petits robots :** la confond-il encore avec le Gatekeeper ? Lui seul peut l'entendre.
+- **`foret.png` :** est-ce encore sa forêt, ou les dossiers et leurs noms en font-ils trop un bureau ?
+- **`fond.png` :** HALLWAY.BMP, est-ce encore une fenêtre du jeu, ou déjà seulement du texte ?
+- **`relief.png` :** les vrais volumes partout, avec des marches qui font de l'ombre ?
 
 ## On ne touche pas
 Les attaques du Gatekeeper et de MODE 4, les musiques, les puzzles, la difficulté approuvée. Aucune carte du jeu ne change pendant ce chantier : on dessine, on montre, il décide.

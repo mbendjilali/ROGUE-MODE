@@ -68,7 +68,6 @@ uniform vec4 shield;                    // x, y, inclinaison, présence (2 : par
 uniform vec2 shield_size;
 uniform float shield_worn;              // 0 neuf, 1 brisé
 uniform float shield_up;                // 0 : on vient de le lever, 1 : en place
-const float PAGE = 12.;                 // de combien sa page dépasse, vers elle
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
 float noise(vec2 p) {
@@ -391,17 +390,17 @@ void fragment() {
 		c = mix(c, mix(vec3(.45, .05, .08), fc * 1.25, gate_k), (f2 - r2) * (.45 + .45 * gate_k));
 		c = mix(c, vec3(.012, .006, .018) + .05 * step(.93, h1(floor(P / vec2(5., 3.)) + floor(time * 14.))), r2);
 	}
-	// le bouclier : une petite fenêtre en gros points, sa barre de titre vers l'ennemi, sa page vers elle. Une ligne s'efface à chaque tiers d'usure.
+	// le bouclier : une petite fenêtre en gros points, sa barre de titre vers l'ennemi. Un de ses trois boutons s'éteint à chaque tiers d'usure.
 	// Dessiné avant MODE 4 : il ne lui cache jamais un œil
 	if (shield.w > 0.) {
 		vec2 v = turned((floor(P / 3.) + .5) * 3. - shield.xy, shield.z), h = shield_size;
-		float q = max(max(v.x - h.x, -h.x - PAGE - v.x), abs(v.y) - h.y), full = floor(shield_up * 3. + .01) / 3.;
+		float q = max(abs(v.x) - h.x, abs(v.y) - h.y), full = floor(shield_up * 3. + .01) / 3.;
 		c *= 1. - .38 * exp(-max(q, 0.) / 9.) * step(0., q);
 		if (q < 3.) {
 			float line = floor((h.x - 9. - v.x) / 3.), n = floor((line - 1.) / 2.);      // de la barre vers elle, un point sur deux
-			vec3 t = vec3(.725, .478, .341) * (v.x < -h.x ? .82 : 1.);
-			if (v.x > h.x - 9.) { t = mix(vec3(1., .50, .14), vec3(1., .93, .84), step(abs(v.x - h.x + 4.5), 2.4) * step(mod(v.y + h.y - 4., 9.), 5.) * step(v.y, 27. - h.y)); }
-			else if (mod(line, 2.) > .5 && n < 3. && n < 3. - floor(shield_worn * 3.) && abs(v.y + 5. * mod(n, 2.)) < h.y - 9. - 5. * n) { t = vec3(1., .95, .88); }
+			vec3 t = vec3(.725, .478, .341);
+			if (v.x > h.x - 9.) { t = mix(vec3(1., .50, .14), v.y < 31. - 9. * floor(shield_worn * 3.) - h.y ? vec3(1., .93, .84) : vec3(.20, .08, .10), step(abs(v.x - h.x + 4.5), 2.4) * step(mod(v.y + h.y - 4., 9.), 5.) * step(v.y, 27. - h.y)); }
+			else if (mod(line, 2.) > .5 && n < 2. && abs(v.y + 5. * mod(n, 2.)) < h.y - 9. - 5. * n) { t = vec3(1., .95, .88); }
 			if (shield.w > 1.5) { t = 1. - t; }              // la parade parfaite : ses couleurs s'inversent
 			vec3 k = t * (vec3(.70, .66, .68) + pale * .60 * beam.z / (1. + pow(length(lamp - P) / 600., 2.)));
 			if (abs(v.y) > h.y * full) { k = c; }            // levé : le contour d'abord, puis il se remplit

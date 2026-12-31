@@ -2,6 +2,8 @@
 
 Proposition [P], à juger en regardant. Rien n'est encore dans le jeu : les cartes actuelles n'ont pas bougé.
 
+**Dépassé en partie par `docs/REUNION.md`, qui l'emporte.** [D] On descend sans jamais remonter : la rampe vers la forêt et le Bus vers les stations déjà visitées, plus bas, sont abandonnés. LOST+FOUND devient une halte entre deux étages [P].
+
 **Pour te promener dans les lieux :** double-clic sur `Voir les profondeurs.bat`. Touches 1 à 8 pour changer de lieu, la souris ou ZQSD pour regarder autour, H pour cacher les textes, Échap pour sortir.
 
 ---
