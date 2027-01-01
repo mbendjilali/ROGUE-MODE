@@ -230,7 +230,7 @@ func start_fight() -> void:
 func _hunt(plan: Array) -> void:
 	_begin_fight()
 	fight.hunt(world, plan)
-	hud.announce(Texts.SEEN[0], Texts.FALLEN if world.fell else Texts.SEEN[1] if world.fights < 3 else "", 2.2); world.fell = false
+	hud.announce(Texts.SEEN[0], Texts.FALLEN if world.fell else Texts.ANGRIER if world.riled else Texts.SEEN[1] if world.fights < 3 else "", 2.2); world.fell = false; world.riled = false
 	_teach()
 	facade.say(Texts.SEEN[0])
 

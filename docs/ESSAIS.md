@@ -6,6 +6,13 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Huitième essai de Moussa, 1er janvier 2027
+| Note | Tri | Réponse | État |
+|---|---|---|---|
+| Il a compris seul qu'il fallait suivre l'ombre sur la corniche | Compréhension | La règle est claire. D'autres corniches ou non : pas encore tranché | **Acquis** |
+| Il trouve MODE 4 sans problème dans les combats | Compréhension | Rien à changer | **Acquis** |
+| Toujours aussi facile : aucune mort de A à Z | Réglage | L'échelle montait d'un cran par victoire : la démo finissait avant les combats durs. ROGUE s'adapte maintenant à la vie qui reste, et les quatre derniers crans sont plus durs. Robot habile au dernier cran : 8 chutes sur 21, contre 2. Le Gatekeeper n'a pas bougé [D] | **À rejouer** |
+
 ## Contrôle du testeur, 31 décembre 2026, après le septième retour
 | Problème | Réponse | État |
 |---|---|---|

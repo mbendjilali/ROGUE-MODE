@@ -125,6 +125,7 @@ const ARRIVED: Array[String] = ["Thread Forest", "the address fell here, in piec
 const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
+const ANGRIER := "you made it look easy. he sent better ones"
 const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]
 ## Un geste à la fois, en bas de l'écran, jusqu'à ce qu'elle le réussisse.
 const LESSONS := [["cut", "%s: move   SPACE: rush   click: sword   right click: shield"], ["backstab", "try: SPACE through a Sentinel, then click"], ["heavy", "try: hold the click, then let go"],

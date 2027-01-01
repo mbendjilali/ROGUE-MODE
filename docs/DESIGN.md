@@ -181,7 +181,7 @@ Propositions [P] :
 ### Le danger en exploration
 [D] ROGUE doit être un vrai danger : on ne doit pas pouvoir traverser la carte sans y penser. Son regard est plus large, et il n'est pas seul à patrouiller. [D] Les Sentinelles plus dangereuses et les combats plus fréquents sont un bon point : garder ce niveau.
 [P], en place :
-- **ROGUE s'énerve** : huit combats de plus en plus durs au lieu de quatre. Chaque combat gagné et chaque paire de programmes arrêtés fait monter d'un cran ; s'échapper ou tomber, non. Plus haut : un super-sbire, des annonces et des repos plus courts, moins de vie rendue. Une Sentinelle qui n'atteint pas son abri finit par renoncer.
+- **ROGUE s'énerve** : huit combats de plus en plus durs au lieu de quatre. Un combat gagné fait monter d'un cran, de deux s'il reste 60 de vie, de trois s'il en reste 85 ; chaque paire de programmes arrêtés, d'un cran. S'échapper ne change rien, tomber fait redescendre d'un cran. Un bon joueur trouve donc son niveau en deux ou trois combats, un débutant garde le sien. Plus haut : un super-sbire, des attaques groupées, des annonces et des repos plus courts, des coups qui coûtent plus, des étourdissements plus brefs, moins de vie rendue. Une Sentinelle qui n'atteint pas son abri finit par renoncer.
 - Quatre Sentinelles ont chacune leur ronde et leur petit faisceau ambré. Celle qui la voit donne l'alerte et se bat là où elle est.
 - L'œil vient voir d'où vient un bruit. On peut donc l'attirer ailleurs.
 - L'adresse complète, ROGUE se tait et l'attend derrière la porte.

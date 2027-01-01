@@ -260,6 +260,7 @@ var fights := 0
 var hides := 0
 var falls := 0
 var beat := 0                            # les combats gagnés : gardés dans la sauvegarde, c'est eux qui durcissent la suite
+var riled := false                       # il vient de monter de plus d'un cran : on le dit au combat suivant
 var beaten := false                      # le Gatekeeper est vaincu : on ne le refait pas
 var duels := 0                           # entrées dans le colisée
 var clicks := 0.0                        # secondes passées à marcher, appelée d'un clic
@@ -1073,6 +1074,7 @@ func _climb(r: Rope) -> void:
 func trip() -> World: return self
 
 ## Ce que ROGUE envoie : un cran par combat gagné, un tous les deux programmes arrêtés, puisqu'ils la renforcent. Perdre ou fuir ne durcit rien.
+const INTACT := [60.0, 85.0]             # vie qui reste en fin de combat
 func anger() -> int: return beat + int(process() / PROCESS) / 2
 
 ## Le « glitched process » accumulé : les ressources des programmes arrêtés.
@@ -1236,11 +1238,13 @@ func resume(f: Fight, how: StringName) -> void:
 	near.sort_custom(func(a: int, b: int) -> bool: return nodes[a].distance_to(eye) < nodes[b].distance_to(eye))
 	_to = near[0]; _from = _to
 	if how == &"fell":
-		falls += 1; _arrive(saves[save])
+		falls += 1; beat = maxi(0, beat - 1); _arrive(saves[save])
 		_to = near[-1]; eye = post if posted else nodes[_to]; _from = _to      # il repart de loin
 		return
 	if how == &"hid": hides += 1
-	else: beat += 1
+	else:                                # peu touchée, elle l'inquiète davantage : le combat suivant monte de deux ou trois crans
+		riled = f.ink >= INTACT[0]
+		beat += 1 + INTACT.filter(func(k: float) -> bool: return f.ink >= k).size()
 	_orders.clear(); _linger = 0
 	at = f.at; v = f.v; life = 1; hot = false; target = Vector2.INF; _path.clear()
 	tail = f.trail.duplicate()

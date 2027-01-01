@@ -160,8 +160,8 @@ const TRUNK := -8.0                      # on entre un peu sous le feuillage, pa
 # une poursuite sur la grande carte : une vague, de plus en plus fournie à mesure qu'elle gagne et arrête des programmes (World.anger), puis le calme
 # En dernier, le rythme : des annonces et des repos plus courts, et une Sentinelle battue qui rend moins de vie. Plus de monde
 # sans cela rendait le combat plus facile : chacune en rendait un peu.
-const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .96]], [[4, 3, 2, 1, .50, .85, 0, .92]], [[4, 3, 2, 2, .54, .90, 0, .88]],
-	[[5, 3, 2, 2, .57, .95, 1, .86]], [[6, 3, 3, 2, .60, 1.0, 1, .84]], [[7, 4, 3, 2, .64, 1.05, 1, .82]], [[8, 4, 3, 2, .68, 1.1, 2, .80]]]
+const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .95]], [[4, 3, 2, 1, .50, .85, 0, .90]], [[4, 3, 2, 2, .54, .90, 0, .87]],
+	[[6, 3, 3, 2, .57, .95, 1, .80]], [[7, 4, 3, 2, .60, 1.0, 1, .74]], [[8, 4, 4, 3, .64, 1.05, 1, .68]], [[9, 5, 4, 3, .68, 1.1, 2, .62]]]
 # le colisée : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
 # il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
@@ -1156,7 +1156,7 @@ func _mend_shield(dt: float) -> void:
 
 func _charge_fury(gain: float) -> void:
 	if rampage > 0 or fury >= FURY: return
-	fury = minf(FURY, fury + gain); _fury_wait = FURY_WAIT
+	fury = minf(FURY, fury + gain * pace()); _fury_wait = FURY_WAIT
 	if fury >= FURY: noise.emit(&"ready")
 
 var _landed := {}
@@ -1275,8 +1275,8 @@ func _swing(dt: float) -> void:
 func _startle() -> void:
 	for f in foes:
 		var d := f.at - at
-		if f.state != STALK or f.big or f.slip_rest > 0 or d.length() > REACH + FOE + 25 or absf(aim.angle_to(d)) > ARC or randf() > SLIP_CHANCE: continue
-		f.slip = SLIP; f.slip_rest = SLIP_REST; f.clock = SLIP + .05; f.near_for = 0
+		if f.state != STALK or f.big or f.slip_rest > 0 or d.length() > REACH + FOE + 25 or absf(aim.angle_to(d)) > ARC or randf() > SLIP_CHANCE + 1 - pace(): continue
+		f.slip = SLIP; f.slip_rest = SLIP_REST * pace(); f.clock = SLIP + .05; f.near_for = 0
 		f.v = d.normalized().rotated((1.0 if randf() < .5 else -1.0) * 1.15) * SLIP_SPEED
 		return
 
@@ -1318,7 +1318,8 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 func _stun(f: Foe, seconds: float) -> void:
 	if f.boss and (f.poise > 0 or f.state in [BLOW, AWAY, STAB]): return
 	if f.poise > 0: _stagger(f, minf(seconds, STAGGER)); return
-	f.landed = false; f.poise = (BOSS_POISE if f.boss else POISE) + seconds
+	if not f.boss: seconds *= pace()
+	f.landed = false; f.poise = (BOSS_POISE if f.boss else POISE / pace()) + seconds
 	if f.boss: _freeze(f, STUNNED, seconds)
 	else: f.state = STUNNED; f.clock = seconds; f.snap = false
 
@@ -1427,7 +1428,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 			f.v = f.dir * speed
 			f.left -= speed * dt
 			if f.left <= 0:
-				if f.chain > 0: f.chain -= 1; _aim(f, (BIG_WARN_AGAIN if f.big else WARN_AGAIN) * (.7 if f.raging else 1.0))
+				if f.chain > 0: f.chain -= 1; _aim(f, (BIG_WARN_AGAIN if f.big else WARN_AGAIN) * (.7 if f.raging else 1.0) * pace())
 				elif f.boss: _finish(f)
 				else: f.state = REST; f.clock = (RECOVER if f.landed or not f.big else BIG_REST) * pace(); f.snap = false
 		REST, STUNNED:
@@ -1607,7 +1608,7 @@ func _charge_contacts(f: Foe) -> void:
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and (covered() == null or f.under):
-		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST; safe_for = .8; v = f.dir * 620
+		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= (SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST) / pace(); safe_for = .8; v = f.dir * 620
 		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)
 		if ink <= 0: _die()

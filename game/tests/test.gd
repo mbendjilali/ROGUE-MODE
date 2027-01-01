@@ -1059,6 +1059,10 @@ func life() -> void:
 	check(w.lamps.size() > 0 and lit == w._lit, "apres un combat, la lumiere suit les fenetres deplacees")
 	var hard := w.beat; w.falls += 3; var kept := w.memo(); w.beat = 0; w.recall(kept)
 	check(hard > 0 and w.beat == hard and w.anger() >= hard, "les combats gagnes durcissent la suite, meme apres une chute ou en rouvrant le jeu"); kept.erase("beat"); w.recall(kept); check(w.beat == 0, "une ancienne sauvegarde s'ouvre"); w.begin()
+	# ROGUE s'adapte : intacte, touchee, mal en point, tombee
+	var steps := []
+	for ink: float in [95, 70, 30]: w.beat = 0; h = Fight.new(); w.at = w.saves[1]; h.hunt(w, Fight.HUNTS[0]); h.ink = ink; w.resume(h, &"won"); steps.append([w.beat, w.riled])
+	check(steps == [[3, true], [2, true], [1, false]], "moins elle a souffert, plus il s'enerve"); w.beat = 2; h = Fight.new(); h.hunt(w, Fight.HUNTS[0]); w.resume(h, &"fell"); check(w.beat == 1, "tombee, il se calme d'un cran"); w.begin()
 	# une ampoule n'eclaire pas l'etage du dessus, et le pied de la marche reste noir
 	var a := Vector2(3000, 5050); check(w.behind_a_step(a, Vector2(3000, 4900)), "la lumiere ne monte pas d'un etage")
 	a = Vector2(3000, 4800); check(w.behind_a_step(a, Vector2(3000, 4935)) and not w.behind_a_step(a, Vector2(3000, 4830)), "d'en haut, le pied de la falaise reste dans l'ombre")
