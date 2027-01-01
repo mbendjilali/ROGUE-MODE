@@ -266,3 +266,13 @@ En passant, trouvé par les tests au hasard : sur le bureau du début, une lettr
 - La poursuite est trop facile [D]. Durcie, à rejuger.
 - Il a compris seul qu'il fallait se cacher. Les musiques du début lui plaisent [D].
 - Nouveau profil demandé [D] : `joueur-exigeant`, qui juge l'expérience, pas les bugs.
+
+## Le joueur exigeant, sur l'ouverture, 1er janvier 2027
+Il continuerait. Il en parlerait pour l'oubli, la copie sous la photo et « Cancel », pas pour la poursuite ni l'arrivée en forêt. Rien n'est encore corrigé : Moussa tranche.
+| Constat | Proposition [P] |
+|---|---|
+| La poursuite demande d'exécuter, pas de choisir | Un vrai dilemme : briser une fenêtre, c'est perdre un abri |
+| Le jeu souffle ses réponses, jusqu'à « cancel is gray. press it anyway! » | L'aide seulement après un échec ou une hésitation |
+| Ranger les lettres ne change rien | Un classement revient plus tard, au moment qui fait mal |
+| L'élan se casse : trois fenêtres à tirer, puis trois bandeaux en forêt | Une seule fenêtre, puis la chute ; en forêt, laisser regarder |
+| Éveillée, MODE 4 récite des règles | Dans la descente, une peur ou une curiosité |
