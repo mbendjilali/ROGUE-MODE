@@ -62,6 +62,8 @@ func rules() -> void:
 
 ## Avant le bureau : rien ne bouge tant qu'on n'appuie pas, et rien ne s'efface avant la fin de l'installation.
 func start() -> void:
+	var told := str(Texts.post(0), Texts.PITCH, Texts.SETUP, Texts.COPYING, Texts.BOOT_MENU)
+	check(not ["MODE 3", "ROGUE", "forget", "memory.sys", "no.exe"].any(func(s: String) -> bool: return s in told), "avant le bureau, rien de l'intrigue")
 	var main := await _open()
 	var s: Startup = main.startup
 	var click := func(p: Vector2) -> void: _pump(main, .4); _mouse(main, p); _button(main, p, true); _button(main, p, false)
@@ -72,7 +74,8 @@ func start() -> void:
 	check(s.state == Startup.OFF and main.power == 0 and not main.hud.visible, "le jeu s'ouvre sur un ecran eteint")
 	main.facade.power.emit(); _pump(main, .5)
 	main.facade.power.emit(); check(s.state == Startup.POST, "POWER l'allume, un double clic aussi"); _pump(main, 3.2)
-	check(s.state == Startup.MENU and s.rows()[0] == &"new", "le PC demarre, puis son menu ; rien a continuer")
+	check(s.state == Startup.LOGO, "le PC demarre, puis le generique de B&Mo"); _pump(main, 9)
+	check(s.state == Startup.MENU and main.sound._mood[4] == 1 and main.sound._gain[0] > .9 and s.rows()[0] == &"new", "puis son menu, en musique ; rien a continuer")
 	click.call(row.call(&"volume") + Vector2(208, 0)); check(absf(main.facade.volume.value - 58) < 3, "le volume se regle : %d" % main.facade.volume.value)
 	key.call(KEY_UP); key.call(KEY_UP); key.call(KEY_ENTER); _pump(main, .2)
 	check(s.state == Startup.SETUP and s.page == Startup.HELLO, "New game : l'installation, au clavier")
@@ -83,8 +86,7 @@ func start() -> void:
 	for i in 9: key.call(KEY_BACKSPACE)
 	click.call(Startup.NEXT.get_center()); click.call(Startup.NEXT.get_center()); key.call(KEY_ENTER)
 	check(s.page == Startup.DEAL, "sans cocher, on n'accepte pas le contrat")
-	click.call(Startup.CHECK.get_center()); click.call(Startup.NEXT.get_center()); check(s.page == Startup.OLD, "coche : la suite")
-	key.call(KEY_ESCAPE); check(s.page == Startup.OLD, "MODE 3 : on ne revient pas en arriere"); click.call(Startup.NEXT.get_center()); _pump(main, 9)
+	click.call(Startup.CHECK.get_center()); click.call(Startup.NEXT.get_center()); check(s.page == Startup.COPY, "coche : la suite"); _pump(main, 9)
 	check(s.page == Startup.READY and s.on(), "elle attend qu'on la reveille"); click.call(Startup.NEXT.get_center()); _pump(main, 2.4)
 	check(not s.on() and main.world is Desktop and main._kept.name == "Mia" and main.power == 1, "puis le bureau")
 	_pump(main, 1.5); check(not s.visible and main.world.line == "Good morning, Mia!" and "To: Mia" in Texts.page("welcome")[2], "elle dit bonjour par son nom")
@@ -127,6 +129,8 @@ func desk() -> void:
 	var frames := [w.lamps.all(func(l: World.Lamp) -> bool: return l.cells.is_empty()), w.zones[1].knot]
 	check(frames == [true, false], "la lumiere ne brule pas encore, et deplacer une fenetre ne coute rien")
 	check(until.call(func() -> bool: return w.phase == Desktop.SORT), "elle dit bonjour")
+	var ticks := [0]; var hear := func(n: StringName) -> void: ticks[0] += int(n == &"tick")
+	w.noise.connect(hear); _pump(main, 12); w.noise.disconnect(hear); check(ticks[0] == 0, "au calme, aucun clic regulier : %d" % ticks[0])      # les lampes éteintes comptaient comme un fusible
 	var reading := func() -> bool: return main.hud.open == &"read"
 	for step: Array in [["welcome", "home"], ["mum", "trash"], ["returns", "work"]]:
 		if step[0] == "returns":

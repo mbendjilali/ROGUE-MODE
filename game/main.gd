@@ -111,7 +111,7 @@ func play_startup(dt: float) -> void:
 	elif calm: power = 1
 	startup.advance(dt)
 	if not startup.on(): return
-	sound.follow_startup(dt)
+	sound.follow_startup(startup.state, dt)
 	facade.set_lit(power * .55, 1.0 if startup.state != Startup.OFF else .5 + .5 * sin(time * 3.4))
 	facade.screen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if startup.pointing() else CURSOR_ARROW
 	_send(post, {time = 0.0 if calm else time})

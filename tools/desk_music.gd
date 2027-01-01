@@ -3,7 +3,7 @@ extends "forest_music.gd"
 ##
 ## La même mélodie, même tempo, même longueur que le thème, mais posée sur des accords majeurs : une musique d'accueil,
 ## un peu trop aimable. Basse pincée et accords à contretemps (bass), boîte à musique (arp), vibraphone (lead), et
-## l'horloge du bureau, tic, tac (hat). Quand ROGUE se fâche, sound.gd passe au thème : les mêmes notes deviennent tristes.
+## un petit œuf secoué (hat) ; pas d'horloge, un tic-tac passe pour un clic parasite. Quand ROGUE se fâche, sound.gd passe au thème : les mêmes notes deviennent tristes.
 
 const HOUSE := ["C", "G", "F", "F", "D", "F", "G", "G", "C", "A", "C", "G", "F", "G", "G", "C"]
 const TUNE := {68: 67}                   # le sol dièse du thème appartient au mode mineur
@@ -51,13 +51,6 @@ func _winds(l: PackedFloat32Array, r: PackedFloat32Array) -> void:
 		if n[2] >= 6: mallet(l, r, n[0] + .12, hz(m - 12), clampf(n[2] * .28, .9, 2.8), .16, -.2, .28)
 
 func _drum(l: PackedFloat32Array, r: PackedFloat32Array) -> void:
-	for s in 64:                         # l'horloge
-		var o := int(s * 4 * STEP); var y := 0.0; var f := 2100.0 if s % 2 == 0 else 1650.0
-		for i in int(.05 * RATE):
-			var t := float(i) / RATE
-			y += .5 * (randf() * 2 - 1 - y)
-			var x := (sin(TAU * f * t) * .6 + y * .5) * exp(-t * 130) * minf(1, i / 20.0)
-			l[(o + i) % N] += x * .5; r[(o + i) % N] += x * .8
 	for s in 128:                        # un petit œuf secoué
 		if s % 2 == 0: continue
 		var o := int((s * 2 + randf_range(-.05, .05)) * STEP); var y := 0.0

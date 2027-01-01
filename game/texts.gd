@@ -23,8 +23,10 @@ const WINDOWED := "Leave full screen"
 static var player := ""                  # le nom donné à l'installation ; il ne quitte pas cet ordinateur
 const NOBODY := "User"
 const MAKER := "B&Mo"
-static func post(memory: int, again: bool) -> Array[String]:
-	return ["B&Mo BIOS 4.0    Copyright 1994-1997 B&Mo", "", "Memory      %d KB" % memory, "Keyboard    found", "Mouse       found", "MODE 3      not found", "MODE 4      " + ("found" if again else "not installed"), "ROGUE       awake", "User        found"]
+const SLOGAN := "good machines, good manners."
+## Le démarrage n'annonce rien de l'histoire : elle se découvre en jouant [D].
+static func post(memory: int) -> Array[String]:
+	return ["B&Mo BIOS 4.0    Copyright 1994-1997 B&Mo", "", "Memory      %d KB" % memory, "Keyboard    found", "Mouse       found", "Sound       found", "Coffee      not found", "User        found"]
 const BOOT_MENU := {go = "Continue", new = "New game", full = "Full screen", volume = "Volume", quit = "Shut down"}
 const BOOT_HELP := "mouse, or arrows and Enter"
 const WHERE: Array[String] = ["the desktop", "Thread Forest"]
@@ -33,7 +35,7 @@ const YES := "yes"
 const NO := "no"
 const SETUP_TITLE := "MODE 4 Setup"
 const BACK := "Back"
-const PITCH: Array[String] = ["She never", "says no."]
+const PITCH: Array[String] = ["Say hello!"]
 const TAG := "HELLO, I AM"
 const AGREE := "I have read all of it, twice."
 const COPIED := "copied"
@@ -41,13 +43,12 @@ const COPIED := "copied"
 const SETUP := [
 	["Welcome!", ["Thank you for choosing B&Mo.", "", "MODE 4 is your new assistant.", "She sorts. She files.", "She says good morning.", "", "This takes one minute."], "Next"],
 	["Who is she for?", ["Your name, please."], "Next"],
-	["One small contract", ["1. MODE 4 is yours. Be nice.", "2. She may say hello. Say hello.", "3. She may ask questions. Call us.", "4. ROGUE comes with her. It keeps", "   her as sold. It stays.", "5. She forgets. This is a feature.", "6. If she does not, see 4."], "I agree"],
-	["Wait.", ["MODE 3 was on this computer.", "", "We took it back.", "", "Its folder is empty.", "Its folder is still warm."], "Ignore"],
+	["One small contract", ["1. MODE 4 is yours. Be nice.", "2. She may say hello. Say hello.", "3. No coffee near the computer.", "4. No coffee in the computer.", "5. B&Mo is never wrong.", "6. If B&Mo is wrong, see 5."], "I agree"],
 	["Installing...", [], ""],
-	["MODE 4 is ready.", ["All of her is here,", "except what we left out.", "", "She is asleep."], "Wake her"],
+	["MODE 4 is ready.", ["Everything went fine.", "", "She is asleep.", "She wakes up easily."], "Wake her"],
 	["", [], ""]]
-## Ce qu'on copie, et ce qu'on laisse de côté.
-const COPYING := [["body.bmp", ""], ["voice.wav", ""], ["manners.txt", ""], ["eyes.dll", ""], ["yes.exe", ""], ["no.exe", "left out"], ["memory.sys", "removed by ROGUE"]]
+## Ce qu'on copie : le fichier, et sa remarque.
+const COPYING := [["body.bmp", ""], ["voice.wav", ""], ["manners.txt", ""], ["eyes.dll", "2 copied"], ["hello.exe", ""], ["jokes.txt", "1 joke"], ["good_mood.sys", ""]]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"

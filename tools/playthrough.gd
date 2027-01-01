@@ -80,7 +80,9 @@ func _install() -> void:
 	var s: Startup = main.startup
 	main._turn_off(); main.facade.full = false; main._layout(); await wait(1.0); await shot("eteint")
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out.path_join("moniteur.png"))
-	main._power(); await wait(.35); await shot("allumage"); await wait(1.9); await shot("demarrage"); await wait(1.5); await shot("menu")
+	main._power(); await wait(.35); await shot("allumage"); await wait(1.9); await shot("demarrage"); await wait(1.2)
+	for k in 7: await shot("generique_%d" % k); await wait(.7)
+	await wait(1.0); await shot("menu")
 	main.facade.full = true; main._layout()
 	click(s._row(0).get_center()); await wait(.3)
 	for p in Startup.WAKE:

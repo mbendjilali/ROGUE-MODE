@@ -88,6 +88,14 @@ static func all() -> Dictionary:
 	w = buffer(.22); beep(w, 0, 660, .07, TRIANGLE, .13); beep(w, .06, 990, .13, TRIANGLE, .11); o.call = [to_stream(w)]
 	w = buffer(.8); for i in 3: beep(w, i * .08, [523.25, 659.26, 1046.5][i], .45, TRIANGLE, .10)
 	o.save = [to_stream(w)]
+	for i in 4:                          # le générique de B&Mo : les premières notes du thème, en plus gai, une par lettre
+		w = buffer(.9); beep(w, 0, [659.26, 587.33, 523.25, 783.99][i], .8, TRIANGLE, .15); beep(w, 0, [1318.5, 1174.7, 1046.5, 1568.0][i], .3, TRIANGLE, .05)
+		o["letter%d" % i] = [to_stream(w)]
+	w = buffer(3.0)                      # et son accord
+	for i in 5: beep(w, i * .045, [261.63, 392.0, 523.25, 659.26, 1046.5][i], 2.4, TRIANGLE, .085); beep(w, i * .045, [261.63, 392.0, 523.25, 659.26, 1046.5][i] * 1.003, 2.4, TRIANGLE, .045)
+	o.hello = [to_stream(w)]
+	w = buffer(.35); _kick(w, 0, 190, 62, .30, .42); o.bounce = [to_stream(w)]
+	w = buffer(.14); beep(w, 0, 880, .05, TRIANGLE, .10); beep(w, .05, 1318.5, .07, TRIANGLE, .08); o.blink = [to_stream(w)]
 	w = buffer(1.6)                      # un programme s'arrête : un moteur qui ralentit, puis son ventilateur
 	beep(w, 0, 196, 1.3, SAW, .13, 27); beep(w, 0, 294, 1.0, SQUARE, .035, 41); breath(w, 0, 1.4, 2400, 120, .24, 1.6)
 	for i in 4: beep(w, [.0, .10, .24, .46][i], [659.26, 523.25, 440.0, 329.63][i], .32, TRIANGLE, .08)

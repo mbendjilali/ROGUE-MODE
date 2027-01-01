@@ -53,8 +53,10 @@ float b2(vec2 p) { p = floor(p); return fract(p.x * .5 + p.y * p.y * .75); }
 float bayer(vec2 p) { return b2(p * .5) * .25 + b2(p); }
 float sb(vec2 p, vec4 b, float r) { vec2 q = abs(p - b.xy - b.zw * .5) - b.zw * .5 + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float shade_of(vec2 P, vec2 from, vec4 b, float t) {
-	float a = 1. / (1. + t), c = 1.; vec2 D = P - from;
-	for (int i = 0; i < 9; i++) { float m = mix(a, c, .34), n = mix(a, c, .66); if (sb(from + D * m, b, 4.) < sb(from + D * n, b, 4.)) { c = n; } else { a = m; } }
+	vec2 D = P - from, e = vec2(D.x < 0. ? -1. : 1., D.y < 0. ? -1. : 1.) * max(abs(D), vec2(1e-3));
+	vec2 p = (b.xy + 4. - from) / e, q = (b.xy + b.zw - 4. - from) / e, in_ = min(p, q), out_ = max(p, q);
+	float far = max(in_.x, in_.y), near = min(out_.x, out_.y), least = 1. / (1. + t), a = clamp(min(far, near), least, 1.), c = clamp(max(far, near), least, 1.);      // comme dans scene.gdshaderinc
+	for (int i = 0; i < 7; i++) { float m = mix(a, c, .34), n = mix(a, c, .66); if (sb(from + D * m, b, 4.) < sb(from + D * n, b, 4.)) { c = n; } else { a = m; } }
 	float u = (a + c) * .5;
 	return sb(from + D * u, b, 4.) / u;
 }

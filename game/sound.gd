@@ -2,9 +2,10 @@ extends Node
 ## Musique et bruitages. La musique suit la partie : figée, il ne reste presque que la basse ; en marche, le rythme.
 
 const STEMS := ["bass", "arp", "lead", "hat"]
-## Quatre ambiances de même tempo et de même longueur, jouées ensemble : le fondu de l'une à l'autre ne se remarque pas.
-## Le thème, la nuit (tools/night_music.gd), la forêt (tools/forest_music.gd), le bureau docile (tools/desk_music.gd).
-const MOODS := ["", "night/", "forest/", "desk/"]
+## Cinq ambiances de même tempo et de même longueur, jouées ensemble : le fondu de l'une à l'autre ne se remarque pas.
+## Le thème, la nuit (tools/night_music.gd), la forêt (tools/forest_music.gd), le bureau docile (tools/desk_music.gd),
+## le menu et l'installation (tools/setup_music.gd).
+const MOODS := ["", "night/", "forest/", "desk/", "setup/"]
 const FIGHT_STEMS := ["bass", "arp", "lead", "hat", "dread"]      # écrites par tools/fight_music.gd
 const PULSE := 8 * 5906.0 / 44100        # le cœur : deux coups toutes les deux noires, comme la grosse caisse
 const SILENT := -80.0
@@ -14,7 +15,7 @@ var volume := .7: set = set_volume
 var _music := AudioStreamPlayer.new()
 var _mix := AudioStreamSynchronized.new()
 var _gain := [1.0, 1.0, .0001, 1.0]
-var _mood := [0.0, 0.0, 0.0, 0.0]        # part de chaque ambiance
+var _mood := [0.0, 0.0, 0.0, 0.0, 0.0]        # part de chaque ambiance
 var _war := AudioStreamPlayer.new()      # la musique de combat, à part : les deux se fondent l'une dans l'autre
 var _war_mix := AudioStreamSynchronized.new()
 var _war_gain := [.0001, .0001, .0001, .0001, .0001]
@@ -24,6 +25,7 @@ var _filter := AudioEffectLowPassFilter.new()
 var _cut := 9000.0
 var _hush := 0.0                         # après une victoire, la musique reste étouffée un instant
 var _shock := 0.0
+var _inviting := false                   # la musique du menu a commencé
 var _played := 0.0
 var _players := {}
 var _rub := AudioStreamPlayer.new()
@@ -55,9 +57,9 @@ func _ready() -> void:
 		AudioServer.add_bus(); var k := AudioServer.bus_count - 1; var pan := AudioEffectPanner.new(); pan.pan = [-.75, .75][side]
 		AudioServer.set_bus_name(k, ["Left", "Right"][side]); AudioServer.set_bus_send(k, &"Effects"); AudioServer.add_bus_effect(k, pan)
 	set_volume(volume)
-	_mix.stream_count = 16
-	for m in 4:
-		for i in 4: _mix.set_sync_stream(m * 4 + i, load("res://music/%s%s.wav" % [MOODS[m], STEMS[i]])); _mix.set_sync_stream_volume(m * 4 + i, SILENT)      # sinon les quatre musiques s'entendent, le temps d'une image
+	_mix.stream_count = MOODS.size() * 4
+	for m in MOODS.size():
+		for i in 4: _mix.set_sync_stream(m * 4 + i, load("res://music/%s%s.wav" % [MOODS[m], STEMS[i]])); _mix.set_sync_stream_volume(m * 4 + i, SILENT)      # sinon toutes les musiques s'entendent, le temps d'une image
 	_music.stream = _mix
 	_music.bus = &"Music"
 	add_child(_music)
@@ -133,10 +135,15 @@ func _cry(what: String, loud: float, pitch := 1.0) -> AudioStreamPlayer:
 
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 
-## Avant le bureau : aucune musique, seulement les bruits de la machine.
-func follow_startup(dt: float) -> void:
+## Avant le bureau. Écran éteint, démarrage, générique : seulement les bruits de la machine. Puis le menu a sa musique, qui part
+## de son début ; l'installation y ajoute la mélodie, et le bureau la reprend sans coupure.
+func follow_startup(state: int, dt: float) -> void:
 	_blend(0, dt); _rub_gain = 0; _rub_target = 0; _rub.volume_linear = 0; _hush = 0
-	for i in 4: _layer(i, .0001, dt, .25)
+	var on := state in [Startup.MENU, Startup.SETUP]
+	if on and not _inviting: _music.play(); _mood.fill(0.0); _mood[4] = 1.0; _gain.fill(.0001)
+	_inviting = on
+	for i in 4: _layer(i, [1.0, .9, .8 if state == Startup.SETUP else .0001, .8][i] if on else .0001, dt, .8 if on else .25)
+	_cut = _to(_cut, 9000.0, dt, .3); _filter.cutoff_hz = _cut
 
 func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
 
@@ -209,8 +216,8 @@ static func _to(v: float, target: float, dt: float, tau: float) -> float: return
 
 ## Vers une ambiance : k, sa place dans MOODS.
 func _go(k: int, step: float) -> void:
-	for m in 4: _mood[m] = move_toward(_mood[m], 1.0 if m == k else 0.0, step)
+	for m in _mood.size(): _mood[m] = move_toward(_mood[m], 1.0 if m == k else 0.0, step)
 
 func _layer(i: int, target: float, dt: float, tau: float) -> void:
 	_gain[i] = _to(_gain[i], target, dt, tau)
-	for m in 4: _mix.set_sync_stream_volume(m * 4 + i, linear_to_db(maxf(.0001, _gain[i] * sin(_mood[m] * PI / 2))))
+	for m in _mood.size(): _mix.set_sync_stream_volume(m * 4 + i, linear_to_db(maxf(.0001, _gain[i] * sin(_mood[m] * PI / 2))))

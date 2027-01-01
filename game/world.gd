@@ -1034,7 +1034,7 @@ func _fade(dt: float) -> void:
 		var was := l.off
 		l.off -= dt
 		if l.off <= 0: l.off = 0; _shine(l); noise.emit(&"day")
-		elif int(was * (2 if was < 3 else 1)) != int(l.off * (2 if was < 3 else 1)): noise.emit(&"tick")
+		elif l.off < FUSE and int(was * (2 if was < 3 else 1)) != int(l.off * (2 if was < 3 else 1)): noise.emit(&"tick")
 
 func _reach_out() -> void:
 	for t: Trace in traces.duplicate():

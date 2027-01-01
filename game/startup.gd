@@ -1,5 +1,5 @@
 class_name Startup extends Node2D
-## Avant le bureau : l'écran éteint, le démarrage du PC, son menu (celui du jeu), et l'installation de MODE 4.
+## Avant le bureau : l'écran éteint, le démarrage du PC, le générique de B&Mo, son menu (celui du jeu), et l'installation de MODE 4.
 ## Rien ne s'y joue tout seul : on appuie, on tape, on coche. Ne décide de rien d'autre que sa page ; main.gd écoute chosen et ended.
 
 signal lit                               # le joueur a appuyé : le tube s'allume
@@ -7,8 +7,8 @@ signal noise(what: StringName)
 signal chosen(what: StringName, value: float)      # une ligne du menu
 signal ended(name: String)               # MODE 4 est réveillée
 
-enum { OFF, POST, MENU, SETUP, GONE }
-enum { HELLO, NAME, DEAL, OLD, COPY, READY, WAKE }
+enum { OFF, POST, LOGO, MENU, SETUP, GONE }
+enum { HELLO, NAME, DEAL, COPY, READY, WAKE }
 
 const TITLE := preload("res://fonts/Jersey10.woff2")
 const MONO := preload("res://fonts/VT323.woff2")
@@ -28,6 +28,11 @@ const FIELD := Rect2(664, 380, 562, 60)
 const LONGEST := 12                      # lettres d'un nom
 const CALM := .35                        # un double clic ne saute pas une page
 const BOOT := 3.0                        # le démarrage, en secondes
+const SHOW := 5.6                        # le générique
+const LAND := [.45, .95, 1.25]           # le carré tombe, rebondit, se pose
+const SLIDE := 2.75                      # il se pousse pour laisser sortir les lettres
+const LETTER := .24                      # une lettre
+const CHORD := 4.15                      # l'accord, et le clin d'œil
 const EACH := .85                        # un fichier copié
 const DESK := Vector2(300, 600)          # où elle se pose : sa place au matin (desktop.json)
 const PX := 7.0                          # un point d'elle, dans la fenêtre
@@ -74,10 +79,13 @@ func advance(dt: float) -> void:
 	elif state == POST:
 		var n := int(t / .30)
 		if n > _ticks: _ticks = n; if n < 8: noise.emit(&"tick")
-		if t > BOOT: menu(); noise.emit(&"call")
+		if t > BOOT: _go(LOGO)
+	elif state == LOGO:
+		_sing(t - dt)
+		if t > SHOW: menu()
 	elif state == SETUP and page == COPY:
 		var n := int(t / EACH)
-		if n > _ticks: _ticks = n; if n <= Texts.COPYING.size(): noise.emit(&"locked" if Texts.COPYING[n - 1][1] else &"tick")
+		if n > _ticks: _ticks = n; if n <= Texts.COPYING.size(): noise.emit(&"tick")
 		if t > EACH * (Texts.COPYING.size() + .8): _turn(READY); noise.emit(&"save")
 	elif state == SETUP and page == WAKE and t > 2.1:
 		state = GONE; ended.emit(typed.strip_edges())
@@ -105,7 +113,7 @@ func pointer(kind: String, p: Vector2) -> void:
 	if kind != "down": return
 	match state:
 		OFF: _light()
-		POST: if t > .4 and saved: menu()      # la première fois, on le regarde
+		POST, LOGO: if t > .4 and saved: menu()      # la première fois, on les regarde
 		MENU:
 			if not pointing(): return
 			if rows()[sel] == &"volume": chosen.emit(&"volume", clampf((p.x - _bar().position.x) / _bar().size.x, 0, 1))
@@ -140,7 +148,7 @@ func key(e: InputEventKey) -> void:
 	if e.echo and not (state == SETUP and page == NAME and e.keycode == KEY_BACKSPACE): return
 	match state:
 		OFF: _light()
-		POST: if t > .4 and saved: menu()      # la première fois, on le regarde
+		POST, LOGO: if t > .4 and saved: menu()      # la première fois, on les regarde
 		MENU:
 			var n := rows().size()
 			if e.keycode == KEY_DOWN: _select((sel + 1) % n)
@@ -164,6 +172,7 @@ func _draw() -> void:
 	match state:
 		OFF: draw_rect(Rect2(0, 0, 1600, 900), Color.BLACK)
 		POST: _post()
+		LOGO: _film()
 		MENU: _menu()
 		SETUP, GONE: _setup()
 
@@ -175,9 +184,48 @@ func _logo(p: Vector2, k: float) -> void:
 func _post() -> void:
 	draw_rect(Rect2(0, 0, 1600, 900), Color("#0d070b"))
 	_logo(Vector2(1240, 90), 1.5)
-	var lines := Texts.post(mini(32768, int(t * 26000) / 512 * 512), saved != "")
+	var lines := Texts.post(mini(32768, int(t * 26000) / 512 * 512))
 	for i in mini(lines.size(), int(t / .30) + 1): _say(lines[i], Vector2(110, 130 + i * 42), AMBER if i == 0 else GREY, 34)
 	if int(t * 4) % 2 == 0: draw_rect(Rect2(110, 130 + mini(lines.size(), int(t / .30) + 1) * 42 - 22, 16, 26), GREY)
+
+## Le générique : le carré de B&Mo tombe, ouvre les yeux, cherche qui regarde, puis les lettres sortent de derrière lui.
+func _sing(was: float) -> void:
+	var hit := func(at: float, what: StringName) -> void: if was < at and t >= at: noise.emit(what)
+	hit.call(LAND[0], &"bounce"); hit.call(LAND[1], &"bounce"); hit.call(1.35, &"blink")
+	for i in 4: hit.call(SLIDE + .25 + i * LETTER, StringName("letter%d" % i))
+	hit.call(CHORD, &"hello")
+
+func _film() -> void:
+	draw_rect(Rect2(0, 0, 1600, 900), Color.BLACK)
+	draw_texture_rect(_back, Rect2(0, 0, 1600, 900), false, Color(1, 1, 1, smoothstep(0, 1.2, t)))
+	const K := 5.0; const FLOOR := 530.0
+	var side := 40 * K; var ink := TITLE.get_string_size(Texts.MAKER, HORIZONTAL_ALIGNMENT_LEFT, -1, 230).x
+	var x := lerpf(800, 800 - ink / 2 - 35, ease(clampf((t - SLIDE) / .35, 0, 1), .3))      # le milieu du carré
+	var up := 0.0; var flat := 0.0
+	if t < LAND[0]: up = 700 * (1 - pow(t / LAND[0], 2))
+	else:
+		for i in 2:
+			var a: float = LAND[i]; var b: float = LAND[i + 1]
+			if t >= a and t < b: up = [90, 22][i] * 4 * (t - a) * (b - t) / pow(b - a, 2)
+			if t >= a: flat = maxf(flat, [.30, .14][i] * exp(-(t - a) * 11))
+	if t > CHORD: flat = .10 * exp(-(t - CHORD) * 9)
+	var box := Rect2(x - side * (1 + flat) / 2, FLOOR - up - side * (1 - flat), side * (1 + flat), side * (1 - flat))
+	draw_rect(Rect2(x - side * .5 * (1 - up / 900), FLOOR + 6, side * (1 - up / 900), 10), Color(0, 0, 0, .45))
+	for i in mini(4, int((t - SLIDE - .25) / LETTER) + 1 if t > SLIDE + .25 else 0):      # les lettres, chacune avec son petit saut
+		var k := t - SLIDE - .25 - i * LETTER
+		var at := x + side / 2 + 70 + TITLE.get_string_size(Texts.MAKER.left(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 230).x
+		_say(Texts.MAKER[i], Vector2(at, FLOOR - 14 - 46 * sin(minf(1, k / .22) * PI) - (10 * sin(clampf((t - CHORD - i * .05) / .2, 0, 1) * PI))), PAPER, 230, TITLE)
+	draw_rect(box, ORANGE)
+	var open := smoothstep(1.3, 1.42, t)
+	if open <= 0: return
+	var u := box.size / 40
+	draw_rect(Rect2(box.position + Vector2(8, 8 + 7.5 * (1 - open)) * u, Vector2(24, 15 * open) * u), INK)
+	var look := -3.0 if t > 1.7 and t < 2.1 else 3.0 if t > 2.1 and t < 2.5 or t > SLIDE and t < CHORD - .3 else 0.0
+	for s in 2:
+		var shut := 1.0 if s == 1 and t > CHORD and t < CHORD + .38 or t > 2.52 and t < 2.62 else 0.0      # il cligne, puis fait un clin d'œil
+		draw_rect(Rect2(box.position + Vector2([13, 23][s] + look, 11 + 3 * shut) * u, Vector2(4, lerpf(8, 2, shut)) * u), PAPER)
+	var line := Texts.SLOGAN.left(int((t - CHORD) * 40))
+	if t > CHORD: _say(line, Vector2(800 - MONO.get_string_size(Texts.SLOGAN, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x / 2, FLOOR + 92), GREY, 40)
 
 func _menu() -> void:
 	draw_texture_rect(_back, Rect2(0, 0, 1600, 900), false)
@@ -237,7 +285,7 @@ func _window() -> void:
 				for i in mini(n, int(t / EACH) + 1):
 					var f: Array = Texts.COPYING[i]; var over := t > EACH * (i + 1)
 					_say(f[0], Vector2(p.x, 330 + i * 31), DARK, 28)
-					if over: _say(f[1] if f[1] else Texts.COPIED, Vector2(p.x + 230, 330 + i * 31), Color("#b03018") if f[1] else Color("#7a6c66"), 28)
+					if over: _say(f[1] if f[1] else Texts.COPIED, Vector2(p.x + 230, 330 + i * 31), Color("#7a6c66"), 28)
 			var bar := Rect2(664, 574, 562, 26)
 			draw_rect(bar.grow(3), INK); draw_rect(bar, Color.WHITE)
 			for i in int(done * 28): draw_rect(Rect2(bar.position + Vector2(3 + i * 20, 3), Vector2(16, 20)), ORANGE)
@@ -248,7 +296,7 @@ func _button(r: Rect2, s: String, alive: bool) -> void:
 	draw_rect(r.grow(3), INK if alive else Color("#b8b0a8")); draw_rect(r, AMBER if alive and r.has_point(_at) else Color("#f6f1ea") if alive else Color("#d8d1c9"))
 	_mid(s, r, DARK if alive else Color("#a39b93"), 32)
 
-## L'image de gauche : sa boîte, une étiquette à remplir, le contrat, une place vide, puis elle.
+## L'image de gauche : sa boîte, une étiquette à remplir, le contrat, puis elle.
 func _picture() -> void:
 	var c := SIDE.get_center()
 	match page:
@@ -266,9 +314,6 @@ func _picture() -> void:
 			for i in 11: draw_rect(Rect2(c + Vector2(-72, -108 + i * 15), Vector2(136 - 37 * (i * 7 % 4) / 3.0, 5)), GREY)
 			if agreed: draw_circle(c + Vector2(42, 84), 26, ORANGE); draw_circle(c + Vector2(42, 84), 17, Color("#a8401c"))
 			else: draw_rect(Rect2(c + Vector2(-72, 92), Vector2(136, 3)), DARK)
-		OLD:                             # la place qu'un autre a laissée : un rond de points, et deux yeux qui s'effacent
-			for i in 26: if (i + int(t * 3)) % 3: draw_rect(Rect2((c + Vector2.from_angle(TAU * i / 26) * 62).snapped(Vector2(6, 6)), Vector2(6, 6)), Color("#8a5f7c"))
-			for s: float in [-22, 12]: draw_rect(Rect2(c + Vector2(s, -20), Vector2(10, 24)), Color(Color("#a9d8d6"), clampf(.9 - t * .5, 0, 1)))
 
 ## MODE 4, en points de px. k : ce qu'on en a déjà copié ; lids : 0 sans yeux, 1 grands ouverts.
 func _orb(c: Vector2, px: float, k: float, lids: float, look: Vector2) -> void:
