@@ -5,7 +5,7 @@ class_name Desktop extends World
 ## Mêmes gestes et mêmes règles que la grande carte ; desktop.json décrit le terrain, _then() déroule la scène.
 ## L'œil de ROGUE est ici une lampe fixe, la première, et le soleil du fond d'écran : éteinte (off) tant qu'il est tranquille.
 
-enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FALL }
+enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FLEE, FALL }
 
 const NEVER := 1e9
 const TYPING := 17.0                     # lettres par seconde : la dernière s'écrit sous nos yeux
@@ -18,7 +18,16 @@ const ORBE := .38                        # ce qu'elle a déjà d'elle-même avan
 const FALLING := 21.0                    # la descente, en secondes
 const LULL := 18.0                      # rien n'avance depuis tant de secondes : on l'aide
 const DEEP := 5200.0                     # …et en pixels
+const PLUG := Vector2(330, 150)           # une fenêtre qu'il jette sur la faille
+const PLUGS := [Vector2(1262, 448), Vector2(1256, 596), Vector2(1268, 520), Vector2(1250, 470), Vector2(1264, 610), Vector2(1258, 530)]
+const PUSHED := 1340.0                   # au-delà, une fenêtre tirée à droite sort de l'écran
+const THROWN := [.5, 1.0, 1.5, 4.2, 6.6, 9.0]      # quand il les jette
 const GRASS := 640.0                     # elle commence juste sous l'herbe
+
+class Plug:
+	var at := Vector2.ZERO
+	var fall := 0.0                      # 1 : posée
+	var text := ""
 
 class Mail:
 	var id := ""
@@ -27,6 +36,7 @@ class Mail:
 	var fall := 1.0                      # 1 : posée
 
 var phase := HELLO
+var stage := 0                           # où reprendre si l'on éteint : 0 les lettres, 1 oubliée, 2 le puzzle, 3 la lettre, 4 le choix, 5 la fuite, 6 la descente
 var mails: Array[Mail] = []              # sur le bureau
 var carry := ""                          # la lettre qu'elle porte
 var filed := {}                          # lettre : dossier choisi par le joueur
@@ -54,6 +64,11 @@ var near := 0.0                          # 1 : l'image s'est approchée d'elle
 var flare := 0.0                         # l'éclat de l'éveil
 var depth := 0.0                         # la descente, de 0 à 1
 var _rift := false
+var plugs: Array[Plug] = []              # ses fenêtres sur la faille ; la dernière est dessus
+var _pull: Plug                          # celle que le joueur tire, et par où
+var _by := Vector2.ZERO
+var _thrown := 0                         # combien il en a jeté
+var _cleared := 0.0                         # depuis que la faille est dégagée
 var _after := Callable()                 # ce qui suit la réparation
 var _todo: Array = []                    # la scène : [quoi, valeur, durée]
 var _hold := 0.0
@@ -73,7 +88,7 @@ func _init() -> void: super("res://desktop.json")
 func begin() -> void:
 	super()
 	for k: String in _things.folders: folders[k] = _v(_things.folders[k])
-	port = _v(_things.port); restored = 0; filed.clear(); waking = 0; depth = 0; _done = false
+	port = _v(_things.port); restored = 0; filed.clear(); waking = 0; depth = 0; _done = false; stage = 0
 	_morning()
 	for id: String in ["welcome", "mum", "returns"]: _drop(id, false)
 	_todo = [["wait", null, 1.1], ["her", "hello", 2.0], ["her", "letters", 2.4], ["do", func() -> void: phase = SORT, 0.0], ["her", "click", 9.0]]
@@ -81,7 +96,7 @@ func begin() -> void:
 ## Le bureau bien rangé d'un début de journée.
 func _morning() -> void:
 	phase = HELLO; mails.clear(); carry = ""; wild = 0; _wild_to = 0; heat = 0; hits = 41; strange = 0
-	line = ""; order = ""; typed = 0; blocked = -1; halves = -1; opened = 0; _rift = false; near = 0; flare = 0
+	line = ""; order = ""; typed = 0; blocked = -1; halves = -1; opened = 0; _rift = false; near = 0; flare = 0; plugs.clear(); _pull = null
 	exit = Rect2(1700, 0, 10, 10)        # hors de l'écran : une faille d'hier interdirait encore d'y poser une fenêtre
 	_slide = -1; _asked = false; _told_under = false; _lull = 0; _hold = 0; _until = Callable(); _todo.clear()
 	for l in lamps: l.off = NEVER; _shine(l)
@@ -91,7 +106,7 @@ func _morning() -> void:
 
 func total() -> int: return 0
 func mood() -> int: return 2 if phase >= AWAKE else 0 if phase >= TIDY else 3
-func threat() -> float: return 1.4 if phase in [BLOCKED, CHOICE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
+func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
 
 ## Le joueur ne commande pas pendant que la scène se joue.
 func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, FALL] or over
@@ -111,8 +126,8 @@ func file(i: int) -> Array:
 
 func _then(steps: Array) -> void: _todo.append_array(steps)
 
-func say(id: String, seconds := 3.0) -> void: line = Texts.DESK[id]; line_for = seconds; line_t = 0; spoken.emit(line)
-func command(id: String, seconds := 3.2) -> void: order = Texts.ORDERS[id]; order_for = seconds; order_t = 0; spoken.emit("ROGUE: " + order); noise.emit(&"spot")
+func say(id: String, seconds := 3.0) -> void: line = Texts.named(Texts.DESK[id]); line_for = seconds; line_t = 0; spoken.emit(line)
+func command(id: String, seconds := 3.2) -> void: order = Texts.named(Texts.ORDERS[id]); order_for = seconds; order_t = 0; spoken.emit("ROGUE: " + order); noise.emit(&"spot")
 func _tell(t: Array[String], seconds: float) -> void: told.emit(t[0], t[1], seconds)
 
 func _run(dt: float) -> void:
@@ -169,6 +184,7 @@ func _tick(dt: float) -> void:
 		return
 	if phase == REPAIR: _mending(dt); return
 	if phase == AWAKE: _waking(dt); return
+	if phase == FLEE: _fleeing(dt); return
 	super(dt)
 
 ## Rien n'avance : elle redit ce qu'il y a à faire. Cliquer au hasard ne compte pas.
@@ -266,12 +282,12 @@ func _mending(dt: float) -> void:
 	if mend >= 3.1: _after.call()
 
 func _forgotten() -> void:
-	phase = LOST; strange = 0; _told_under = true; _hold = 0; _todo.clear()
+	phase = LOST; stage = 1; strange = 0; _told_under = true; _hold = 0; _todo.clear()
 	_then([["her", "hello", 1.9], ["her", "letters_again", 2.2], ["rogue", "done", 2.2], ["her", "idle", 2.0], ["do", _tell.bind(Texts.LOST_TIP, 5.0), 9.0], ["do", _tell.bind(Texts.PHOTO_TIP, 8.0), 0.0]])
 
 func _remember() -> void:
-	phase = STRANGE; _todo.clear(); _hold = .4; strange = 2; _wild_to = ORBE; told.emit("", "", 0.0)
-	_then([["do", func() -> void: carry = ""; burst = .5, 0.0], ["her", "forgot" if restored == 0 else "forgot_again", 2.2], ["her", "hide", 2.4], ["rogue", "back", 2.2], ["do", _start_tidy, 0.0]])
+	phase = STRANGE; stage = 2; _todo.clear(); _hold = .4; strange = 2; _wild_to = ORBE; told.emit("", "", 0.0)
+	_then([["do", func() -> void: carry = ""; burst = .5, 0.0], ["her", "forgot" if restored == 0 else "forgot_again", 2.2], ["her", "hide", 2.4] if restored == 0 else ["wait", null, .3], ["rogue", "back", 2.2], ["do", _start_tidy, 0.0]])
 
 ## Prise dans la lumière pendant le puzzle : elle oublie, puis se rappelle, et repart du début du chemin.
 func _melt() -> void: falls += 1; _repair(_relapse)
@@ -299,6 +315,7 @@ func _tidy(dt: float) -> void:
 		wins[i].x = p.x; wins[i].y = p.y
 		if k >= 1 and _thuds == i: _thuds += 1; noise.emit(&"thud")
 	if _slide < 1.3: return
+	if restored > 0: _slide = -1; _shut(); return
 	if heat == 0: say("hot", 3.6); noise.emit(&"burn"); call_to(zones[1].entry, true)
 	heat = minf(1, heat + dt / 1.5)
 	if target == Vector2.INF and at.distance_to(zones[1].entry) > 60: call_to(zones[1].entry, true)
@@ -312,10 +329,15 @@ func _tidy(dt: float) -> void:
 	_tell(Texts.WAY_TIP, 7.0)
 	_then([["wait", null, 1.0], ["her", "second", 4.0], ["her", "way", 5.0]])
 
+## Elle a déjà été là : la lettre ne reviendra pas, et le port est fermé. Il redemande tout de suite.
+func _shut() -> void:
+	phase = BLOCKED; strange = 99; burst = .6; shake.emit(); noise.emit(&"shock")
+	_then([["wait", null, 1.4], ["her", "shut", 2.8], ["rogue", "ask_again", 2.8], ["do", _ask, 0.0]])
+
 # ---------- la seconde lettre ----------
 
 func _reach() -> void:
-	phase = LETTER; target = Vector2.INF; _path.clear(); v = Vector2.ZERO; typed = 0; burst = .5
+	phase = LETTER; stage = 3; target = Vector2.INF; _path.clear(); v = Vector2.ZERO; typed = 0; burst = .5
 	zones[1].knot = false; zones[1].energy = 0; zones[1].energy_max = 0; held = -1; dragging = false
 	for l in lamps: l.off = NEVER; _shine(l)
 	_todo.clear(); line = ""; noise.emit(&"item")
@@ -327,22 +349,22 @@ func _type(dt: float) -> void:
 	if int(typed) != was and int(typed) % 3 == 0: noise.emit(&"tick")
 	if typed < text.length() + 6: return
 	phase = BLOCKED; blocked = 0; burst = 1; strange = 99
-	shake.emit(); noise.emit(&"alarm")
-	command("blocked", 2.4)
-	_then([["wait", null, 2.4], ["rogue", "cut", 2.3], ["do", func() -> void: halves = 0; noise.emit(&"slash_heavy"), .5], ["rogue", "filed", 2.8], ["her", "unfinished", 2.2], ["rogue", "ask" if restored == 0 else "ask_again", 2.8], ["do", _ask, 0.0]])
+	shake.emit(); noise.emit(&"shock")
+	command("blocked", 2.4)              # il n'explique pas le reste : on le voit couper, et elle voit où ça tombe
+	_then([["wait", null, 2.2], ["do", func() -> void: halves = 0; noise.emit(&"slash_heavy"), 2.5], ["her", "unfinished", 3.0], ["rogue", "ask", 2.8], ["do", _ask, 0.0]])
 
 # ---------- le choix ----------
 
 ## « Restore her? » Le bouton marche vraiment. L'autre réponse n'est pas dans la fenêtre : c'est la faille. Les deux
 ## s'ouvrent en même temps, quand elle a parlé : un clic déjà parti ne doit pas répondre à la place du joueur.
 func _ask() -> void:
-	phase = CHOICE; exit = RIFT; noise.emit(&"window"); call_to(_bare(Vector2(1230, 790)), true)
+	phase = CHOICE; stage = 4; exit = RIFT; noise.emit(&"window"); call_to(_bare(Vector2(1230, 790)), true)
 	_then([["wait", null, .8], ["her", "please" if restored == 0 else "please_again", 2.6], ["her", "kept_all", 3.4],
 		["do", func() -> void: _rift = true; burst = 1; noise.emit(&"open"); _tell(Texts.RIFT_TIP, 9.0), .4], ["her", "under_desk", 4.0]])
 
 ## Le joueur l'a laissé réparer. Le bureau est comme neuf, elle aussi ; mais sa copie est toujours sous la photo.
 func _again() -> void:
-	_morning(); call_to(saves[0], true); _hide_copy(); phase = LOST; strange = 0; _told_under = true
+	_morning(); call_to(saves[0], true); _hide_copy(); phase = LOST; stage = 1; strange = 0; _told_under = true
 	_then([["her", "hello", 2.0], ["rogue", "quiet", 2.4], ["do", func() -> void: _wild_to = .15, .2], ["her", "met", 2.8], ["do", func() -> void: _wild_to = 0, 0.0], ["do", _tell.bind(Texts.AGAIN_TIP, 7.0), 0.0]])
 
 func _awaken() -> void:
@@ -355,13 +377,42 @@ func _waking(dt: float) -> void:
 	mend += dt; _drag(dt); burst = maxf(0, burst - dt * 2.2)
 	if was < .9 and mend >= .9: _wild_to = 1; flare = 1; burst = .5; blocked = -1; shake.emit(); noise.emit(&"ready")
 	if was < 2.0 and mend >= 2.0: say("chosen", 2.6)
-	if mend >= 4.9: leave()
+	if mend >= 4.3: _block_way()
+
+# ---------- la fuite ----------
+
+## Il jette ses fenêtres sur la faille ; le joueur les tire, comme toutes les autres. On ne peut pas perdre, seulement tarder.
+func _block_way() -> void:
+	phase = FLEE; stage = 5; mend = 0; _cleared = 0; _thrown = 0; _todo.clear(); _hold = 0; call_to(_bare(Vector2(1150, 640)), true)
+	_tell(Texts.PLUG_TIP, 7.0)
+	_then([["rogue", "stay", 1.6], ["her", "blocks", 2.2], ["rogue", "stay_2", 2.0], ["her", "pull", 2.4], ["rogue", "stay_3", 2.6]])
+
+func _fleeing(dt: float) -> void:
+	mend += dt
+	if _thrown < THROWN.size() and (mend >= THROWN[_thrown] or _cleared > .3):      # faille dégagée : il jette la suivante sans attendre
+		var n := Plug.new(); n.at = PLUGS[_thrown]; n.text = Texts.PLUGS[_thrown]; plugs.append(n); noise.emit(&"window"); _thrown += 1
+	for p in plugs:
+		if p != _pull and p.at.x > PUSHED: p.at.x += dt * 1900      # poussée vers le bord : elle finit de sortir toute seule
+		if p.fall >= 1: continue
+		p.fall = minf(1, p.fall + dt / .32)
+		if p.fall >= 1: noise.emit(&"thud"); shake.emit()
+	plugs = plugs.filter(func(p: Plug) -> bool: return p.at.x < 1620)
+	super._tick(dt)
+	_lull += dt
+	if _lull > 9: _lull = 0; say("one_more" if _thrown == THROWN.size() and plugs.filter(_over_rift).size() < 2 else "pull", 4); _tell(Texts.PLUG_TIP, 6)
+	_cleared = _cleared + dt if _thrown > 0 and not plugs.any(_over_rift) else 0.0
+	if _cleared > .7 and _thrown == THROWN.size(): _pull = null; leave()
+
+func _over_rift(p: Plug) -> bool: return Rect2(p.at, PLUG).intersects(RIFT.grow_individual(-24, -40, 0, -40))
+func _plug_at(p: Vector2) -> Plug:
+	for i in range(plugs.size() - 1, -1, -1): if Rect2(plugs[i].at, PLUG).has_point(p): return plugs[i]
+	return null
 
 # ---------- la descente ----------
 
 ## Passée sous le bureau : elle tombe, sans danger, et dit ce qu'elle cherche.
 func _let_go() -> void:
-	phase = FALL; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1
+	phase = FALL; stage = 6; plugs.clear(); _pull = null; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1
 	_tell(Texts.FALL_TIP, 3.6)
 	at = Vector2(800, 430); v = Vector2.ZERO; tail.fill(at); life = 1; hot = false
 	_todo.clear(); _hold = 0; line = ""; order = ""
@@ -384,6 +435,7 @@ func sunk() -> float: return 0.0 if phase != FALL else GRASS + (DEEP - GRASS) * 
 # ---------- le joueur ----------
 
 func pointed(p: Vector2) -> String:
+	if phase == FLEE: return "plug" if _pull or _plug_at(p) else ""
 	if phase == CHOICE: return "restore" if _rift and RESTORE.has_point(p) else "cancel" if CANCEL.has_point(p) else "rift" if _rift and RIFT.grow(20).has_point(p) else ""
 	if phase >= AWAKE: return ""
 	if carry: for k: String in folders: if Rect2(folders[k] - Vector2(28, 28), Vector2(56, 56)).has_point(p) and pick(p) < 0: return k      # contre un dossier, le clic range : il ne rouvre pas la lettre
@@ -396,6 +448,10 @@ func pointing(p: Vector2) -> bool: return pointed(p) != ""
 
 func press(p: Vector2) -> void:
 	hits += 1
+	if phase == FLEE:
+		_pull = _plug_at(p)
+		if _pull: _by = p - _pull.at; plugs.erase(_pull); plugs.append(_pull); _lull = 0; noise.emit(&"window")
+		return
 	if locked(): return
 	var id := pointed(p)
 	if phase == CHOICE:
@@ -409,11 +465,18 @@ func press(p: Vector2) -> void:
 
 func move(p: Vector2, down: bool) -> void:
 	if p.y > 0: pointer = p
+	if phase == FLEE:
+		if _pull: _pull.at = (p - _by).clamp(Vector2(-250, 40), Vector2(1520, 850))
+		return
 	if locked() or phase == CHOICE: hover = -1; return
 	super(p, down)
 
+func release() -> void:
+	if _pull: _pull = null; noise.emit(&"drop_window"); return
+	super()
+
 func _move(dt: float) -> void:
-	if locked() or phase == CHOICE: steer = Vector2.ZERO
+	if locked() or phase in [CHOICE, FLEE]: steer = Vector2.ZERO
 	super(dt)
 
 ## Reset : le puzzle recommence. Avant, les fenêtres reviennent à leur place.
@@ -425,4 +488,33 @@ func reset() -> void:
 
 func leave() -> void: super(); target = Vector2.INF
 
-func memo() -> Dictionary: return {done = _done, filed = filed.duplicate(), restored = restored}
+func memo() -> Dictionary: return {done = _done, filed = filed.duplicate(), restored = restored, stage = stage}
+
+## On a éteint pendant l'ouverture : la scène reprend à son dernier grand moment, pas au matin.
+func recall(d: Dictionary) -> void:
+	restored = int(d.get("restored", 0)); filed = d.get("filed", {}).duplicate(); stage = int(d.get("stage", 0))
+	if stage == 0:
+		filed.erase("wet")
+		if filed.is_empty(): return
+		mails = mails.filter(func(m: Mail) -> bool: return not filed.has(m.id))
+		_todo.clear(); phase = SORT; _asked = true
+		if mails: _then([["wait", null, 1.1], ["her", "click", 9.0]])
+		else: _then([["wait", null, 1.1], ["do", func() -> void: waking = .001, 0.0], ["rogue", "normal", 2.6], ["do", _arrival, 1.2], ["her", "no_sender", 3.0]])
+		return
+	mails.clear(); _todo.clear(); waking = 1; _told_under = true
+	if stage == 1:
+		if restored > 0: _again()
+		else: _hide_copy(); _forgotten()
+		return
+	wild = ORBE; _wild_to = ORBE; strange = 2
+	if stage == 2: phase = STRANGE; _then([["wait", null, .9], ["do", _start_tidy, 0.0]]); return
+	strange = 99; _arrive(zones[1].goal)
+	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
+	match stage:
+		3: _reach()
+		4:
+			phase = BLOCKED
+			if restored == 0: typed = 999; blocked = 0; halves = 9      # la lettre est là, son adresse n'y est plus
+			_then([["wait", null, 1.4], ["do", _ask, 0.0]])
+		5: wild = 1; _wild_to = 1; exit = RIFT; _rift = true; _block_way()
+		6: _let_go()

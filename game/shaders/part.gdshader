@@ -4,7 +4,7 @@ render_mode unshaded;
 uniform vec2 size;
 uniform float margin = 16.;
 uniform int kind = 0;
-uniform float value = 0.;               // touche enfoncée, ou position de la molette
+uniform float value = 0.;               // touche enfoncée, position de la molette, ou voyant éteint
 uniform float radius = 4.;
 
 float box(vec2 p, float grow) {
@@ -50,9 +50,9 @@ void fragment() {
 		over(c, k, smoothstep(aa, -aa, box(p, 0.)));
 	} else {
 		float d = length(p - size * .5) - size.x * .5;
-		over(c, vec3(1., .478, .235), .6 * smoothstep(13., -2., d) * smoothstep(13., 0., d));
+		over(c, vec3(1., .478, .235), .6 * (1. - value) * smoothstep(13., -2., d) * smoothstep(13., 0., d));
 		over(c, vec3(.165, .141, .125), smoothstep(aa, -aa, d - 2.));
-		over(c, vec3(1., .478, .235), smoothstep(aa, -aa, d));
+		over(c, mix(vec3(1., .478, .235), vec3(.23, .12, .09), value), smoothstep(aa, -aa, d));
 	}
 	COLOR = c;
 }

@@ -2,7 +2,7 @@
 
 Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne pas les changer sans lui demander). Ordre de travail : `docs/ROADMAP.md`.
 
-Le jeu a été refondu le 29 décembre 2026 : MIA est devenue MODE 4 (« elle »), l'antivirus ROGUE, l'entreprise B&Mo. Il s'ouvre sur le bureau (`desktop.gd`), passe à la grande carte, Thread Forest (`world.gd`), dont la porte mène au colisée du Gatekeeper (`socket.gd`), et la touche DEBUG ouvre une arène de combat. Les anciens niveaux (bureau, nuit, forêt par écrans) et leur solveur ont été retirés : ils sont au repère git `anciens-niveaux`.
+Le jeu a été refondu le 29 décembre 2026 : MIA est devenue MODE 4 (« elle »), l'antivirus ROGUE, l'entreprise B&Mo. Il s'ouvre sur un écran éteint et l'installation de MODE 4 (`startup.gd`), puis le bureau (`desktop.gd`), passe à la grande carte, Thread Forest (`world.gd`), dont la porte mène au colisée du Gatekeeper (`socket.gd`), et la touche DEBUG ouvre une arène de combat. Les anciens niveaux (bureau, nuit, forêt par écrans) et leur solveur ont été retirés : ils sont au repère git `anciens-niveaux`.
 
 ## Travailler avec Moussa
 - Répondre en français, court et clair. Le texte du jeu, lui, est en anglais.
@@ -32,7 +32,7 @@ Le détail des commandes, des fichiers, du moteur et des pièges est rangé dans
 | Fiche | À lire avant de toucher à |
 |---|---|
 | `carte.md` | `world*`, `forest`, `leaves`, `board`, `threads.json`, `tools/map.py`, `tools/knots.*` : Thread Forest et tous les puzzles, celui du bureau compris |
-| `bureau.md` | `desktop*`, `desk_items` : l'ouverture |
+| `bureau.md` | `startup`, `desktop*`, `desk_items` : l'ouverture |
 | `combat.md` | `fight`, `arena`, `keeper`, `strikes`, `socket*` : combat, Sentinelles, Gatekeeper, et leurs robots de test |
 | `rendu.md` | `shaders/`, `*_view`, `arena`, `board`, `facade` |
 | `son.md` | `sound`, `synth`, les musiques |
@@ -44,16 +44,16 @@ Un piège nouveau s'écrit dans la fiche de son sujet ; ici seulement s'il conce
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high`, `ledge` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
-- Ouverture jouée toute seule, du bureau à la forêt, avec une photo à chaque moment et tout ce qui s'affiche dans `recit.txt` : `godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier absolu>`, 30 s. Ajouter `restore` pour le joueur qui laisse réparer MODE 4 ; `--headless` pour le récit sans les photos.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `start`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high`, `ledge` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
+- Ouverture jouée toute seule, de l'écran éteint à la forêt, avec une photo à chaque moment et tout ce qui s'affiche dans `recit.txt` : `godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier absolu>`, 30 s. Ajouter `restore` pour le joueur qui laisse réparer MODE 4 ; `--headless` pour le récit sans les photos.
 - Node n'est pas installé : celui de VS Code convient, `ELECTRON_RUN_AS_NODE=1 Code.exe tools/knots.js`.
 - Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.
 
 ## Fichiers de `game/`
 - `logic.gd` : la règle de l'ombre (`box_shade` point par point, `shadow_row` ligne par ligne) et la fenêtre (`Win`). Mêmes règles que `tools/knots.js`.
 - `texts.gd` : tous les textes.
-- `main.gd`, `main.tscn` : boucle, clavier, passage d'un lieu à l'autre (`start_desk`, `start_world`, `start_socket`, `start_fight`, `new_game`, `_through` : le voile), sauvegarde (`user://records.json` : `threads`, `desk`, réglages ; les clés inconnues, celles des anciens niveaux, y restent). `realm` : la vue du lieu en cours.
-- `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte, traces à lire), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET.
+- `main.gd`, `main.tscn` : boucle, clavier, passage d'un lieu à l'autre (`start_desk`, `start_world`, `start_socket`, `start_fight`, `new_game`, `_through` : le voile), sauvegarde (`user://records.json` : `threads`, `desk`, `name`, réglages ; les clés inconnues, celles des anciens niveaux, y restent). `realm` : la vue du lieu en cours.
+- `windows.gd` : dessin des fenêtres et du bureau. `hud.gd` : interface dans l'écran (batterie, menus, plein écran, carte, traces à lire), reçoit la souris avant le jeu. `facade.gd`, `key.gd` : moniteur et touches WORLD, DEBUG, RESET, POWER.
 
 ## Moteur
 - Écran logique 1600 × 900, chemins sur des cases de 10 px.

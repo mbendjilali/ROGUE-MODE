@@ -15,7 +15,7 @@ paths:
 - Musique de combat : `godot --headless --path game -s "$PWD/tools/fight_music.gd"` la réécrit en quelques secondes, puis `--import`.
 
 ## Fichiers
-- `sound.gd` : quatre musiques de 4 pistes, jouées en même temps au même tempo et fondues l'une dans l'autre (`MOODS` : thème, nuit, forêt, bureau ; `World.mood()` choisit), 5 pistes pour le combat, et bruitages. `synth.gd` fabrique les bruitages au démarrage, en 3 s, dans un fil à part. `droid` : un petit robot qui siffle (`DROIDS`, `CHIRPS`), pour la foule ; `mob` : ce qu'elle dit (`MOBS`), que `sound._crowd` tire au sort, à gauche puis à droite, sans boucle [D], toujours à plusieurs, jamais pendant une attaque (test `screen`) ; `_metal`, `_creak`, `_drive` : le poids du Gatekeeper ; `patter` : les pas des petits programmes, dont le silence prévient.
+- `sound.gd` : quatre musiques de 4 pistes, jouées en même temps au même tempo et fondues l'une dans l'autre (`MOODS` : thème, nuit, forêt, bureau ; `World.mood()` choisit), 5 pistes pour le combat, et bruitages. `synth.gd` fabrique les bruitages au démarrage, en 3 s, dans un fil à part. `droid` : un petit robot qui siffle (`DROIDS`, `CHIRPS`), pour la foule ; `mob` : ce qu'elle dit (`MOBS`), que `sound._crowd` tire au sort, à gauche puis à droite, sans boucle [D], toujours à plusieurs, jamais pendant une attaque (test `screen`) ; `_metal`, `_creak`, `_drive` : le poids du Gatekeeper ; `shock` : ROGUE coupe la lettre ; `sound._shock` tait la musique 1,6 s, puis celle de combat entre ; `follow_startup` : le démarrage ; `patter` : les pas des petits programmes, dont le silence prévient.
 
 ## Pièges déjà rencontrés
 - Un `AudioStreamSynchronized` joue ses pistes à plein volume tant qu'on ne les a pas réglées : les mettre à `SILENT` avant `play()`.

@@ -22,7 +22,7 @@ func follow(_dt: float, _pointer: Vector2, now := false) -> void:
 func step(dt: float) -> void:
 	var w := desk()
 	_t += dt; _age(dt)
-	alert = move_toward(alert, 1.0 if w.phase in [Desktop.BLOCKED, Desktop.CHOICE] else 0.0, dt * 5)
+	alert = move_toward(alert, 1.0 if w.phase in [Desktop.BLOCKED, Desktop.CHOICE, Desktop.FLEE] else 0.0, dt * 5)
 	_gaze += clampf(angle_difference(_gaze, (w.watching() - eye_at()).angle()), -5 * dt, 5 * dt)
 	var me := w.at
 	var want := w.v if w.v.length() > 20 else eye_at() - me if w.phase in [Desktop.TIDY, Desktop.REPAIR, Desktop.BLOCKED] else w.pointer - me
@@ -79,10 +79,11 @@ func _draw() -> void:
 	if w.over: return
 	if w.carry: DeskItems.envelope(self, w.at + Vector2(0, -50 + 3 * sin(_t * 5)), 1, w.carry, false, .8)
 	_path()
-	if w.phase in [Desktop.LETTER, Desktop.BLOCKED, Desktop.CHOICE]: _last_letter()
+	if w.typed > 0 and w.phase in [Desktop.LETTER, Desktop.BLOCKED, Desktop.CHOICE]: _last_letter()
 	if w.blocked >= 0: _popups(w.blocked)
 	if w.phase == Desktop.CHOICE: _choice()
-	if w.halves >= 0 and w.halves < 1.6: _snip(w.halves)
+	if w.halves >= 0 and w.halves < 2.6: _snip(w.halves)
+	_plugs()
 	if w.order: _plate(w.order, clampf(minf(w.order_t * 6, (w.order_for - w.order_t) * 4), 0, 1))
 	if w.line: _bubble(w.at + Vector2(0, -92 if w.carry else -52), [w.line.left(int(w.line_t * TOLD) + 1)], clampf(minf(w.line_t * 8, (w.line_for - w.line_t) * 5), 0, 1))
 
@@ -146,18 +147,17 @@ func _last_letter() -> void:
 
 ## L'adresse coupée en deux : ses moitiés tombent de la lettre, et passent sous le bureau.
 func _snip(t: float) -> void:
-	var from := LAST.position + Vector2(214, 188)
-	if t < .22: draw_line(from + Vector2(26, -60), from + Vector2(26, -60).lerp(Vector2(-26, 60), t / .22), Color.WHITE, 5)
-	for s: float in [-1, 1]:
-		var u := maxf(0, t - .12)
-		_half(from + Vector2(s * (74 + 120 * u), -30 * sin(minf(u * 5, PI)) + 620 * u * u), s, s * u * 1.9)
+	var from := LAST.position + Vector2(215, 186)
+	var open := ease(clampf((t - .5) / .25, 0, 1), .4); var u := maxf(0, t - 1.45)      # entière, coupée, on a le temps de lire, puis elle tombe
+	for s: float in [-1, 1]: _half(from + Vector2(s * (94 + 26 * open + 60 * u), 10 * open + 620 * u * u), s, s * (.1 * open + 1.3 * u), lerpf(3.3, 2.2, minf(u * 1.5, 1)))
+	if t > .34 and t < .62: draw_line(from + Vector2(34, -80), from + Vector2(34, -80).lerp(Vector2(-34, 80), minf((t - .34) / .14, 1)), Color.WHITE, 7)
 
 ## Une moitié de l'adresse : le ruban ambre qu'on retrouvera dans la forêt (world_view._piece), déchiré d'un côté.
-func _half(p: Vector2, s: float, turn: float) -> void:
+func _half(p: Vector2, s: float, turn: float, big := 2.2) -> void:
 	for r: float in [80, 56, 36]: draw_circle(p, r, Color(AMBER, .09))
-	draw_set_transform(p, turn, Vector2(1.6, 1.6))
+	draw_set_transform(p, turn, Vector2(big, big))
 	draw_rect(Rect2(-29, -15, 58, 30), INK); draw_rect(Rect2(-26, -12, 52, 24), AMBER)
-	for i in 3: draw_rect(Rect2(-19 + i * 14, -5, 9, 10), Color("#5a3410"))
+	draw_string(TITLE, Vector2(-26, 7), Texts.ADDRESS[int(s > 0)], HORIZONTAL_ALIGNMENT_CENTER, 52, 22, Color("#5a3410"))
 	for i in 5: draw_rect(Rect2(s * -29 - 4 + (i % 2) * s * 5, -15 + i * 6, 8, 6), INK)
 	draw_set_transform(Vector2.ZERO)
 
@@ -168,6 +168,13 @@ func _popups(t: float) -> void:
 		if k > 0: _box(Rect2(POPUP[i] + Vector2(183, 56) * (1 - k), Vector2(366, 112) * k), k)
 		if k < 1: continue
 		draw_string(MONO, POPUP[i] + Vector2(76, 76), Texts.POPUPS[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#241620"))
+
+## Ce qu'il jette sur la faille, pendant la fuite. Elles viennent de son œil.
+func _plugs() -> void:
+	for p in desk().plugs:
+		var k := ease(p.fall, .4); var full := Rect2(p.at, Desktop.PLUG)
+		_box(Rect2((eye_at()).lerp(full.position, k), full.size * lerpf(.15, 1, k)), k)
+		if k >= 1: draw_string(MONO, full.position + Vector2(76, 78), p.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("#241620"))
 
 func _box(r: Rect2, k: float) -> void:
 	draw_rect(Rect2(r.position + Vector2(7, 9), r.size), Color(0, 0, 0, .35)); draw_rect(r, Color("#e9e2da")); draw_rect(Rect2(r.position, Vector2(r.size.x, 28 * k)), Color("#7a1f1f"))

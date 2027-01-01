@@ -23,6 +23,7 @@ var _fade := 0.0                         # 0 : calme, 1 : combat
 var _filter := AudioEffectLowPassFilter.new()
 var _cut := 9000.0
 var _hush := 0.0                         # après une victoire, la musique reste étouffée un instant
+var _shock := 0.0
 var _played := 0.0
 var _players := {}
 var _rub := AudioStreamPlayer.new()
@@ -93,6 +94,7 @@ func set_volume(v: float) -> void:
 
 func play(n: StringName) -> void:
 	if _players.has(n): _players[n].pick_random().play()
+	if n == &"shock": _shock = 1.6; _cut = 400      # la musique se tait, puis celle de ROGUE prend sa place
 	if n == &"passage" or n == &"swallow": _hush = .35 if n == &"passage" else 1.25; _cut = 3500; _rub_gain = 0; _rub_target = 0
 
 func enter_fight() -> void:
@@ -131,15 +133,24 @@ func _cry(what: String, loud: float, pitch := 1.0) -> AudioStreamPlayer:
 
 func enter_world() -> void: _war_gain.fill(.0001); _played = 0
 
+## Avant le bureau : aucune musique, seulement les bruits de la machine.
+func follow_startup(dt: float) -> void:
+	_blend(0, dt); _rub_gain = 0; _rub_target = 0; _rub.volume_linear = 0; _hush = 0
+	for i in 4: _layer(i, .0001, dt, .25)
+
 func rub(speed: float) -> void: _rub_target = minf(.09, speed * .006)
 
 ## Hors combat : l'ambiance du lieu, et le bourdon du combat, qui monte quand le danger approche.
 func follow_world(w: World, dt: float) -> void:
 	var near := w.threat()
 	if not _war.playing: _war.play()
-	_blend(.42 * near, dt)
+	var war := w is Desktop and near > 2      # il attaque : toute sa musique, sauf la mélodie, qui vient avec la fuite
+	_shock = maxf(0, _shock - dt)
+	if _shock > 0: _blend(0, dt); _music.volume_linear = 0
+	else: _blend(1.0 if war else .42 * near, dt * (3 if war else 1))
 	for i in 5:
-		_war_gain[i] = _to(_war_gain[i], [.0001, .0001, .0001, .0001, .95][i], dt, .4)
+		var to: float = [.9, .6, .8 if war and w.phase == Desktop.FLEE else .0001, .7, .6][i] if war else [.0001, .0001, .0001, .0001, .95][i]
+		_war_gain[i] = _to(_war_gain[i], to, dt, .4)
 		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
 	_played += dt
 	_rub_gain = _to(_rub_gain, _rub_target, dt, .03); _rub_target = _to(_rub_target, 0, dt, .05)

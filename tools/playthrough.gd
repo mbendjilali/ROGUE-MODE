@@ -1,5 +1,5 @@
 extends SceneTree
-## Joue l'ouverture tout seul, du bureau à la forêt, sans toucher à la sauvegarde. Prend une photo à chaque moment, et écrit
+## Joue l'ouverture tout seul, de l'écran éteint à la forêt, sans toucher à la sauvegarde. Prend une photo à chaque moment, et écrit
 ## dans l'ordre tout ce qui s'affiche : recit.txt. Sert au testeur, et à vérifier l'image après un changement.
 ## godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier> [restore]
 ## restore : le joueur laisse d'abord ROGUE la réparer. Avec --headless : le récit seulement.
@@ -75,6 +75,22 @@ func _end(code: int) -> void:
 	main.free(); quit(code)
 	await create_timer(60).timeout
 
+## L'écran éteint, le démarrage, le menu, l'installation.
+func _install() -> void:
+	var s: Startup = main.startup
+	main._turn_off(); main.facade.full = false; main._layout(); await wait(1.0); await shot("eteint")
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; root.get_texture().get_image().save_png(out.path_join("moniteur.png"))
+	main._power(); await wait(.35); await shot("allumage"); await wait(1.9); await shot("demarrage"); await wait(1.5); await shot("menu")
+	main.facade.full = true; main._layout()
+	click(s._row(0).get_center()); await wait(.3)
+	for p in Startup.WAKE:
+		if s.page == Startup.NAME: for c in "Sam": var e := InputEventKey.new(); e.unicode = c.unicode_at(0); s.key(e)
+		if s.page == Startup.DEAL: await wait(1); click(Startup.CHECK.get_center())
+		note("[installation] %s / %s" % [Texts.SETUP[s.page][0], " ".join(Texts.SETUP[s.page][1])]); await wait(4.2 if s.page == Startup.COPY else .4); await shot("installation_%d" % p)
+		if s.page == Startup.COPY: await until(func() -> bool: return s.page == Startup.READY, "l'installation")
+		else: click(Startup.NEXT.get_center())
+	await wait(1.25); await shot("elle_sort"); await wait(1.05); await shot("bureau_apparait")
+
 func _play() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args else OS.get_user_data_dir().path_join("playthrough")
@@ -82,6 +98,7 @@ func _play() -> void:
 	main = load("res://main.tscn").instantiate(); main.records_path = ""
 	root.add_child(main); await process_frame
 	root.size = Vector2i(1600, 1000); main.facade.full = true; main._layout(); main.set_process(false)
+	await _install()
 	w = main.world
 	w.spoken.connect(func(t: String) -> void: note(t if t.begins_with("ROGUE") else "MODE 4: " + t))
 	await wait(3.2); await shot("bonjour")
@@ -118,9 +135,17 @@ func _play() -> void:
 		await drag(window("hall"), Vector2(1250, 560)); await wait(.4)
 		if not reading(): click(w.mails[0].at)
 		await letter(); await wait(2.0); await shot("encore")
-		await until(phase(Desktop.WAY), "le puzzle"); w._reach(); await until(phase(Desktop.CHOICE), "le second choix"); await wait(3.0); await shot("second_choix"); await wait(6.0); await shot("second_choix_2"); await _end(0)
+		await until(phase(Desktop.CHOICE), "le second choix"); await wait(3.0); await shot("second_choix"); await wait(6.0); await shot("second_choix_2"); await _end(0)
 	await wait(1.5); click(Desktop.RIFT.get_center()); note("(le joueur clique la faille)")
-	for t: Array in [[.7, "eveil_1"], [.3, "eveil_2"], [.4, "eveil_3"], [1.0, "eveil_4"], [2.2, "part"]]: await wait(t[0]); await shot(t[1])
+	for t: Array in [[.7, "eveil_1"], [.3, "eveil_2"], [.4, "eveil_3"], [1.0, "eveil_4"], [1.9, "apres"]]: await wait(t[0]); await shot(t[1])
+	await until(func() -> bool: return w.plugs.size() == 3, "les fenêtres de ROGUE"); await wait(.8); await shot("fuite_1")
+	for i in 40:
+		await wait(.5)
+		for p: Desktop.Plug in w.plugs.filter(w._over_rift):
+			if w._plug_at(p.at + Vector2(40, 14)) == p: await drag(p.at + Vector2(40, 14), p.at + Vector2(-500 + 30 * i, 120)); break
+		if i == 3: await shot("fuite_2")
+		if w.over: break
+	await shot("part")
 	await until(phase(Desktop.FALL), "la descente")
 	for i in 6: await wait(1.0 if i == 0 else 3.6); await shot("descente_%d" % (i + 1))
 	await until(func() -> bool: return main.world is not Desktop, "la forêt"); await wait(1.4); await shot("foret"); await wait(5.0); await shot("foret_2"); await wait(6.0); await shot("foret_3")

@@ -132,6 +132,12 @@ static func all() -> Dictionary:
 	b = buffer(1.5)                      # la faille gardée se referme : un coup sourd, du verre, et la lampe qui meurt
 	_kick(b, 0, 170, 30, .8, .60); breath(b, 0, .30, 5200, 300, .55); beep(b, .02, 392, .9, SAW, .07, 36); beep(b, .30, 1318, .05, SQUARE, .03, 660); beep(b, .52, 1318, .04, SQUARE, .02, 500)
 	o.trap = [to_stream(b)]
+	b = buffer(2.0)                      # ROGUE attaque : un blanc, le coup, puis son motif, quatre notes qui retombent
+	_kick(b, .05, 190, 28, 1.3, .85); _drive(b, 2.6, .36); breath(b, .05, .10, 6200, 700, .50, .8); _metal(b, .055, 98, 1.6, .30); _metal(b, .065, 139, 1.2, .22)
+	for i in 4:
+		var f: float = [220.0, 233.1, 207.7, 155.6][i]; var at: float = .42 + i * .17; var d := .15 if i < 3 else .95
+		beep(b, at, f, d, SAW, .16, f * (1.0 if i < 3 else .94)); beep(b, at, f / 2, d, SQUARE, .10); beep(b, at, f * 1.414, d, SQUARE, .045); _kick(b, at, 130, 40, .16, .32)
+	o.shock = [to_stream(_drive(b, 1.3, .70))]
 	b = buffer(2.6)                      # un objet : quatre notes qui montent, et la dernière se pose en la majeur
 	for i in 4: chip_note(b, i * .12, [659.3, 880.0, 1108.7, 1318.5][i], .16 if i < 3 else 1.1, i == 3); chip_note(b, i * .12, [440.0, 554.4, 659.3, 880.0][i], .16 if i < 3 else 1.1)
 	for f: float in [220.0, 329.6, 554.4]: beep(b, .36, f, 1.5, TRIANGLE, .07)

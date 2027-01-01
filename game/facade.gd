@@ -5,6 +5,7 @@ signal pointer(kind: String, pos: Vector2)   # "down", "move", "up", en coordonn
 signal world
 signal debug
 signal reset
+signal power
 signal volume_changed(v: float)
 
 const FONT := preload("res://fonts/Michroma.woff2")
@@ -20,6 +21,8 @@ var fighting := false
 var screen: TextureRect
 var volume: HSlider
 var reset_key: Key
+var power_key: Key
+var _led: ColorRect
 var _case: ColorRect
 var _spoken: Label
 var _night := 0.0
@@ -87,9 +90,11 @@ func build(picture: Texture2D) -> void:
 	led.position = Vector2(SIZE.x - 48 - 9, y + 17.5)
 	led.size = Vector2(9, 9)
 	add_child(led)
-	part(led, 3)
+	_led = part(led, 3)
+	power_key = _key(Texts.POWER, 0, power)
+	power_key.position.x = led.position.x - 12 - power_key.size.x
 	reset_key = _key(Texts.RESET, 0, reset)
-	reset_key.position.x = led.position.x - 12 - reset_key.size.x
+	reset_key.position.x = power_key.position.x - 12 - reset_key.size.x
 	volume = HSlider.new()
 	volume.size = Vector2(104, 44)
 	volume.position = Vector2(reset_key.position.x - 12 - 104, y)
@@ -142,8 +147,14 @@ func set_fighting(on: bool) -> void:
 	debug_key.latched = on
 	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else DAY)
 	get_viewport().gui_release_focus()
-	for c: Control in [world_key, debug_key, reset_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
+	for c: Control in [world_key, debug_key, reset_key, power_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
 	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW
+
+## Avant le bureau : la lueur de l'écran (0, éteint), et le voyant (1, allumé), qui bat pour qu'on appuie.
+func set_lit(glow: float, led: float) -> void:
+	_night = -1
+	_case.material.set_shader_parameter("spill", DAY * Vector3(.9, .8, 1.1) * glow)
+	_led.material.set_shader_parameter("value", 1 - led)
 
 ## k : 0 le jour, 1 la nuit. La lueur de l'écran sur le plastique suit.
 func set_night(k: float) -> void:

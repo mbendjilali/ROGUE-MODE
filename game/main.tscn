@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://leaves.gd" id="18"]
 [ext_resource type="Script" path="res://forest.gd" id="19"]
 [ext_resource type="Script" path="res://bowl.gd" id="20"]
+[ext_resource type="Script" path="res://startup.gd" id="21"]
 
 [sub_resource type="ShaderMaterial" id="room"]
 shader = ExtResource("5")
@@ -177,6 +178,10 @@ script = ExtResource("16")
 
 [node name="Hud" type="Node2D" parent="View"]
 script = ExtResource("10")
+
+[node name="Startup" type="Node2D" parent="View"]
+visible = false
+script = ExtResource("21")
 
 [node name="Post" type="ColorRect" parent="View"]
 material = SubResource("post")

@@ -1,6 +1,6 @@
 extends Control
 ## Assemble le jeu : boucle, souris et clavier, envoi de l'état aux shaders, sauvegarde.
-## Quatre lieux : le bureau du début (Desktop), la grande carte (World), le colisée (Socket), et l'arène de la touche DEBUG
+## Avant tout, Startup : l'écran éteint, le menu et l'installation. Puis quatre lieux : le bureau du début (Desktop), la grande carte (World), le colisée (Socket), et l'arène de la touche DEBUG
 ## (fight, sans world). Les trois premiers ont les mêmes règles ; chacun a son nœud d'affichage, une world_view, que realm désigne.
 
 @onready var room: ColorRect = $Room
@@ -13,6 +13,7 @@ extends Control
 @onready var post: ShaderMaterial = $View/Post.material
 @onready var arena: Node2D = $View/Arena
 @onready var hud: Node2D = $View/Hud
+@onready var startup: Startup = $View/Startup
 @onready var realm: Node2D = $View/World
 
 var records_path := "user://records.json"      # sauvegarde ; vide pendant les tests
@@ -51,14 +52,69 @@ func _ready() -> void:
 	facade.world.connect(show_map)
 	facade.debug.connect(start_fight)
 	facade.reset.connect(_reset)
-	facade.volume_changed.connect(func(v: float) -> void: sound.volume = v; hud.volume = v; hud.queue_redraw())
+	facade.power.connect(_power)
+	startup.noise.connect(sound.play)
+	startup.lit.connect(func() -> void: if _kept.get("full", false): set_full(true))
+	startup.chosen.connect(_on_startup)
+	startup.ended.connect(_installed)
+	facade.volume_changed.connect(func(v: float) -> void: sound.volume = v; hud.volume = v; startup.volume = v; hud.queue_redraw())
 	hud.chosen.connect(_on_chosen)
 	resized.connect(_layout)
 	facade.volume.value = _kept.get("volume", 70)
-	if _kept.get("full", false): set_full(true)
 	_layout()
+	Texts.player = _kept.get("name", "")
+	if records_path: _turn_off()
+	else: _resume()                      # les tests et les outils commencent sur le bureau
+
+# ---------- avant le bureau ----------
+
+func _turn_off() -> void: _before(startup.off)
+
+## Le jeu s'efface derrière l'écran de démarrage. then : la page qu'on y ouvre.
+func _before(then: Callable) -> void:
+	if fight: _stop_fight()
+	hud.close(); _tips.clear(); _next = Callable(); _veil = 0; _down = false
+	startup.saved = Texts.WHERE[int(_kept.get("desk", {}).get("done", false))] if _kept.has("desk") or _kept.has("threads") or _kept.has("name") else ""
+	startup.full = facade.full; startup.volume = facade.volume.value / 100
+	hud.visible = false; $View/Scene.visible = false
+	for v: Node2D in [arena, $View/World, $View/Desktop, $View/Socket]: v.visible = false
+	$Forest.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	facade.set_fighting(false)
+	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0, flick = 0.0, burst = 0.0, lamp = Vector2(800, -4000)})
+	then.call()
+
+## La touche POWER éteint aussi : la partie est gardée comme quand on quitte.
+func _power() -> void:
+	if startup.state == Startup.OFF: startup.pointer("down", Vector2(-1, -1)); return
+	if startup.state == Startup.POST and startup.t < 1: return      # un double clic ne le rééteint pas
+	_save_records(); _turn_off()
+
+func _resume() -> void:
+	startup.close()
 	if _kept.get("desk", {}).get("done", false): start_world()
-	else: start_desk()
+	else: start_desk(); world.recall(_kept.get("desk", {}))
+
+func _on_startup(what: StringName, value: float) -> void:
+	match what:
+		&"go": _through(_resume)
+		&"new": startup.install()
+		_: _on_chosen(what, value)
+	startup.full = facade.full
+
+## Elle est réveillée : la partie d'avant ne s'efface que maintenant. Le bureau apparaît autour d'elle.
+func _installed(who: String) -> void:
+	_kept.name = who if who else Texts.NOBODY; Texts.player = _kept.name
+	new_game(); power = 1; world.born = 1
+
+func play_startup(dt: float) -> void:
+	if startup.state == Startup.OFF: power = 0
+	elif calm: power = 1
+	startup.advance(dt)
+	if not startup.on(): return
+	sound.follow_startup(dt)
+	facade.set_lit(power * .55, 1.0 if startup.state != Startup.OFF else .5 + .5 * sin(time * 3.4))
+	facade.screen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if startup.pointing() else CURSOR_ARROW
+	_send(post, {time = 0.0 if calm else time})
 
 ## Une ligne de menu ou l'icône du plein écran.
 func _on_chosen(what: StringName, value: float) -> void:
@@ -70,10 +126,11 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"full": set_full(not facade.full)
 		&"volume": facade.volume.value = value * 100
 		&"reset": _reset()
-		&"new": _through(new_game)
+		&"new": _through(_before.bind(startup.install))
 		&"quit": _save_records(); get_tree().quit()
 
 func show_map() -> void:
+	if startup.on(): return
 	if world is Desktop: hud.announce(Texts.NO_MAP[0], Texts.NO_MAP[1], 2.6); return
 	if world is Socket: hud.announce(Texts.NO_MAP_HERE[0], Texts.NO_MAP_HERE[1], 2.6); return
 	if world: hud.show_map(hud.open != &"map")
@@ -96,7 +153,9 @@ func _through(to: Callable) -> void:
 	_next = to; _veil = 0
 
 func _reset() -> void:
-	if fight: fight.restart_wave()
+	if startup.on():
+		if startup.state != Startup.OFF: startup.menu()
+	elif fight: fight.restart_wave()
 	elif world: world.reset(); _painted = []
 
 # ---------- les lieux ----------
@@ -172,7 +231,7 @@ func _on_ended() -> void:
 
 func _set_world(w: World) -> void:
 	world = w; _down = false; _painted = []
-	hud.close(); hud.announce("", "")
+	hud.close(); hud.announce("", ""); hud.visible = true; $View/Scene.visible = true; facade.set_lit(1, 1)
 	for d: Node2D in [$Atlas/Draw, $Desk/Draw, hud]: d.world = w; d.fight = null
 	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: v.visible = w != null and v == realm
 	var ground := [$Pit, $PitIs] if w is Socket else [$Board, $BoardIs]
@@ -216,6 +275,7 @@ func _stop_fight() -> void:
 
 ## L'arène de DEBUG.
 func start_fight() -> void:
+	if startup.on(): return
 	if world: _save_records()
 	if fight: _stop_fight()
 	_next = Callable(); _veil = 0
@@ -284,11 +344,13 @@ func _process(delta: float) -> void:
 		_veil += dt / (.45 if _next else .55)
 		if _next and _veil >= 1: var to := _next; to.call(); _next = Callable(); _veil = 1.0001
 		if _veil >= 2: _veil = 0
-	if world: play_world(dt)
+	if startup.visible: play_startup(dt)
+	if startup.on(): pass
+	elif world: play_world(dt)
 	elif not hud.open and not away: play_fight(dt)      # les menus mettent tout en pause
-	var over: bool = world.modal if world else arena.ended()
+	var over: bool = false if startup.on() else world.modal if world else arena.ended()
 	_send(post, {res = Vector2(view.size), power = power, seed = 1.0 if calm else float(int(time * 12) % 97), veil = Vector3(1, 0, _veil if _veil <= 1 else 2 - _veil),
-		pane = arena._vec(hud.DLG) if over and hud.open == &"" else hud.over_lamp()})      # rien ne passe par-dessus un dialogue
+		pane = arena._vec(hud.DLG) if over and hud.open == &"" else Vector4.ZERO if startup.on() else hud.over_lamp()})      # rien ne passe par-dessus un dialogue
 
 func play_world(dt: float) -> void:
 	var mouse := facade.mouse_in_game()
@@ -364,6 +426,8 @@ func _repaint() -> void:
 
 func _on_pointer(kind: String, p: Vector2) -> void:
 	_point = p if kind != "out" else Vector2(-1, -1)
+	if startup.on(): if not _next: startup.pointer(kind, _point)
+	if startup.on(): return
 	if kind == "up":
 		_down = false
 		if fight: fight.release()        # même au-dessus d'un menu : sinon elle chargerait toute seule
@@ -401,6 +465,12 @@ func _again() -> void:
 	else: realm.follow(0, Vector2.ZERO, true)
 
 func _unhandled_key_input(e: InputEvent) -> void:
+	if startup.on():
+		if not e.is_pressed(): return
+		if e.keycode == KEY_F11 and startup.state != Startup.OFF:
+			if not e.is_echo(): set_full(not facade.full); startup.full = facade.full
+		elif not _next: startup.key(e)
+		return
 	if not e.is_pressed() or e.is_echo() or hud.key(e.keycode): return
 	if hud.open and e.keycode in [KEY_R, KEY_SPACE, KEY_E, KEY_ENTER, KEY_KP_ENTER]: return
 	match e.keycode:
@@ -435,6 +505,8 @@ func _load_records() -> Dictionary:
 ## Ce que le jeu ne connaît plus (records des anciens niveaux) est réécrit tel quel.
 func _save_records() -> void:
 	_kept.full = facade.full; _kept.volume = facade.volume.value
+	var desk: World = $View/Desktop.world
+	if desk and not _kept.get("desk", {}).get("done", false): _kept.desk = desk.memo()
 	if $View/World.world: _kept.threads = $View/World.world.memo()
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)

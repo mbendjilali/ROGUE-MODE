@@ -1,7 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|desk|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
-## mess : le même, au hasard.
+## mess : le même, au hasard. start : l'écran éteint, le menu du jeu, l'installation.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
+	var all := {rules = rules, start = start, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -59,6 +59,59 @@ func rules() -> void:
 		if not w._lit[c] or w._stone[c] or w.lamps.any(func(l: World.Lamp) -> bool: return absf(p.distance_to(l.at) - l.r) < 10): continue
 		held += 1; if not w.in_light(p): bad += 1
 	check(bad == 0 and held > 1000, "une case interdite est toujours dans une lumiere qui se voit : %d ecarts sur %d" % [bad, held])
+
+## Avant le bureau : rien ne bouge tant qu'on n'appuie pas, et rien ne s'efface avant la fin de l'installation.
+func start() -> void:
+	var main := await _open()
+	var s: Startup = main.startup
+	var click := func(p: Vector2) -> void: _pump(main, .4); _mouse(main, p); _button(main, p, true); _button(main, p, false)
+	var key := func(k: int, letter := "") -> void: _pump(main, .4); var e := InputEventKey.new(); e.keycode = k; e.pressed = true; e.unicode = letter.unicode_at(0) if letter else 0; root.push_input(e)
+	var row := func(id: StringName) -> Vector2: return s._row(s.rows().find(id)).get_center()
+	check(not s.on() and main.world is Desktop, "sans sauvegarde a lire, les outils commencent sur le bureau")
+	main._kept = {}; main._turn_off(); _pump(main, 4)
+	check(s.state == Startup.OFF and main.power == 0 and not main.hud.visible, "le jeu s'ouvre sur un ecran eteint")
+	main.facade.power.emit(); _pump(main, .5)
+	main.facade.power.emit(); check(s.state == Startup.POST, "POWER l'allume, un double clic aussi"); _pump(main, 3.2)
+	check(s.state == Startup.MENU and s.rows()[0] == &"new", "le PC demarre, puis son menu ; rien a continuer")
+	click.call(row.call(&"volume") + Vector2(208, 0)); check(absf(main.facade.volume.value - 58) < 3, "le volume se regle : %d" % main.facade.volume.value)
+	key.call(KEY_UP); key.call(KEY_UP); key.call(KEY_ENTER); _pump(main, .2)
+	check(s.state == Startup.SETUP and s.page == Startup.HELLO, "New game : l'installation, au clavier")
+	key.call(KEY_ENTER); s._next(); check(s.page == Startup.NAME, "un double clic ne saute pas la page du nom")
+	for c in "Mia1": key.call(KEY_A, c)
+	key.call(KEY_BACKSPACE); for i in 20: key.call(KEY_M, "m")
+	check(s.typed.length() == Startup.LONGEST and s.typed.begins_with("Miam") and main.facade.volume.value > 0, "le nom s'ecrit, douze lettres au plus")
+	for i in 9: key.call(KEY_BACKSPACE)
+	click.call(Startup.NEXT.get_center()); click.call(Startup.NEXT.get_center()); key.call(KEY_ENTER)
+	check(s.page == Startup.DEAL, "sans cocher, on n'accepte pas le contrat")
+	click.call(Startup.CHECK.get_center()); click.call(Startup.NEXT.get_center()); check(s.page == Startup.OLD, "coche : la suite")
+	key.call(KEY_ESCAPE); check(s.page == Startup.OLD, "MODE 3 : on ne revient pas en arriere"); click.call(Startup.NEXT.get_center()); _pump(main, 9)
+	check(s.page == Startup.READY and s.on(), "elle attend qu'on la reveille"); click.call(Startup.NEXT.get_center()); _pump(main, 2.4)
+	check(not s.on() and main.world is Desktop and main._kept.name == "Mia" and main.power == 1, "puis le bureau")
+	_pump(main, 1.5); check(not s.visible and main.world.line == "Good morning, Mia!" and "To: Mia" in Texts.page("welcome")[2], "elle dit bonjour par son nom")
+	main._kept.desk = {done = true, filed = {}, restored = 0}; main.facade.power.emit(); _pump(main, 1)
+	check(s.state == Startup.OFF and main.power == 0, "POWER eteint pendant la partie"); key.call(KEY_SPACE); _pump(main, .5); key.call(KEY_SPACE)
+	check(s.state == Startup.MENU and s.rows()[0] == &"go", "une partie existe : une touche passe le demarrage, Continue est en haut")
+	click.call(row.call(&"new")); check(s.state == Startup.MENU and main._kept.has("desk"), "New game demande confirmation")
+	click.call(row.call(&"new")); _pump(main, .1); key.call(KEY_ESCAPE); check(s.state == Startup.MENU and main._kept.has("desk"), "renoncer ne perd rien")
+	key.call(KEY_ENTER); _pump(main, 1.5)
+	check(not s.on() and main.world is not Desktop and main.hud.visible, "Continue : la foret")
+	main.facade.debug.emit(); _pump(main, .5); main.facade.power.emit(); _pump(main, .5); check(main.fight == null and s.state == Startup.OFF, "POWER arrete aussi un combat")
+	key.call(KEY_ENTER); _pump(main, .5); key.call(KEY_ENTER); key.call(KEY_ENTER); _pump(main, 1.5); check(main.world != null and not s.on(), "et l'on revient")
+	for stage in 7:                      # éteinte pendant l'ouverture : elle reprend au même moment
+		main._kept.erase("desk"); main._kept.desk = {done = false, filed = {welcome = "work", mum = "home", returns = "trash", wet = "home"}, restored = 0, stage = stage}
+		main._before(s.menu); key.call(KEY_ENTER); _pump(main, 3.5)
+		var w: Desktop = main.world
+		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.FALL]][stage], "reprise %d : phase %d" % [stage, w.phase])
+		main._save_records(); check(int(main._kept.desk.stage) == stage and await _finish(main, w), "et l'ouverture se finit")
+	for k in 120:                        # n'importe quoi : jamais d'erreur, et l'on arrive toujours quelque part
+		if not s.on(): main._turn_off()
+		var bye: int = s.rows().find(&"quit")    # « Shut down » fermerait le test
+		if s.state == Startup.MENU and s.sel == bye: key.call(KEY_UP)
+		if randf() < .5: click.call(s._row(randi() % bye).get_center() if s.state == Startup.MENU else [Startup.NEXT, Startup.BACK, Startup.CHECK].pick_random().get_center())
+		else: key.call([KEY_ENTER, KEY_ESCAPE, KEY_SPACE, KEY_UP, KEY_DOWN, KEY_LEFT].pick_random())
+		_pump(main, randf() * .5); await process_frame
+	check(true, "cent vingt gestes au hasard"); Texts.player = ""
+	main.queue_free()
 
 ## Le bureau du début, à la souris.
 func desk() -> void:
@@ -118,18 +171,19 @@ func desk() -> void:
 	_pump(main, 4); check(w.wild == Desktop.ORBE, "puis se rappelle")
 	_untie(main, 1, w._things.knots[0].solution)
 	check(until.call(func() -> bool: return w.phase == Desktop.LETTER) and w.zones[1].moves == int(w._things.knots[0].par), "denoue en %d gestes : la seconde lettre s'ecrit" % w.zones[1].moves)
-	check(until.call(func() -> bool: return w.phase == Desktop.CHOICE, 30.0) and w.wild < 1 and main.realm.alert == 1 and w.halves > 0, "ROGUE coupe l'adresse en deux, puis demande s'il doit la reparer")
+	check(until.call(func() -> bool: return w.phase == Desktop.CHOICE, 30.0) and w.wild < 1 and main.realm.alert == 1 and w.halves > 0, "ROGUE coupe l'adresse en deux, sans un mot, puis demande s'il doit la reparer")
 	click.call(Desktop.RESTORE.get_center()); check(w.phase == Desktop.CHOICE and w.restored == 0, "un clic trop rapide ne repond pas a la place du joueur")
 	click.call(Desktop.CANCEL.get_center()); _pump(main, .3); check(w.phase == Desktop.CHOICE and w.order == Texts.ORDERS.cancel, "Cancel ne marche pas")
 	until.call(func() -> bool: return w.opened >= 1)
 	click.call(Desktop.RESTORE.get_center())
 	check(until.call(func() -> bool: return w.phase == Desktop.LOST) and w.restored == 1 and w.wild < .3 and w.filed.size() == 4 and w._hidden(w.mails[0].at), "Restore marche : tout est comme avant, sauf sa copie, sous la photo")
 	_pump(main, 3); find.call(Vector2(760, 480)); until.call(reading); _pump(main, 2.5); click.call(Vector2(800, 850))
-	until.call(func() -> bool: return w.phase == Desktop.WAY, 20.0); _untie(main, 1, w._things.knots[0].solution)
-	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE, "on rejoue tout, jusqu'a la faille (etape %d, porte %s, %d barres, elle en %s)" % [w.phase, w.carry, w.zones[1].energy, w.at])
+	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la faille s'y ouvre (etape %d)" % w.phase)
 	click.call(Desktop.RIFT.get_center())
 	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
-	var asleep: bool = w.phase == Desktop.AWAKE and until.call(func() -> bool: return w.phase == Desktop.FALL)
+	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 6), "il jette ses fenetres sur la faille")
+	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
+	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.FALL, 4.0)
 	_mouse(main, Vector2(300, 500)); _pump(main, 4)
 	check(asleep and absf(w.at.x - 300) < 40 and w.sunk() > Desktop.GRASS, "puis elle tombe sous le bureau, et suit la souris")
 	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
@@ -169,6 +223,19 @@ func mess() -> void:
 	check(bad == 0 and done == 4, "apres des gestes au hasard, la scene se finit toujours : %d fois sur 4 (arretes aux etapes %s)" % [done, last])
 	main.queue_free()
 
+## La fuite : tire les fenêtres de ROGUE loin de la faille.
+func _clear(main: Control, w: Desktop) -> bool:
+	for i in 24:
+		_pump(main, .4)
+		for p: Desktop.Plug in w.plugs.filter(w._over_rift):
+			if p.fall < 1: continue
+			var hand: Vector2 = Vector2(1590, 890).min(p.at + Desktop.PLUG - Vector2(20, 20)); while w._plug_at(hand) != p and hand.x > p.at.x: hand -= Vector2(40, 15)
+			if w._plug_at(hand) != p: continue
+			_mouse(main, hand); _button(main, hand, true); var there := hand - Vector2(500, 0) if i % 2 else Vector2(1595, hand.y)      # à gauche, ou hors de l'écran
+			_mouse(main, there); _button(main, there, false); _pump(main, .1)
+		if w.over or w.phase != Desktop.FLEE: return true
+	return false
+
 ## Finit l'ouverture depuis n'importe où, comme un joueur qui a compris.
 func _finish(main: Control, w: Desktop) -> bool:
 	var click := func(p: Vector2) -> void: _mouse(main, p); _button(main, p, true); _button(main, p, false)
@@ -180,6 +247,7 @@ func _finish(main: Control, w: Desktop) -> bool:
 		if w.locked() or main.world != w: continue
 		match w.phase:
 			Desktop.WAY: _untie(main, 1, w._things.knots[0].solution)
+			Desktop.FLEE: _clear(main, w)
 			Desktop.CHOICE: if w.opened >= 1: click.call(Desktop.RIFT.get_center())
 			_:
 				if w.carry: click.call(w.folders[["work", "home", "trash"].filter(func(k: String) -> bool: return w.pick(w.folders[k]) < 0)[0]]); _pump(main, 3)
@@ -236,7 +304,9 @@ func screen() -> void:
 	click.call(Vector2(240, 18)); click.call(Vector2(260, 36 + 6 + 32 * 3 + 16))
 	_pump(main, .3); check(main.hud.open == &"menu" and main.world == w, "New game demande confirmation")
 	click.call(Vector2(260, 36 + 6 + 32 * 3 + 16)); _pump(main, 1.5)
-	check(main.world is Desktop and not main._kept.has("threads") and not main._kept.has("desk"), "puis tout recommence")
+	check(main.startup.state == Startup.SETUP and main._kept.has("threads"), "puis MODE 4 se reinstalle ; rien n'est encore efface")
+	main.startup._turn(Startup.WAKE); _pump(main, 4)
+	check(main.world is Desktop and not main._kept.has("threads") and main._kept.desk.stage == 0 and main._kept.desk.filed.is_empty(), "et tout recommence"); Texts.player = ""
 	main._on_chosen(&"threads", 0); _pump(main, 1.5)
 	check(main.world != w and main.world.pieces.is_empty(), "la foret aussi")
 	main.queue_free()

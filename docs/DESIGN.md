@@ -100,14 +100,16 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 - **L'éveil est un seul grand moment**, et sa voix change avec elle.
 - **Une descente sans danger** relie le bureau à Thread Forest.
 
-[P], en place, à juger en jouant. Un robot qui prend le temps de lire arrive dans la forêt en trois minutes et demie.
+[P], en place, à juger en jouant.
+- **Allumer le PC** : POWER, le démarrage, son menu. « MODE 4 Setup » demande un nom, fait signer un contrat (« She forgets. This is a feature. »), montre le dossier vide de MODE 3, puis la copie et la réveille. Elle appelle le joueur par son nom.
 - **Trois lettres** à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, elle commente, et le jeu retient ces choix (rien ne s'en sert encore).
 - **Une quatrième lettre, mouillée, sans expéditeur.** ROGUE demande de la jeter. Où qu'on la range, MODE 4 en cache une copie sous la photo, et ne le dit qu'au joueur.
 - **ROGUE la répare**, poliment. Elle redit bonjour et annonce trois lettres. Le joueur se souvient à sa place : il déplace la photo, elle relit sa copie, et demande qu'on la cache.
 - **Le puzzle** jusqu'au port 25, en trois coups, avec quatre barres. Prise par la lumière, elle oublie, puis se rappelle, et repart du début du chemin.
-- **La seconde lettre.** ROGUE coupe l'adresse en deux et range les moitiés dessous : c'est ce qu'on cherche dans Thread Forest.
-- **« Restore her? »** ROGUE demande la permission, et dit vrai : MODE 4 a copié les quatre lettres du joueur, et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie sous la photo (« have we met? »), et le jeu retient combien de fois. L'autre réponse n'est pas dans la fenêtre, c'est la faille.
-- **L'éveil, puis la descente** : la terre et ses vieux fichiers, les câbles, le circuit. Elle dit ce qu'elle cherche, ROGUE l'appelle de plus en plus loin.
+- **La seconde lettre.** Elle s'écrit, et au mot de l'adresse un choc l'arrête : tout devient rouge, ROGUE coupe l'adresse en deux sans un mot. MODE 4 voit tomber les moitiés : c'est ce qu'on cherche dans Thread Forest.
+- **« Restore her? »** ROGUE demande la permission, et dit vrai : MODE 4 a copié les quatre lettres du joueur, et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie sous la photo (« have we met? »), et le jeu retient combien de fois. Ni puzzle ni lettre à refaire : le port est fermé, et fendu. L'autre réponse n'est pas dans la fenêtre, c'est la faille.
+- **L'éveil, puis la fuite.** ROGUE jette six fenêtres sur la faille, le joueur les tire de côté. On ne peut pas perdre.
+- **La descente** : la terre et ses vieux fichiers, les câbles, le circuit. Elle dit ce qu'elle cherche, ROGUE l'appelle de plus en plus loin.
 
 **Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
 

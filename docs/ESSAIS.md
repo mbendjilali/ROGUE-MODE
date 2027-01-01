@@ -13,7 +13,16 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 | Ralentir le super-combo est une mauvaise idée : le joueur doit se créer des habitudes | Rétabli, et les étourdissements aussi. La difficulté change l'ennemi, jamais les gestes [D]. Les poursuites hautes sont durcies du côté des Sentinelles | **Livré**, à juger |
 | Augmenter la difficulté du Gatekeeper | Il s'adapte au joueur. Un robot habile gagne 22 fois sur 24 au plus doux, 12 à 16 fois au plus dur | **Livré**, à juger |
 | La corniche : sympathique, pas nécessaire | Elle reste, on n'en fait pas d'autres | **Décidé** [D] |
-| Passer au premier quart d'heure | Étape 3 | En cours |
+| Passer au premier quart d'heure | Étape 3, première livraison : allumer le PC, installer MODE 4, le choc, la fuite | **Livré**, à juger |
+
+## Contrôle du testeur, 1er janvier 2027 : avant la chute
+| Note | Tri | Réponse | État |
+|---|---|---|---|
+| Fuite : les fenêtres poussées à droite restaient collées au bord, et comptaient encore | Bug | Elles finissent de sortir seules | **Corrigé** |
+| POWER puis Continue ramenait au matin | Bug | Le bureau reprend au dernier grand moment | **Corrigé** |
+| Un double clic éteignait l'écran ou sautait une page | Bug | Un court délai avant d'accepter le clic suivant | **Corrigé** |
+| Puzzle : rien ne dit qu'il faut cliquer pour qu'elle avance | Compréhension | La consigne le dit. Le puzzle n'a pas changé | **Corrigé** |
+| L'adresse coupée ressemblait à deux tickets | Compréhension | ADDRESS est écrit dessus, en grand, et on la voit entière avant la coupe | **Corrigé** |
 
 ## Huitième essai de Moussa, 1er janvier 2027
 | Note | Tri | Réponse | État |

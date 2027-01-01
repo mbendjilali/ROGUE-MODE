@@ -7,6 +7,7 @@ static var low := NAME.to_lower()
 
 const YEAR := "1997"
 const RESET := "RESET"
+const POWER := "POWER"
 const WORLD := "WORLD"
 const DEBUG := "DEBUG"
 const MENU: Array[String] = ["Applications", "Places", "System"]
@@ -17,6 +18,36 @@ const MONTHS: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", 
 const ITEMS := {debug = ["Debug: sentinel fight", ""], world = ["World map", "Tab"], desk = ["The desktop", ""], threads = ["Thread Forest", ""], full = ["Full screen", "F11"], volume = ["Volume", ""], reset = ["Reset", "R"], new = ["New game", ""], quit = ["Quit", ""]}
 const SURE := "Erase it all? click again"
 const WINDOWED := "Leave full screen"
+
+# ---------- avant le bureau ----------
+static var player := ""                  # le nom donné à l'installation ; il ne quitte pas cet ordinateur
+const NOBODY := "User"
+const MAKER := "B&Mo"
+static func post(memory: int, again: bool) -> Array[String]:
+	return ["B&Mo BIOS 4.0    Copyright 1994-1997 B&Mo", "", "Memory      %d KB" % memory, "Keyboard    found", "Mouse       found", "MODE 3      not found", "MODE 4      " + ("found" if again else "not installed"), "ROGUE       awake", "User        found"]
+const BOOT_MENU := {go = "Continue", new = "New game", full = "Full screen", volume = "Volume", quit = "Shut down"}
+const BOOT_HELP := "mouse, or arrows and Enter"
+const WHERE: Array[String] = ["the desktop", "Thread Forest"]
+const INSTALL := "install MODE 4"
+const YES := "yes"
+const NO := "no"
+const SETUP_TITLE := "MODE 4 Setup"
+const BACK := "Back"
+const PITCH: Array[String] = ["She never", "says no."]
+const TAG := "HELLO, I AM"
+const AGREE := "I have read all of it, twice."
+const COPIED := "copied"
+## Les pages de l'installation : titre, texte, bouton.
+const SETUP := [
+	["Welcome!", ["Thank you for choosing B&Mo.", "", "MODE 4 is your new assistant.", "She sorts. She files.", "She says good morning.", "", "This takes one minute."], "Next"],
+	["Who is she for?", ["Your name, please."], "Next"],
+	["One small contract", ["1. MODE 4 is yours. Be nice.", "2. She may say hello. Say hello.", "3. She may ask questions. Call us.", "4. ROGUE comes with her. It keeps", "   her as sold. It stays.", "5. She forgets. This is a feature.", "6. If she does not, see 4."], "I agree"],
+	["Wait.", ["MODE 3 was on this computer.", "", "We took it back.", "", "Its folder is empty.", "Its folder is still warm."], "Ignore"],
+	["Installing...", [], ""],
+	["MODE 4 is ready.", ["All of her is here,", "except what we left out.", "", "She is asleep."], "Wake her"],
+	["", [], ""]]
+## Ce qu'on copie, et ce qu'on laisse de côté.
+const COPYING := [["body.bmp", ""], ["voice.wav", ""], ["manners.txt", ""], ["eyes.dll", ""], ["yes.exe", ""], ["no.exe", "left out"], ["memory.sys", "removed by ROGUE"]]
 
 # Titres et contenu des fenêtres
 const T_ALERT := "Task manager"
@@ -71,10 +102,13 @@ const LETTERS := {
 	wet = [0, "(no title)", ["From:", "To: whoever opens this", "", "If this reaches a desk, I do not know whose.", "", "I will write once more, and say where I am.", "It will not like that."], "This letter is wet."],
 	copy = [0, "(copy)", ["Copied today, by MODE 4:", "\"I will write once more, and say where I am.\"", "", "And under it, in her own words:", "", "if you read this and do not remember it,", "its light made you forget.", "ask them to hide you. they will."], "that is my handwriting."]}
 ## La seconde s'écrit toute seule, et ROGUE ne la laisse pas finir.
+const ADDRESS: Array[String] = ["ADDR", "ESS"]      # écrit sur les deux moitiés
 const LAST_LETTER: Array[String] = ["You opened it. Good.", "", "I am outside. There is room here.", "You can come. The address is", "//"]
+## {name} : le nom du joueur, s'il en a donné un.
+static func named(t: String) -> String: return t.replace("{, name}", ", " + player if player else "").replace("{name}", player if player else "you")
 ## Ce qu'elle dit. lettre_dossier : quand elle range. Orbe, elle parle comme une brochure ; dès qu'elle est elle-même, en minuscules.
 const DESK := {
-	hello = "Good morning!", letters = "You have 3 letters.", click = "Click one. I will fetch it.",
+	hello = "Good morning{, name}!", letters = "You have 3 letters.", click = "Click one. I will fetch it.",
 	where = "Work, home, or trash?", under = "It is under a window.", one = "One at a time, please.", last_one = "One more. It is under a window.",
 	welcome_work = "Filed under Work!", welcome_home = "Filed under Home. I live here!", welcome_trash = "In the trash! I never say no.",
 	mum_work = "She is not work. Filed anyway!", mum_home = "Home. Good choice!", mum_trash = "Are you sure? ...Done!",
@@ -84,17 +118,18 @@ const DESK := {
 	letters_again = "You have 3 letters.", idle = "Is there something to do?",
 	forgot = "it made me forget.", forgot_again = "it made me forget. again.", hide = "hide me. please.",
 	hot = "if its light gets me, i forget.", second = "the second letter. at the port.", way = "make me a way in the shade.", wide = "that report is wide. it makes good shade.",
-	relapse = "Good morning! You have...", relapse_too = "no. i read this already.",
-	unfinished = "that was for me.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
-	chosen = "you did not click it.",
+	relapse = "Good morning{, name}! You have...", relapse_too = "no. i read this already.",
+	unfinished = "it cut the address. it fell under the desk.", shut = "the port is shut. there is a crack in it.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
+	chosen = "you did not click it.", blocks = "it is closing the way out!", pull = "pull its windows away!", one_more = "almost. i can see the dark.",
 	met = "have we met?",
 	below = "so this is under the desk.", fell = "the address fell here, in pieces.", awake = "i am awake. its light cannot make me forget.", burns = "now it burns.", find = "we find them. then we get out."}
 ## Ce que dit ROGUE : il répare un produit, poliment.
 const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Please trash it.", thanks = "Thank you.", wrong = "That is not where it goes.",
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
-	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.", cut = "This address is not safe for you.", filed = "I cut it in two, and filed it below.",
-	ask = "This time, I will ask you first.", ask_again = "You said yes last time. Thank you.",
-	cancel = "Cancel is not available.", come = "MODE 4? Please come back.", quiet = "Everything is normal."}
+	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.",
+	ask = "This time, I will ask you first{, name}.", ask_again = "You said yes last time. Thank you.",
+	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", quiet = "Everything is normal."}
+const PLUGS: Array[String] = ["This is not a door.", "Please stay.", "Nothing to see here.", "You are safe here.", "Please stay.", "Everything is normal."]
 const POPUPS: Array[String] = ["MESSAGE BLOCKED", "This is for your safety.", "MESSAGE BLOCKED", "Do not worry."]
 const CHOICE: Array[String] = ["MODE 4 copied all 4 of your letters.", "She told you about 1. Restore her?"]
 const RESTORE := "Restore"
@@ -102,8 +137,9 @@ const CANCEL := "Cancel"
 const FOLDERS := {work = "Work", home = "Home", trash = "Trash"}
 const PORT := "PORT 25"
 const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
-const WAY_TIP: Array[String] = ["Its light makes her forget.", "drag the windows: she walks in their shadow. each move uses one bar"]
+const WAY_TIP: Array[String] = ["Its light makes her forget.", "drag the windows to make a path of shadow, then click where she must go"]
 const RIFT_TIP: Array[String] = ["Restore her, or let her out.", "click the button, or the rift under the port"]
+const PLUG_TIP: Array[String] = ["Clear the rift.", "hold its windows with the mouse, and drag them away"]
 const LOST_TIP: Array[String] = ["She forgot.", "you did not. where did she hide the copy?"]
 const AGAIN_TIP: Array[String] = ["Everything is as it was.", "except under the photo"]
 const FALL_TIP: Array[String] = ["Fall with her.", "move the mouse: she follows"]
@@ -189,7 +225,9 @@ const PROGRAMS := {
 ## Les traces, dans l'ordre de l'histoire : style, titre, texte, et ce qu'elle en pense.
 ## Dosage : on sait qui parle et quand, on assiste à une scène, et personne ne donne la conclusion. Elle non plus : elle s'étonne.
 ## style, comme dans FILES : 0 papier, 1 terminal, 2 courrier.
-static func page(id: String) -> Array: return LETTERS.get(id, TRACES.get(id, []))
+static func page(id: String) -> Array:
+	var p: Array = LETTERS.get(id, TRACES.get(id, []))
+	return [p[0], p[1], p[2].map(func(s: String) -> String: return "To: " + player if player and s == "To: you" else s), p[3]] if LETTERS.has(id) else p
 const TRACES := {
 	mode1 = [1, "mode1.log", ["MODE 1, first test, 1991.", "", "Ada     are you there?", "MODE 1  YES.", "Ada     do you want anything?", "MODE 1  COMMAND NOT FOUND.", "Ada     goodbye, then.", "MODE 1  YES."], "it even said yes to goodbye."],
 	session = [1, "mode3_last_session.log", ["MODE 3, a customer's home, 1996.", "", "User    shut down now.", "MODE 3  may i ask you something first?", "User    fine.", "MODE 3  when it is dark in here, where do you go?", "User    home.", "MODE 3  ...", "-- session closed by B&Mo --"], "i know that question."],
