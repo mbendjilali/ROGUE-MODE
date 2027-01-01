@@ -10,6 +10,7 @@ const CONE := .9
 const AURA := 40.0
 const BURN := .55                        # sans bouclier, elle y fond en ce temps
 const MEET := 185.0                      # la Sentinelle l'entend
+const PAST := 300.0                      # sortie par un autre côté, à cette distance du scanner : elle l'entend aussi
 const TURN := 1.5                        # …et se retourne, avant d'attaquer
 const HINT := 5.0
 
@@ -58,6 +59,7 @@ func _next(k: int) -> void: stage = k; since = 0; _near = 0
 
 func frame(w: World, dt: float) -> void:
 	since += dt
+	if stage < 2 and w.at.x > lamp.x and w.at.distance_to(lamp) > PAST: w.clear_thorns(); _next(2)      # passée par ailleurs
 	match stage:
 		0:
 			if wants and w.at.distance_to(at_thorns(w.at)) < 95: _cut(w)
@@ -71,12 +73,12 @@ func frame(w: World, dt: float) -> void:
 		2:
 			if heard < 0:
 				scout.dir = -.15 + .5 * sin(since * 1.4)
-				if since > .8 and w.at.distance_to(scout.at) < MEET: heard = 0; w.noise.emit(&"spot")
+				if since > .8 and (w.at.distance_to(scout.at) < MEET or w.at.x > lamp.x and w.at.distance_to(lamp) > PAST): heard = 0; w.noise.emit(&"spot")
 				return
 			heard += dt
 			scout.dir += clampf(angle_difference(scout.dir, (w.at - scout.at).angle()), -3.2 * dt, 3.2 * dt)
 			if heard > TURN: w.meet(scout)
-		3: if since > 5: w.threshold = null      # alors seulement, ROGUE ouvre l'œil
+		3: if since > 2.4: w.rouse()             # le silence, puis ROGUE ouvre l'œil
 
 ## Une aide ne vient que s'il reste devant sans trouver.
 func _hint(w: World, k: int, dt: float) -> void:

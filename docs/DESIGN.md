@@ -87,32 +87,47 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 
 [D] La vraie fin : plus tard.
 
-**L'ouverture** [D], environ huit minutes (cinq avant le sixième essai) :
-1. Trier des e-mails avec MODE 4.
-2. Un premier e-mail étranger. Il ne donne pas d'adresse, il annonce un second message.
-3. Pour recevoir ce second message, un petit puzzle : la découverte du jeu.
-4. Avant qu'on puisse lire l'URL, ROGUE bloque tout.
+**L'ouverture** [D], du bouton POWER à la première Sentinelle. En place, à juger en jouant.
 
-[D] **Cinquième essai (30 décembre 2026) :** le début et sa durée plaisent. À refaire : ROGUE attaque sans raison, on est jeté dans la forêt sans comprendre, on ne sait pas pourquoi suivre MODE 4, le passage de l'orbe à Wisp ne se voit pas, et le fond ambré ne convient pas. Direction acceptée, détaillée dans `docs/BRIEF.md` :
-- **La lumière de ROGUE remet l'orbe à zéro.** Il croit réparer un défaut. Elle oublie tout.
-- **Le joueur choisit** : il clique vraiment sur « Restore MODE 4? », ou il l'aide à fuir.
+Ce que Moussa a fixé :
+- **L'intrigue se découvre, elle ne se donne pas.** Avant le bureau, pas un mot de MODE 3, de ROGUE ni de l'oubli. Le démarrage se passe d'une touche dès la deuxième partie.
+- **La lumière de ROGUE remet l'orbe à zéro**, et elle oublie tout. Elle l'apprend à l'écran, avant de le dire.
+- **Le joueur choisit** : il clique vraiment sur « Restore », ou il l'aide à fuir.
 - **Une prairie sous un ciel bleu**, à la manière des vieux fonds d'écran, dessin original. Le soleil est l'œil de ROGUE.
-- **L'éveil est un seul grand moment**, et sa voix change avec elle.
-- **Une descente sans danger** relie le bureau à Thread Forest.
+- **L'éveil est un seul grand moment**, et sa voix change avec elle. La musique de ROGUE qui devient rouge plaît, on la garde.
+- **La forêt est sous le bureau** : on l'aperçoit au fond de la corbeille avant d'y tomber.
+- **Un seul plan, sans coupure**, du bureau à la clairière : la caméra bascule et regarde vers le bas.
+- **Un fil bleu** relie MODE 4 au curseur ; ROGUE le coupe ; dès lors elle bouge seule, avec ZQSD.
+- **Ses armes sont volées à ROGUE, devant nous** : l'épée est son curseur ambre, le bouclier un morceau de « Stop her? / Cancel ».
+- **Au bout de la chute**, la forêt vue de très haut, les autres niveaux dessous, le titre et les crédits : on comprend qu'on entre DANS le logiciel.
+- **Les crédits** : « Software by B&Mo Corp. » se dérègle et s'efface, puis « made by bemo ». On joue sur le doute entre le logiciel de l'entreprise et notre jeu.
+- **Les fenêtres fermées au bureau tombent avec elle**, et la forêt est pleine de ces épaves.
+- **Une aide n'apparaît que si le joueur est perdu.** Chaque geste s'apprend avant le danger.
 
-[D] **Huitième essai (1er janvier 2027) :** l'intrigue se découvre, elle ne se donne pas. Avant le bureau, pas un mot de MODE 3, de ROGUE ni de l'oubli. Un générique B&Mo ouvre le jeu, et le menu comme l'installation ont leur musique. La musique de ROGUE qui devient rouge plaît, on la garde. S'échapper doit demander plus que déplacer des fenêtres.
+Le déroulé [P], sauf ce qui est fixé plus haut :
 
-[P], en place, à juger en jouant.
-- **Allumer le PC** : POWER, le démarrage, son menu. « MODE 4 Setup » demande un nom, fait signer un contrat, puis la copie et la réveille. Elle appelle le joueur par son nom.
-- **Trois lettres** à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, elle commente, et le jeu retient ces choix : au moment de « Restore », elle rappelle où l'on a mis la lettre de Mum.
-- **Une quatrième lettre, mouillée, sans expéditeur.** ROGUE demande de la jeter. Où qu'on la range, MODE 4 en cache une copie sous la photo, et ne le dit qu'au joueur.
-- **ROGUE la répare**, poliment. Elle redit bonjour et annonce trois lettres. Le joueur se souvient à sa place : il déplace la photo, elle relit sa copie, et demande qu'on la cache.
-- **Le puzzle** jusqu'au port 25, en trois coups, avec quatre barres. Prise par la lumière, elle oublie, puis se rappelle, et repart du début du chemin.
-- **La seconde lettre.** Elle s'écrit, et au mot de l'adresse un choc l'arrête : tout devient rouge, ROGUE coupe l'adresse en deux sans un mot. MODE 4 voit tomber les moitiés : c'est ce qu'on cherche dans Thread Forest.
-- **« Restore her? »** ROGUE demande la permission, et dit vrai : MODE 4 a copié les quatre lettres du joueur, et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie sous la photo (« have we met? »), et le jeu retient combien de fois. Ni puzzle ni lettre à refaire : le port est fermé, et fendu. L'autre réponse n'est pas dans la fenêtre, c'est la faille.
-- **L'éveil, puis la fuite.** ROGUE jette trois fenêtres sur la faille, le joueur les tire de côté.
-- **La poursuite**, sous le bureau, une minute et demie environ. ROGUE plonge derrière elle, et les fenêtres fermées remontent à sa rencontre : des obstacles d'abord, puis de l'ombre. Quatre gestes, l'un après l'autre : bouger, se cacher de l'œil, foncer dans les fenêtres rouges, tout ensemble. Là, il y a un choix : briser est court, mais il entend et regarde par le trou ; le passage ouvert est loin, mais silencieux. Prise, elle reprend au même moment. Pour finir, « MODE 4 is leaving. Stop her? » : « Cancel », gris et refusé au bureau, marche enfin si elle fonce dedans. Alors tout se tait, et le titre du jeu paraît.
-- **La descente** : la terre et ses vieux fichiers, les câbles, le circuit. Elle dit ce qu'elle cherche, ROGUE l'appelle de plus en plus loin.
+| Moment | Ce qui se passe | Ce que le joueur sait à la fin |
+|---|---|---|
+| Allumer le PC | POWER, B&Mo, le menu. « MODE 4 Setup » demande un nom, fait signer un contrat, la réveille | C'est mon assistante |
+| Trois lettres | À ranger dans Work, Home ou Trash. On les range où l'on veut, le jeu s'en souvient | Elle est utile, et curieuse |
+| Le premier oubli | L'œil passe sur elle. Elle retend une lettre déjà rangée, et voit la liste : « It says I did that. » | La lumière efface, ce qui est écrit reste |
+| La corbeille répond | Elle s'ouvre sur un puits, la forêt tout au fond. Une lettre mouillée en remonte, sans expéditeur | Il y a un monde dessous, et quelqu'un |
+| La copie | L'œil suit le curseur du joueur : il l'éloigne de la photo pendant qu'elle écrit dessous. S'il revient, elle s'arrête | Je peux la protéger |
+| La réparation, le puzzle | ROGUE la remet à zéro, le joueur lui rend sa copie, puis l'aide jusqu'au port 25, en trois coups | C'est moi qui me souviens |
+| La seconde lettre | Elle s'écrit ; au mot de l'adresse, un choc : ROGUE la coupe en deux, et les moitiés tombent | On les cherchera en forêt |
+| « Restore her? » | ROGUE dit vrai : elle a copié les quatre lettres et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie (« have we met? »). L'autre réponse est la faille | C'est moi qui décide |
+| L'éveil, la fuite | Elle s'enflamme. ROGUE jette une fenêtre sur la faille, le joueur la tire | Je l'aide de mes mains |
+| Derrière l'écran | Le bureau vu par derrière, l'œil collé à la déchirure. Elle s'accroche au curseur | Elle me suit parce qu'elle me tient |
+| La poursuite | Un puits de vieux tiroirs. Bouger, se cacher de l'œil, foncer, puis tout ensemble : briser est court mais s'entend, le passage ouvert est loin mais silencieux | Le bruit attire l'œil |
+| Les vieux bonjours [D] | Les fenêtres rouges sont d'anciens essais : « MODE 4, test 31 », avec sa première phrase, mot pour mot. « i said that this morning. » Personne n'explique | Ce matin n'était pas le premier |
+| « Cancel » | Gris et refusé au bureau, il cède si elle fonce dedans. Il lui en reste un morceau | Elle a un bouclier |
+| Sous les racines d'init | « Let me free your hand. » ROGUE coupe le fil, puis son curseur revient la chercher, et elle le lui prend | Elle bouge seule, et elle a une épée |
+| La machine, le titre | La forêt est une fenêtre, avec sa barre de titre ; UPTIME et la mine sont dessous. Les moitiés de l'adresse tombent à leur vraie place. D'abord le silence, puis ROGUE/MODE, entre les arbres : elle passe par la barre | Où je suis, et où chercher |
+| La clairière | Elle atterrit, pose une question, le joueur répond. L'épée tranche les ronces, le bouclier passe le scanner, puis une Sentinelle, seule | Je sais me battre |
+
+**La question que le joueur emporte en forêt [D] :** combien de fois l'a-t-on déjà réveillée ? La réponse est au fond, avec les versions enfermées.
+
+*Pour Moussa seul* [P] : ce qui remonte par la corbeille vient de MODE 3. Elle est sortie par là, et le chemin est resté ouvert.
 
 **Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
 
@@ -199,9 +214,7 @@ Propositions [P] :
 [P] Dans l'ombre, chaque région a sa propre couleur. Pour Thread Forest : bleu nuit et vert de circuit imprimé.
 
 ### Les régions
-[D] **On descend dans un seul sens, sans jamais remonter** (31 décembre 2026).
-
-[P] Une proposition plus complète attend Moussa : `docs/MONDE.md`. Ce qui suit reste vrai jusque-là.
+[D] **On descend dans un seul sens, sans jamais remonter** (31 décembre 2026). Le détail des lieux du dessous, avis de Moussa et propositions, est dans `docs/MONDE.md`.
 
 [D] **Le concept dicte l'image** (31 décembre 2026) : on voyage dans le logiciel d'une machine ; un lieu montre ce que la machine y fait. Le matériel se voit le moins possible. Le tableau garde l'idée de chaque région ; l'état de chacune est dans `docs/ROADMAP.md`.
 
@@ -259,7 +272,7 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
 
 - Clavier (WASD, donc ZQSD en AZERTY, par position physique des touches) : se déplacer.
 - Souris : viser. Clic gauche : épée. Clic droit maintenu : bouclier.
-- L'épée est un curseur de souris volé. [D] Au repos, sa pointe montre toujours la souris.
+- L'épée est le curseur de ROGUE, le bouclier un morceau de sa fenêtre : elle les lui prend pendant la chute [D]. [D] Au repos, sa pointe montre toujours la souris.
 - [D] **Espace : ruée.** Elle suit la souris, traverse les Sentinelles et les blesse ; rien ne touche MODE 4 pendant ce temps. Elle coupe une annonce tant que la direction n'est pas fixée (jaune). Très puissante : garder son temps de recharge.
 - [D] **Espace et clic : super-attaque.** Une frappe tournoyante blesse et assomme tout autour, les fenêtres volent. La ruée suivante se fait attendre 2,4 s (barre violette).
 - [D] **Coup chargé : tenir le clic gauche, relâcher.** [P], en place : une demi-seconde, puis une lame droite de 250 pixels traverse tout, assomme les Sentinelles et fait voler les fenêtres. [D] Il ne tue pas une Sentinelle d'un seul coup : il faut l'achever. Pendant ce temps, elle est deux fois plus lente et n'a pas de bouclier. [P] La ruée garde la charge : relâché en pleine ruée, le coup part à l'arrivée. Le bouclier, lui, l'annule.
@@ -269,7 +282,7 @@ Le bouclier est une petite fenêtre : il **arrête les coups** et il **projette 
   - varier remplit la barre de super-combo trois fois plus vite que répéter ;
   - l'enchaînement s'écrit en bas de l'écran, comme une ligne de commande.
 - [P] **Marteler ne paie pas :** une ruée lancée moins d'une seconde après la précédente traverse, mais ne fige pas le Gatekeeper. Une parade parfaite demande un bouclier baissé puis levé exprès ; la riposte, une épée au repos.
-- [P] **Un geste s'apprend à la fois :** une phrase en bas de l'écran, jusqu'à ce qu'il soit réussi. La chute du début les apprendra mieux.
+- [P] **Un geste s'apprend à la fois :** une phrase en bas de l'écran, jusqu'à ce qu'il soit réussi. La chute et la clairière les apprennent avant le premier combat ; celui-ci se fait contre une seule Sentinelle, qui frappe vraiment.
 - [D] **Super-combo** quand la barre de combo est pleine. [P] « Select all, delete », touche E : un rectangle de sélection fige tout autour, puis les curseurs frappent six fois.
 - [D] Le bouclier se brise s'il est trop brûlé ou frappé : 5 s pour se refaire, 3 s s'il n'est pas brisé. [P] Une parade parfaite ne l'use pas, et éteint la lampe 1,8 s.
 - [D] Certaines fenêtres sont verrouillées. [P] « Task manager » et « Terminal », avec le cadenas des puzzles.

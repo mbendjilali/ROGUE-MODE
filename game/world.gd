@@ -46,6 +46,7 @@ const WELD := .55                        # la lampe d'un soudeur la dissout en c
 const CAREFUL := .6                      # son allure sur la corniche : un peu plus que l'ombre
 const TIGHTROPE := .7                    # son allure sur un câble
 const EYE_SPEED := 150.0
+const AFAR := Vector2(480, -215)         # à l'éveil, il s'ouvre là, vu d'elle : au loin, entre les arbres, à l'écran
 const EYE_HURRY := 1.9                   # un bruit : il y va plus vite
 const EYE_TURN := 1.6
 const DOUBT := .60                       # vue pendant ce temps, l'alerte est donnée
@@ -261,6 +262,7 @@ var _origin := Vector2.ZERO
 
 var over := false                        # sortie
 var modal := false
+var _warn := 0.0                         # l'aide qui suit son réveil
 var mercy := 0.0                         # le tout premier regard hésite ce temps-là : elle apprend ce que veut dire « ils se figent »
 var burst := 0.0
 var time := 0.0
@@ -491,7 +493,7 @@ func _add_win(d: Dictionary, zone: int) -> void:
 func begin() -> void:
 	if threshold: patrols.erase(threshold.scout)
 	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; beat = 0; duels = 0; beaten = false; clicks = 0; keys = 0
-	over = false; modal = false; gone = 0; awake = false; mercy = 0; visited.fill(0)
+	over = false; modal = false; gone = 0; awake = false; mercy = 0; _warn = 0; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
 	for l in lamps: l.off = 0; _shine(l)
@@ -944,6 +946,9 @@ func _drag(dt: float) -> void:
 
 func _patrol(dt: float) -> void:
 	if not awake: return
+	if _warn > 0:
+		_warn -= dt
+		if _warn <= 0: told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0)
 	if pieces.size() == total() and not posted and at.distance_to(eye) > 1100 and post.is_finite() and at.distance_to(post) > 1000:
 		posted = true; eye = post; gaze = PI; doubt = 0; _orders.clear()
 		told.emit(Texts.WAITING[0], Texts.WAITING[1], 5.0)
@@ -969,6 +974,11 @@ func _patrol(dt: float) -> void:
 	eye += way.normalized() * speed * dt
 	var want := way.angle() + .95 * sin(_sway * .8)
 	gaze += clampf(angle_difference(gaze, want), -EYE_TURN * dt, EYE_TURN * dt)
+
+## Le combat de la clairière est fini : il ouvre l'œil, au loin mais à l'écran, et s'éloigne en balayant les arbres.
+func rouse() -> void:
+	threshold = null; awake = true; mercy = MERCY; _from = 0; _to = 5; eye = at + AFAR; gaze = -PI * .6
+	told.emit(Texts.T_ROGUE, Texts.named(Texts.ROUSED), 3.2); noise.emit(&"spot"); _warn = 3.4
 
 ## Au carrefour : souvent la direction de MODE 4, jamais demi-tour s'il a le choix.
 func _choose() -> int:

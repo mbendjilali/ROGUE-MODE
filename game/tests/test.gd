@@ -207,7 +207,7 @@ func desk() -> void:
 		return w.phase == Desktop.CUT, 150.0) and parts.size() == 5 and w.chase.broken >= 3
 	check(asleep and w.memo().stage == 8 and w.shield > 0, "a la souris : elle se cache, brise ses fenetres, et Cancel cede ; il lui en reste un morceau (%d brisees)" % w.chase.broken)
 	var tied: bool = w.tied >= 0 and until.call(func() -> bool: return w.cut > 1, 12.0); var hung := w.at
-	_mouse(main, Vector2(300, 250)); click.call(Vector2(300, 250)); _pump(main, 5)
+	_mouse(main, Vector2(300, 250)); click.call(Vector2(300, 250)); w.lunge(); _pump(main, .5); hung = w.at; _pump(main, 5)      # ESPACE ne fait pas taire l'aide
 	check(tied and w.at.distance_to(hung) < 60 and w.blade_is == Desktop.NONE and main.hud._banner == Texts.KEYS_TIP[0] and not "%" in main.hud._under, "le fil coupe, la souris ne la bouge plus ; rien n'arrive tant qu'elle n'a pas bouge seule")
 	check(until.call(func() -> bool: Diver.under(main, w); return w.phase == Desktop.FALL, 60.0) and w.sword == 1 and w.life == 1, "elle bouge au clavier, prend le curseur de ROGUE, et il devient bleu")
 	Diver.keys(Vector2.LEFT); _pump(main, 5); var left := w.at.x; Diver.keys(Vector2.ZERO)
@@ -710,7 +710,7 @@ func _dark(w: World, from: Vector2) -> PackedByteArray:
 
 ## La sortie de la clairiere : les ronces, le scanner, la premiere Sentinelle.
 func door() -> void:
-	var main := await _forest(); var w: World = main.world; var t := w.threshold; var said := []; var v: Node2D = main.realm
+	var main := await _forest(true, false); var w: World = main.world; var t := w.threshold; var said := []; var v: Node2D = main.realm
 	w.uttered.connect(func(s: String) -> void: said.append(s))
 	var g: PackedByteArray = _dark(w, t.back); check(not g[w.cell(Vector2(1900, 4240))] and not g[w.cell(w.saves[1])], "les ronces ferment la clairiere, le scanner barre la suite")
 	w._arrive(Vector2(1900, 4240)); w.wait = 0; v.follow(0, Vector2.ZERO, true); var spot := _spot(main, Vector2(2010, 4240))
@@ -744,12 +744,19 @@ func door() -> void:
 	f = main.fight; for foe in f.foes.duplicate(): f._hurt(foe, 99, Vector2.RIGHT, 0)
 	check(_until(main, 8, func() -> bool: return main.fight == null) and t.stage == 3 and said[-1] == Texts.TAKE_BACK and not w.awake and w.beat == 0, "battue : elle dit pourquoi ; la suite n'en est pas plus dure")
 	check(_until(main, 8, func() -> bool: return w.threshold == null and w.awake), "alors seulement, ROGUE ouvre l'oeil")
-	w.begin(); check(w.threshold != null and w.threshold.stage == 0 and w._stone[w.cell(Vector2(2014, 4240))] == 1, "une nouvelle partie remet tout"); main.queue_free()
+	check(w.eye.distance_to(w.at) > 450 and absf(w.eye.x - w.at.x) < 780 and main.hud._banner == Texts.T_ROGUE and w.seen == 0, "au loin, a l'ecran, sans la voir d'abord")
+	w.begin(); w.clear_thorns(); w.threshold.stage = 2; w.threshold.since = 1; w.at = Vector2(2560, 4620); w.threshold.frame(w, .02)
+	check(w.threshold.heard >= 0, "passee par le sud, elle est entendue quand meme")
+	w.save = 3; w.threshold = null; w.awake = true; main._save_records(); main._fresh = true; main._make(v, World.new()); main._kept.desk = {done = true}; main._resume()
+	check(main.world.save == 3 and main.world.awake, "New, puis Back, puis Continue : la partie d'avant est intacte")
+	w = main.world; w.begin(); check(w.threshold != null and w.threshold.stage == 0 and w._stone[w.cell(Vector2(2014, 4240))] == 1, "une nouvelle partie remet tout"); main.queue_free()
 
-func _forest(landed := true) -> Control:
+## past : la sortie de la clairière déjà franchie.
+func _forest(landed := true, past := true) -> Control:
 	var main := await _open()
 	main.start_world()
 	if landed: main.realm.arrival = null
+	if landed and past: main.world.open_up()
 	return main
 
 func knots() -> void:
@@ -1073,7 +1080,7 @@ func _near(w: World, from: int, box: Rect2i) -> Dictionary:
 func finds() -> void:
 	var main := await _forest()
 	var w: World = main.world
-	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[1])
+	w.begin(); w.open_up(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[1])
 	for q in w.patrols: q.away = 1e6
 	var stuck := range(w.wins.size()).filter(func(i: int) -> bool: var b := w.wins[i]; return w.zone_of[i] == 0 and not (w.legal(i, b.x, b.y) and [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].any(func(d: Vector2) -> bool: return range(10, 60, 5).all(func(k: int) -> bool: return w.legal(i, b.x + d.x * k, b.y + d.y * k)))))
 	check(stuck.is_empty(), "toutes les fenetres de la foret se deplacent %s" % [stuck])
@@ -1155,14 +1162,14 @@ func finds() -> void:
 	q.away = .01; w._walk(q, DT); check(q.away == 0 and q.at.distance_to(w.at) > 400, "une autre prend sa place, loin d'elle")
 	w.pieces = {host = true, tail = true}; w._arrive(w.saves[1]); w.eye = Vector2(3300, 1900); _pump(main, .2)
 	check(w.posted and not w.eye_open() and w.eye == w.post, "l'adresse complete : ROGUE va attendre a la sortie")
-	w.begin(); check(not tree.dead and tree.win in w.props and w.traces.size() == 6 and w.ropes[3].up and not w.posted, "tout se remet en place")
+	w.begin(); w.open_up(); check(not tree.dead and tree.win in w.props and w.traces.size() == 6 and w.ropes[3].up and not w.posted, "tout se remet en place")
 	main.queue_free()
 
 ## La cime : cordes, feuillages, cables, et ce qui arrive quand l'oeil la voit.
 func high() -> void:
 	var main := await _forest()
 	var w: World = main.world
-	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
+	w.begin(); w.open_up(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
 	for q in w.patrols: q.away = 1e6
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])]); var top := PackedByteArray(); top.resize(w.nx * w.ny)
 	for c in top.size(): top[c] = 0 if w._air[c] else 1
@@ -1205,7 +1212,7 @@ func high() -> void:
 func ledge() -> void:
 	var main := await _forest()
 	var w: World = main.world
-	w.begin(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
+	w.begin(); w.open_up(); w.awake = true; w.dazed = 1e6; w._arrive(w.saves[4]); w.wait = 0
 	for q in w.patrols: q.away = 1e6
 	var g := _spread(w, _dark_cells(w), [w.cell(w.saves[1])]); var open := PackedByteArray(); open.resize(w.nx * w.ny)
 	for c in open.size(): open[c] = 0 if w._low[c] else 1
@@ -1311,7 +1318,7 @@ func stress() -> void:
 	var bad := 0; var clear := 0; var n := 0; var melted := [0]
 	w.noise.connect(func(what: StringName) -> void: if what == &"melt": melted[0] += 1)
 	for round_ in 24:
-		w.begin(); w.dazed = 1e6; w.awake = true
+		w.begin(); w.open_up(); w.dazed = 1e6; w.awake = true
 		for q in w.patrols: q.away = 1e6
 		var k := round_ % w.zones.size()              # 0 : le terrain ouvert, sinon un puzzle
 		w._arrive(w.zones[k].entry if k else w.saves[1 + round_ % (w.saves.size() - 1)]); w.wait = 0

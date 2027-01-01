@@ -518,7 +518,7 @@ func _chased(what: StringName) -> void:
 			_idle = pointer
 			if chase.tries: _hint()
 			_then([["wait", null, .7]])
-			_then([[["her", "below", 2.4]], [["rogue", "look", 2.4]], [["rogue", "stairs", 2.4]], [["rogue", "help_last" if filed.get("returns") == "trash" else "help", 3.0]], []][_round])
+			_then([[["her", "below", 2.4]], [["rogue", "look", 2.4]], [], [["rogue", "help_last" if filed.get("returns") == "trash" else "help", 3.0]], []][_round])
 		&"caught": falls += 1; _todo.clear(); _hold = 0; line = ""; shake.emit(); command("got", 1.9)
 		&"again": command("again", 1.8)
 		&"heard": if not _hinted.has("heard"): _hinted.heard = true; _todo.clear(); _hold = 0; command("heard", 1.8)
@@ -684,7 +684,7 @@ func lunge() -> void:
 	if phase == CHASE: chase.dash()
 	if phase != CUT or cut < .9 or _dash > 0 or blade_is == TAKEN: return
 	var to := blade - at
-	_dash = .24; _alone = maxf(_alone, .01); noise.emit(&"rush")
+	_dash = .24; noise.emit(&"rush")
 	v = (to if blade_is == PLANTED and to.length() < REACH * 1.6 else steer if steer else v if v.length() > 60 else Vector2.DOWN).normalized() * 900
 
 func release() -> void:

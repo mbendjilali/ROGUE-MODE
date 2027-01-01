@@ -372,15 +372,17 @@ func _shard() -> void:
 
 # ---------- la chute ----------
 
-const GONE_TO := [Vector2(1360, 500), Vector2(420, 360)]      # où s'en vont les deux moitiés : à l'est, et au nord-ouest
-
 func _plunge() -> void:
 	var w := desk(); var t := w.since
-	for i in 2:
-		var u := clampf((t - 2.4) / 4.6, 0, 1)
-		if u <= 0 or u >= 1: continue
-		var s: float = [-1, 1][i]; var k := ease(u, .6)
-		_half(Vector2(800 + s * 190, 360).lerp(GONE_TO[i], k) + Vector2(0, 90 * sin(u * PI)), s, s * (.2 + 2.2 * u), lerpf(2.4, .16, k))
+	for i in 2 if crossing else 0:
+		var u := clampf((t - 2.2 - .5 * i) / 3.0, 0, 1)
+		if u <= 0 or t > Crossing.DIVE.x + 1.6: continue
+		var s: float = [-1, 1][i]; var k := ease(u, .6); var to := crossing.seen(crossing.halves[i])
+		if u < 1: _half(Vector2(800 + s * 190, 360).lerp(to, k) - Vector2(0, 60 * sin(u * PI)), s, s * (.2 + 2.2 * u), lerpf(2.4, .3, k)); continue
+		var late := t - 5.2 - .5 * i; var fade := 1 - smoothstep(Crossing.DIVE.x + .4, Crossing.DIVE.x + 1.6, t)      # un éclat, puis une lueur reste là
+		for r: float in [46, 30, 14]: draw_circle(to, r * (1 + .12 * sin(_t * 4 + i)), Color(AMBER, .22 * fade))
+		draw_rect(Rect2(to - Vector2(6, 6), Vector2(12, 12)), Color(Color.WHITE.lerp(AMBER, minf(late, 1)), fade))
+		if late < .9: draw_arc(to, 16 + 150 * late, 0, TAU, 40, Color(AMBER, 1 - late / .9), 6)
 	_credit(0, t - 9.4, 2.9, Vector2(96, 640)); _credit(1, t - 12.1, 4.3, Vector2(96, 640)); _credit(2, t - 12.9, 3.5, Vector2(1130, 640))
 	if t > Crossing.THERE:                   # le curseur du joueur les a rattrapées ; et cette fois, personne ne tire sur le fil
 		var u := ease(clampf((t - Crossing.THERE) / 1.6, 0, 1), .3); var p := (w.at + Vector2(420, -760)).lerp(w.at + Vector2(74, -74 + 5 * sin(_t * 2)), u)

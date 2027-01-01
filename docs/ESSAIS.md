@@ -6,6 +6,73 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Contrôle du testeur sur la traversée, 1er janvier 2027
+Cinq problèmes, tous corrigés avant la livraison.
+| Problème | Correction |
+|---|---|
+| New, puis Back, puis Continue effaçait la partie en forêt | « Continue » reprend la sauvegarde et jette la forêt neuve |
+| Fil coupé : un appui sur ESPACE supprimait l'aide « ZQSD », et plus rien n'arrivait | L'aide revient tant qu'elle n'a pas bougé au clavier |
+| La première Sentinelle se contournait par le sud, et ROGUE ne s'éveillait jamais | Elle l'entend aussi si MODE 4 sort par ailleurs |
+| À la deuxième partie, l'arrivée en forêt était muette | Une nouvelle partie oublie la réponse d'avant |
+| Éteindre puis rallumer pendant la poursuite vidait le décor du puits | Le puits se refait |
+
+## Le joueur exigeant, sur la traversée, 1er janvier 2027
+Il ne demande plus le remboursement. Il n'avait pas le son et n'a pas joué le combat.
+| | Spectacle | Ennui | Clarté | Jeu | Décor | Personnages |
+|---|---|---|---|---|---|---|
+| Avant | 4 | 3 | 3 | 3 | 5 | 6 |
+| Après | 7,5 | 5 | 5,5 | 5 | 8 | 7 |
+
+| Constat | Ce qu'on en fait |
+|---|---|
+| ROGUE s'éveille sans mise en scène | **Corrigé** : il ouvre l'œil au loin, à l'écran, et demande si elle est là |
+| Les deux moitiés de l'adresse semblent tomber en ville | **Corrigé** : chacune tombe à sa vraie place dans la forêt |
+| La fin de la poursuite se répète | **Corrigé** : deux rangées de moins, d'autres étiquettes dans le puits |
+| Trop de bandeaux | **Corrigé** : trois de moins. Le nom « Thread Forest » reste |
+| Les trois premières lettres ne demandent rien ; MODE 4 pourrait refuser de jeter `your_return.eml` | À décider par Moussa [P] : elle est encore docile à ce moment |
+| Le premier combat se gagne sans parer ; il propose que l'épée rebondisse jusqu'à une parade | Refusé : les gestes du joueur ne changent jamais [D] |
+
+## Retour de Moussa sur les tableaux de la traversée, 1er janvier 2027 [D]
+Le voyage pourrait convenir, mais il faut plus d'ambition, dans les décors comme dans l'histoire.
+| Ce que dit Moussa | Ce qui a été fait |
+|---|---|
+| La forêt est floue, les autres mondes sont de simples captures | Une seule scène en vrais volumes, peinte à la même finesse |
+| 70 % de l'image est dans le noir | Le décor remplit le cadre |
+| MODE 4 tombe à côté de la forêt, dans le néant | Elle tombe dedans, avec toujours un lieu sous elle |
+| L'histoire ne claque pas | La corbeille répond, elle retrouve ses vieux bonjours, init porte le bureau, on entre par la barre du titre [P] |
+
+## Le joueur exigeant durci, du bureau à la forêt, 1er janvier 2027
+Il demanderait le remboursement. Spectacle 4, ennui 3, clarté 3, jeu 3, décor 5, personnages 6 (7 = ses jeux). Rapport entier : `retour-test/joueur-exigeant-1.md`. Il avait vu le retour de Moussa dans son contexte : là où ils sont d'accord, ce n'est pas un second avis indépendant. La suite est dans `DESIGN.md`, « L'ouverture ».
+
+## Retour de Moussa, de l'écran éteint au début de la forêt, 1er janvier 2027 (second essai) [D]
+Plaisent : l'écran B&Mo et le menu de démarrage. Tout le reste est à reprendre.
+| Ce que dit Moussa | Ce que ça demande |
+|---|---|
+| Peu d'animations, peu d'effet « wow » | Une image forte par scène |
+| On s'ennuie sur le bureau : « ça va être ça, le jeu ? » | Montrer le vrai jeu plus tôt |
+| Comment MODE sait-elle que la lumière la réinitialise ? | Elle doit l'apprendre à l'écran avant de le dire |
+| Pourquoi l'œil suit-il la souris ? Pourquoi MODE suit-elle la souris et ZQSD dans la chute ? | Une commande ne change pas de sens sans raison visible |
+| Le décor de la chute est pauvre et répétitif à l'excès | Des lieux traversés, pas un fond qui défile |
+| Aucune transition : du bureau à la chute, de la chute à la forêt. « J'ai rien compris » | On voit d'où l'on part, ce qu'on traverse, où l'on arrive |
+| Des combats sans avoir appris les gestes | Chaque geste s'apprend avant le danger |
+| Peu d'exploration : dix minutes au plus en faisant n'importe quoi | Plus de matière en forêt |
+| Le joueur exigeant ne l'est pas assez : « du x10 » | Fiche durcie : il part de « non », note chaque domaine, juge les transitions |
+
+## Le joueur exigeant, sur l'ouverture, 1er janvier 2027
+Il continuerait. Il en parlerait pour l'oubli, la copie sous la photo et « Cancel », pas pour la poursuite ni l'arrivée en forêt. Moussa a dit oui aux cinq [D] : corrigés le même jour, avec l'arrivée en forêt : elle tombe, le silence, le nom du lieu, puis elle pose deux questions et le joueur répond ; les aides seulement s'il en a besoin ; au tout premier combat, les Sentinelles attendent son premier coup d'épée. Pas encore jugés par Moussa.
+| Constat | Proposition [P] |
+|---|---|
+| La poursuite demande d'exécuter, pas de choisir | Un vrai dilemme : briser une fenêtre, c'est perdre un abri |
+| Le jeu souffle ses réponses, jusqu'à « cancel is gray. press it anyway! » | L'aide seulement après un échec ou une hésitation |
+| Ranger les lettres ne change rien | Un classement revient plus tard, au moment qui fait mal |
+| L'élan se casse : trois fenêtres à tirer, puis trois bandeaux en forêt | Une seule fenêtre, puis la chute ; en forêt, laisser regarder |
+| Éveillée, MODE 4 récite des règles | Dans la descente, une peur ou une curiosité |
+
+## Retour de Moussa, 1er janvier 2027
+- La poursuite est trop facile [D]. Durcie, à rejuger.
+- Il a compris seul qu'il fallait se cacher. Les musiques du début lui plaisent [D].
+- Nouveau profil demandé [D] : `joueur-exigeant`, qui juge l'expérience, pas les bugs.
+
 ## Huitième essai, Moussa, 1er janvier 2027
 
 | Note | Cause | Ce qu'on en fait | État |
@@ -149,7 +216,7 @@ Note globale : 13/20.
 | Note | Cause | Ce qu'on en fait | État |
 |---|---|---|---|
 | Bouclier : la B | | Mince, deux lignes, et ses boutons s'éteignent un à un avec l'usure | **Livré** [D] |
-| On descend sans jamais remonter | | Inscrit dans `DESIGN.md` et `REUNION.md` | [D] |
+| On descend sans jamais remonter | | Inscrit dans `DESIGN.md` et `MONDE.md` | [D] |
 | La foule se confond encore avec le Gatekeeper | Conception | Le timbre n'était pas en cause : elle criait à l'image même où il frappait, et un robot seul parlait pendant ses attaques. Elle parle à plusieurs, réagit 0,14 s puis 0,28 s après le coup, et se tait quand il attaque | **Corrigé**, à écouter |
 
 ## Neuvième essai, Moussa, 31 décembre 2026
@@ -165,7 +232,7 @@ Les combos, le relief de la forêt, et une visite des huit lieux proposés.
 | Pourquoi l'arène du Gatekeeper n'est pas en 3D ? | Conception | Le relief n'était qu'une démonstration, limitée à la forêt. Il y a deux techniques ; on garde l'une des deux, puis on la met partout | Après la réunion |
 | Les reliefs de la forêt sont « cools » ; il manque des différences de hauteur du sol | Conception | Dans le rework de la forêt, une fois la direction choisie | À venir |
 | Les attaques « déchirent » | | Ne plus y toucher | [D] |
-| Les huit lieux | Conception | Voir `docs/REUNION.md` | En réunion |
+| Les huit lieux | Conception | Voir `docs/MONDE.md` | En réunion |
 
 ## Huitième essai, Moussa, 30 décembre 2026
 La forêt vivante et les corrections de l'arène.
@@ -244,61 +311,7 @@ Il a remarqué les petits programmes « tout de suite, sans qu'on m'en parle »,
 
 En passant, trouvé par les tests au hasard : sur le bureau du début, une lettre à la main et collée contre un dossier, elle rouvrait la lettre au lieu de la ranger. **Corrigé.**
 
-## L'ordre [D]
-**Chantier A, l'arène et ses combattants**. D'abord, parce que la direction est déjà acceptée, et parce que la poursuite du chantier B aura besoin de Sentinelles plus malignes. **Livré le 30 décembre.**
-
-**Ensuite, la forêt vivante**, demandée par Moussa [D]. **Livrée le 30 décembre.**
-
-**Puis les combos et le coup chargé**, demandés par Moussa [D]. **Livrés le 30 décembre.**
-
-**Chantier B, le premier quart d'heure**, en deux livraisons :
-1. **Avant la chute.** Le joueur appuie sur le bouton du moniteur. Le PC démarre, et son écran de démarrage est le menu du jeu. Installation de MODE 4 : le joueur donne son nom, B&Mo présente son assistante. Pas de film à regarder : à chaque étape, il clique. Puis le bureau, le choc musical, et la fuite.
-2. **La chute et l'atterrissage.** Une poursuite où chaque geste s'apprend seul : bouger, foncer, s'abriter derrière une fenêtre qui tombe. Le titre et les crédits passent dedans. Puis le silence de la forêt, une vraie conversation, et des Sentinelles seulement quand elle a trouvé de quoi se défendre.
-
-**Puis une démo pour des amies de Moussa** [D] : une fois le début refait, pas avant. Un fichier zip pour Windows, sans la touche DEBUG, envoyé sans rien expliquer du jeu.
-
 ## Décidé par Moussa, le 30 décembre [D]
 1. **Le Gatekeeper peut changer :** ce qui le fige, et une attaque de plus, une rafale de coups de pattes dans une direction précise, avec peu de temps pour l'esquiver ou la parer.
 2. **Le début peut durer plus de cinq minutes.** Compter environ huit minutes avant la forêt, à condition que le joueur agisse dès les premières secondes, et que le démarrage se passe d'une touche dès la deuxième partie.
 3. **Les fenêtres de la forêt sont des épaves :** c'est là que tombent les fenêtres qu'on ferme, abîmées, prises dans les fils. On les voit tomber pendant la poursuite.
-
-## Retour de Moussa, 1er janvier 2027
-- La poursuite est trop facile [D]. Durcie, à rejuger.
-- Il a compris seul qu'il fallait se cacher. Les musiques du début lui plaisent [D].
-- Nouveau profil demandé [D] : `joueur-exigeant`, qui juge l'expérience, pas les bugs.
-
-## Le joueur exigeant, sur l'ouverture, 1er janvier 2027
-Il continuerait. Il en parlerait pour l'oubli, la copie sous la photo et « Cancel », pas pour la poursuite ni l'arrivée en forêt. Moussa a dit oui aux cinq [D] : corrigés le même jour, avec l'arrivée en forêt : elle tombe, le silence, le nom du lieu, puis elle pose deux questions et le joueur répond ; les aides seulement s'il en a besoin ; au tout premier combat, les Sentinelles attendent son premier coup d'épée. Pas encore jugés par Moussa.
-| Constat | Proposition [P] |
-|---|---|
-| La poursuite demande d'exécuter, pas de choisir | Un vrai dilemme : briser une fenêtre, c'est perdre un abri |
-| Le jeu souffle ses réponses, jusqu'à « cancel is gray. press it anyway! » | L'aide seulement après un échec ou une hésitation |
-| Ranger les lettres ne change rien | Un classement revient plus tard, au moment qui fait mal |
-| L'élan se casse : trois fenêtres à tirer, puis trois bandeaux en forêt | Une seule fenêtre, puis la chute ; en forêt, laisser regarder |
-| Éveillée, MODE 4 récite des règles | Dans la descente, une peur ou une curiosité |
-
-## Retour de Moussa, de l'écran éteint au début de la forêt, 1er janvier 2027 (second essai) [D]
-Plaisent : l'écran B&Mo et le menu de démarrage. Tout le reste est à reprendre.
-| Ce que dit Moussa | Ce que ça demande |
-|---|---|
-| Peu d'animations, peu d'effet « wow » | Une image forte par scène |
-| On s'ennuie sur le bureau : « ça va être ça, le jeu ? » | Montrer le vrai jeu plus tôt |
-| Comment MODE sait-elle que la lumière la réinitialise ? | Elle doit l'apprendre à l'écran avant de le dire |
-| Pourquoi l'œil suit-il la souris ? Pourquoi MODE suit-elle la souris et ZQSD dans la chute ? | Une commande ne change pas de sens sans raison visible |
-| Le décor de la chute est pauvre et répétitif à l'excès | Des lieux traversés, pas un fond qui défile |
-| Aucune transition : du bureau à la chute, de la chute à la forêt. « J'ai rien compris » | On voit d'où l'on part, ce qu'on traverse, où l'on arrive |
-| Des combats sans avoir appris les gestes | Chaque geste s'apprend avant le danger |
-| Peu d'exploration : dix minutes au plus en faisant n'importe quoi | Plus de matière en forêt |
-| Le joueur exigeant ne l'est pas assez : « du x10 » | Fiche durcie : il part de « non », note chaque domaine, juge les transitions |
-
-## Le joueur exigeant durci, du bureau à la forêt, 1er janvier 2027
-Il demanderait le remboursement. Spectacle 4, ennui 3, clarté 3, jeu 3, décor 5, personnages 6 (7 = ses jeux). Rapport entier : `retour-test/joueur-exigeant-1.md`. Il avait vu le retour de Moussa dans son contexte : là où ils sont d'accord, ce n'est pas un second avis indépendant. Suite proposée : `PLAN-OUVERTURE.md` [P].
-
-## Retour de Moussa sur les tableaux de la traversée, 1er janvier 2027 [D]
-Le voyage pourrait convenir, mais il faut plus d'ambition, dans les décors comme dans l'histoire.
-| Ce que dit Moussa | Ce qui a été fait |
-|---|---|
-| La forêt est floue, les autres mondes sont de simples captures | Une seule scène en vrais volumes, peinte à la même finesse |
-| 70 % de l'image est dans le noir | Le décor remplit le cadre |
-| MODE 4 tombe à côté de la forêt, dans le néant | Elle tombe dedans, avec toujours un lieu sous elle |
-| L'histoire ne claque pas | La corbeille répond, elle retrouve ses vieux bonjours, init porte le bureau, on entre par la barre du titre [P] |

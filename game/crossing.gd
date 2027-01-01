@@ -14,7 +14,7 @@ const PACE := 3.0                        # unités par pixel de chute
 const ROOF := 2300.0
 const LID := 3300.0                      # le bureau, au-dessus de l'œil, au départ
 const PAPERS := [Color("#6a5a48"), Color("#8a6a3c"), Color("#4a4468"), Color("#39405e"), Color("#7a4a3c"), Color("#9a9080"), Color("#3c5a5e")]
-const LABELS: Array[String] = ["SENT", "DRAFTS", "DELETED", "NEVER SENT", "RETURNED", "OLD VERSIONS"]
+const LABELS: Array[String] = ["OLD VERSIONS", "SENT", "RETURNED", "DRAFTS", "DELETED", "NEVER SENT"]      # dans l'ordre où on les passe, chacune une fois
 const BAR := Color("#ffc65a")
 
 class Pose:
@@ -44,6 +44,7 @@ var _turned := 0                         # tronçons déjà recyclés
 var _home := Vector2.ZERO                # le coin de l'écran, à l'arrivée
 var _shift := 0.0                        # en sortant, tout est redescendu d'autant : le puits débouche juste au-dessus des arbres
 var _open := false
+var halves: Array[Vector2] = []          # où tombent les deux moitiés de l'adresse : leur vraie place dans la forêt
 var _seen := false                       # on a la photo du bureau
 var _far := false                        # les lampes montrées : celles d'init, puis celles de la clairière
 var _lamps: Array = []
@@ -61,6 +62,8 @@ static func between(a: Pose, b: Pose, k: float) -> Pose:
 
 ## La forêt est déjà plantée. home : le coin de l'écran là où elle atterrira.
 func build(f: SubViewport, home: Vector2, w: World) -> void:
+	halves.clear()
+	for id: String in ["host", "tail"]: halves.append(w.zones.filter(func(z: World.Zone) -> bool: return z.piece == id)[0].goal)
 	forest = f; _lamps = w.lamps; _ground = w.ground; _home = home; _sky = (f.get_child(0) as WorldEnvironment).environment
 	_cube = _unit()
 	for n: Node3D in [_well, _roof, _below, _twins, _north]: add_child(n)
@@ -133,7 +136,7 @@ func _fill(slot: int, kind: int, number: int) -> void:
 	for c in n.get_children(): n.remove_child(c); c.queue_free()
 	var o: MultiMeshInstance3D = _kinds[kind][number % 2].duplicate(); n.add_child(o)
 	n.position = Vector3(MID.x, -MID.y, LOOP + DEEP * (1 - number)); n.set_meta("number", number)
-	if number % 2: _name(n, LABELS[(number / 2) % LABELS.size()] if kind else LABELS[5])
+	if number % 5 == 1: _name(n, LABELS[mini(number / 5, LABELS.size() - 1)])
 
 func _name(n: Node3D, t: String) -> void:
 	var tex := _labels[LABELS.find(t)]; var w := HALF.x * 1.5; var o := _plate(Vector3(-w / 2, -HALF.y + 660, -700), Vector3(w, 0, 0), Vector3(0, 90, -w / 8), preload("res://shaders/lip.gdshader"))
@@ -235,6 +238,7 @@ func picture(t: Texture2D) -> void: _seen = true; _lid.material_override.set_sha
 
 ## Derrière l'écran, puis dans le puits. gone : pixels de chute. behind : 1, on regarde encore le bureau. sway : elle, de -1 à 1.
 func well(gone: float, behind: float, part: int, sway: float, t: float, torn: float, gaze: Vector2) -> void:
+	if gone * PACE < _gone - DEEP: restart()      # la poursuite reprise du début : les tronçons passés remontent
 	_gone = gone * PACE; _show(true, false, false, false, false); _sky.background_color = Color(.03, .035, .10)
 	while _gone - DEEP * (_turned + 1) > DEEP * .6: _turned += 1; _fill((_turned - 1) % SLOTS, [0, 1, 1, 2, 2][clampi(part, 0, 4)], _turned + SLOTS - 1)
 	_well.position.z = _gone; _lid.position = Vector3(MID.x, -MID.y, LOOP + LID); _lid.visible = _seen and _gone < 9000
@@ -276,6 +280,9 @@ func plunge(t: float) -> void:
 func peek(t: float) -> void:
 	_show(true, true, false, false, false); _lid.visible = false; _well.position.z = 0; _slots[3].visible = false; _slots[4].visible = false; _sky.background_color = Color(.055, .16, .30)
 	_take(aim(Vector3(MID.x + 200 * sin(t * .3), MID.y + 200, LOOP - 200), Vector3(MID.x, MID.y, LOOP - 6000), 78, -7 + 3 * sin(t * .5)))
+
+## Où un point de la carte se voit, sur l'écran de 1600 × 900.
+func seen(p: Vector2) -> Vector2: return forest.lens.unproject_position(flip(Vector3(p.x, p.y, _ground.call(p)))) * Vector2(1600, 900) / Vector2(forest.size)
 
 ## La forêt redevient celle du jeu.
 func leave() -> void:

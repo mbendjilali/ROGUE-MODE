@@ -21,7 +21,8 @@ node tools/knots.js                                # vérifie les puzzles : solu
 
 ## Lire ensuite
 - `docs/DESIGN.md` : le jeu complet, ce qui est décidé et ce qui reste ouvert.
-- `docs/ROADMAP.md` : l'ordre de travail.
+- `docs/ROADMAP.md` : l'ordre de travail. `docs/BRIEF.md` : le chantier en cours.
+- `docs/MONDE.md` : les lieux à venir. `docs/ESSAIS.md` : les retours d'essai et leur suite.
 - `CLAUDE.md` : lu automatiquement par Claude Code.
 
 Polices intégrées : VT323, Jersey 10 et Michroma, toutes trois sous licence libre SIL OFL.

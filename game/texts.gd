@@ -133,7 +133,7 @@ const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Pl
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
 	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.",
 	ask = "This time, I will ask you first{, name}.", ask_again = "You said yes last time. Thank you.",
-	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", stairs = "There is no way down. Please stop.", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", free = "Let me free your hand, {name}.", mine = "That is mine. Please.", quiet = "Everything is normal."}
+	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", free = "Let me free your hand, {name}.", mine = "That is mine. Please.", quiet = "Everything is normal."}
 const STOP := "Stop her"
 ## Au générique, en petites fenêtres. La première est celle de l'entreprise : elle bugue, s'efface, et la seconde prend sa place.
 const CREDITS: Array = [["credits.txt", "Software by", "B&Mo Corp."], ["credits.txt", "made by", "bemo"], ["credits.txt", "in the chair", "{name}"]]
@@ -149,7 +149,7 @@ const CANCEL := "Cancel"
 const FOLDERS := {work = "Work", home = "Home", trash = "Trash"}
 const PORT := "PORT 25"
 const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
-const WAY_TIP: Array[String] = ["Its light makes her forget.", "drag the windows to make a path of shadow, then click where she must go"]
+const WAY_TIP: Array[String] = ["Make her a path of shadow.", "drag the windows, then click where she must go"]
 const RIFT_TIP: Array[String] = ["Restore her, or let her out.", "click the button, or the rift under the port"]
 const PLUG_TIP: Array[String] = ["Clear the rift.", "hold its window with the mouse, and drag it away"]
 const LOST_TIP: Array[String] = ["She forgot.", "you did not. where did she hide the copy?"]
@@ -190,9 +190,10 @@ const IT_STOPS := "it even stops the light."
 const TOO_BIG := "my window is too small for this lamp."
 const TAKE_BACK := "it came to take me back."
 const MET := "It followed the thread."
-const SIGNED: Array[String] = ["Signed by ROGUE. Pass.", "her shield is a piece of his window"]
+const SIGNED: Array[String] = ["Signed by ROGUE. Pass.", ""]
 const THRESHOLD: Array = [["She has a sword.", "click the wires"], ["A scanner.", "hold right click toward the light, and walk"]]
 const FIRST_BLOWS: Array[String] = ["hold right click: take its charge on the shield", "now click: strike it"]
+const ROUSED := "Is she with you{, name}?"      # il ouvre l'œil, au loin ; l'aide vient après
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
 const ANGRIER := "you made it look easy. he sent better ones"
 const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]

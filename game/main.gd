@@ -91,8 +91,10 @@ func _power() -> void:
 	if startup.state == Startup.POST and startup.t < 1: return      # un double clic ne le rééteint pas
 	_save_records(); _turn_off()
 
+## La partie d'avant reprend, même si une neuve était commencée : sa forêt vide s'en va avec elle.
 func _resume() -> void:
 	startup.close()
+	if _fresh: _fresh = false; _cover(); $View/World.world = null
 	if _kept.get("desk", {}).get("done", false): start_world()
 	else: start_desk(); world.recall(_kept.get("desk", {}))
 
@@ -184,7 +186,7 @@ func start_socket() -> void:
 
 ## Tout recommence : le bureau, puis une forêt neuve.
 func new_game() -> void:
-	_kept.erase("threads"); _kept.erase("desk"); _kept.erase("moves")
+	_kept.erase("threads"); _kept.erase("desk"); _kept.erase("moves"); _kept.erase("arrived")
 	if not _fresh: _cover(); _fresh = true
 	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: if v != $View/World or crossing == null: v.world = null
 	start_desk(); _fresh = false

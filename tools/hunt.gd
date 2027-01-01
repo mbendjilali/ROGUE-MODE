@@ -21,7 +21,7 @@ var _end := Vector2.INF
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); how = a[0]; var plan := int(a[1])
-	var w := World.new(); var got := {won = 0, hid = 0, fell = 0}; var sum := 0.0; var ink := 0.0
+	var w := World.new(); w.open_up(); var got := {won = 0, hid = 0, fell = 0}; var sum := 0.0; var ink := 0.0
 	var spots := [w.saves[1], w.saves[2], w.saves[3], w.saves[4], w.saves[5], Vector2(5900, 4250), Vector2(4300, 4600), w.saves[7], w.saves[8], w.saves[9], Vector2(6250, 5760)]
 	var only := int(a[2]) if a.size() > 2 else -1; var here := []; here.resize(spots.size()); here.fill("")
 	for i in TRIES:

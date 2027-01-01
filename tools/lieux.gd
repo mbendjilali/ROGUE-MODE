@@ -30,7 +30,7 @@ func _go() -> void:
 	var args := OS.get_cmdline_user_args(); var start := Time.get_ticks_msec()
 	main = load("res://main.tscn").instantiate(); main.records_path = ""; root.add_child(main)
 	root.size = Vector2i(1600, 1000); main.facade.full = true; main._layout(); main.set_process(false)
-	main.start_world(); print("forêt prête en %d ms" % (Time.get_ticks_msec() - start))
+	main.start_world(); main.world.open_up(); print("forêt prête en %d ms" % (Time.get_ticks_msec() - start))
 	for p: String in args.slice(1) if args.size() > 1 else PLACES:
 		var q := p.split(","); var at := Vector2(float(q[1]), float(q[2])); var w: World = main.world
 		main.hud.announce("", "")

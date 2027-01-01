@@ -104,7 +104,7 @@ func _robot(f: Fight, what: String) -> Robot:
 	return r
 
 func _count(what: String, from: int, grim: float) -> void:
-	var won := 0; var time := 0.0; var life := 0.0; var forest := World.new()
+	var won := 0; var time := 0.0; var life := 0.0; var forest := World.new(); forest.open_up()
 	for i in 24:
 		seed(from + i)
 		var w := Socket.new(forest); w._arrive(Socket.START)
@@ -147,7 +147,7 @@ func _play(dir: String) -> void:
 	out = dir; seed(5)
 	main = load("res://main.tscn").instantiate(); main.records_path = ""; root.add_child(main); await process_frame
 	root.size = Vector2i(1600, 900); main.facade.full = true; main._layout(); main.set_process(false)
-	main.start_world(); main.power = 1; main._tips.clear(); main.hud.announce("", "")
+	main.start_world(); main.world.open_up(); main.power = 1; main._tips.clear(); main.hud.announce("", "")
 	var w: World = main.world; w.awake = true; w.dazed = 1e6; w.pieces.merge({host = true, tail = true})
 	for q in w.patrols: q.away = 1e6
 	w._arrive(w._free(w.exit.get_center() - Vector2(300, 0))); main.realm.follow(0, Vector2.ZERO, true)

@@ -168,7 +168,8 @@ func utter(s: String) -> void: _says = s; _says_t = 4.2
 
 func _say(key: String) -> void: if not _told.has(key): _told[key] = true; _says = Texts.SAYS[key]; _says_t = 4.2
 
-func eye_at() -> Vector2: return fight.lamp if fight else world.eye
+## Tant qu'elle n'est pas sortie de la clairière, il dort : on ne le voit nulle part.
+func eye_at() -> Vector2: return Vector2(-1e4, -1e4) if world.threshold else fight.lamp if fight else world.eye
 func eye_dir() -> float: return fight.beam if fight else world.gaze
 
 func send_world(m: ShaderMaterial, still: bool) -> void:

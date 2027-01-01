@@ -2,6 +2,8 @@
 paths:
   - "game/world.gd"
   - "game/world_view.gd"
+  - "game/threshold.gd"
+  - "game/arrival.gd"
   - "game/forest.gd"
   - "game/leaves.gd"
   - "game/board.gd"
@@ -21,7 +23,8 @@ paths:
 - `world.gd` : règles de la grande carte, sans affichage. Lampes fixes, œil de ROGUE, patrouilles (`Patrol`), programmes à arrêter (`Program`, `stop`), traces à lire, dossiers reliés (`links`), fusible (`Fuse`), puzzles (« nœuds », de la taille d'un écran, avec batterie), appel (`call_to`) et clavier (`steer`), points d'arrêt, morceaux d'adresse, sortie. `lure(p)` attire l'œil vers un bruit. Réglages du danger en tête de fichier : `EYE_*`, `WATCH_*`. `mercy` : le tout premier regard hésite, le temps d'apprendre. `process()` : 10 de vie en combat par programme arrêté (`PROCESS`) ; ne jamais parler d'encre noire, c'est du « glitched process » [D]. `spotted` et `guarded` demandent un combat, `resume()` en revient. Mêmes règles que `tools/knots.js`.
 - `forest.gd` : la forêt en vrais volumes, vue `Forest` (536 × 302), bâtie une fois par `lay()` ; `look()` suit la caméra, `work()` anime. `up()` : où l'on voit un point du sol ; `under()` : l'inverse. `leaves.gd` : les feuillages, peints d'avance. Un programme arrêté est changé par `refresh()`.
 - Hauteurs : trois étages (`World.STEP` = 110). `ground(p)` la hauteur, `behind_a_step()` la lumière arrêtée par une falaise, `stone()` ce qui bloque. Un puzzle reste à la hauteur 0. La souris passe par `world_view.pointed()`, jamais par `position + cam`.
-- `arrival.gd` : ses premiers pas dans la forêt, première partie seulement (`_kept.arrived`, la réponse du joueur). Chute, silence, nom du lieu, deux questions (`Texts.ARRIVAL`), l'adresse. Les aides (marcher, lampes) ne viennent que si le joueur ne bouge pas, brûle ou sèche. Test `arrive`. Premier combat : `Fight.gentle`, elles ne frappent pas avant le premier coup d'épée, ou 12 s.
+- `arrival.gd` : ses premiers pas dans la forêt, première partie seulement (`_kept.arrived`, la réponse du joueur). Chute, silence, nom du lieu, une question (`Texts.ARRIVAL`), l'adresse. Les aides (marcher, lampes) ne viennent que si le joueur ne bouge pas, brûle ou sèche. Test `arrive`.
+- `threshold.gd` : la sortie de la clairière (`threshold` dans `threads.json`) : ronces à trancher, scanner à passer derrière le bouclier, une Sentinelle seule (`w.meet`). Battue, `w.rouse()` ouvre l'œil de ROGUE. Tant que `world.threshold` existe, ROGUE dort et ne se dessine pas. Un script ou un test qui pose MODE 4 plus loin appelle d'abord `open_up()`, sinon la Sentinelle l'attaque. Test `door`.
 - `world_view.gd` (étend `arena.gd`) : caméra, envoi à `world.gdshader`, et ce qui se dessine par-dessus. `board.gd` : le circuit imprimé, peint une seule fois en deux images, couleurs et signaux. Chaque programme y a son propre nœud : en arrêter un ne redessine que lui (`touch_up`).
 - `threads.json` : la carte. `props` = composants (`name` : un programme), `walls` = nappes de câbles, `knots` = puzzles, `tiers`, `ramps`, `bridges`, `holes` = étages, escaliers, ponts, la Chute, `eye` = chemins de l'œil, `patrols` = rondes, `fuses`, `links` = fusibles et dossiers jumeaux. Dans `texts.gd` : `FILES` = fenêtres, `SAYS` = ce que MODE 4 en dit la première fois, `TRACES` = documents à lire (et son commentaire), `PROGRAMS` = ce que disent les programmes. Dosage [D] : on sait qui parle et quand, on voit une scène, personne ne donne la conclusion.
 
