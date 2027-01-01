@@ -6,6 +6,15 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Après la corniche, Moussa, 1er janvier 2027
+
+| Note | Ce qu'on en fait | État |
+|---|---|---|
+| Ralentir le super-combo est une mauvaise idée : le joueur doit se créer des habitudes | Rétabli, et les étourdissements aussi. La difficulté change l'ennemi, jamais les gestes [D]. Les poursuites hautes sont durcies du côté des Sentinelles | **Livré**, à juger |
+| Augmenter la difficulté du Gatekeeper | Il s'adapte au joueur. Un robot habile gagne 22 fois sur 24 au plus doux, 12 à 16 fois au plus dur | **Livré**, à juger |
+| La corniche : sympathique, pas nécessaire | Elle reste, on n'en fait pas d'autres | **Décidé** [D] |
+| Passer au premier quart d'heure | Étape 3 | En cours |
+
 ## Huitième essai de Moussa, 1er janvier 2027
 | Note | Tri | Réponse | État |
 |---|---|---|---|

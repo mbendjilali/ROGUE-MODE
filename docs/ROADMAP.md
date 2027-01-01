@@ -1,20 +1,20 @@
 # Feuille de route
 
-Mise à jour le 31 décembre 2026. Une étape à la fois : Moussa joue et valide avant la suivante. Le jeu est décrit dans `docs/DESIGN.md`, le chantier en cours dans `docs/BRIEF.md`, chaque note d'essai dans `docs/ESSAIS.md`.
+Mise à jour le 1er janvier 2027. Une étape à la fois : Moussa joue et valide avant la suivante. Le jeu est décrit dans `docs/DESIGN.md`, le chantier en cours dans `docs/BRIEF.md`, chaque note d'essai dans `docs/ESSAIS.md`.
 
 ## Où on en est
 | Dans le jeu, jouable | État |
 |---|---|
 | Le bureau, l'installation de MODE 4, l'attaque de ROGUE | Première version. **À refaire** : étape 3 |
-| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | **Le sol est accepté**, ouest et est [D]. La cime est jouée, ses huit retours sont traités, à rejouer. Une première corniche est jouable, à juger : étape 2 |
-| Le Gatekeeper et son arène | **Acceptés** [D], combat et arène en vrais volumes |
+| Thread Forest entière, en vrais volumes, ses puzzles et ses Sentinelles | **Le sol est accepté**, ouest et est [D]. La cime est jouée, ses retours sont traités. La corniche reste, seule [D] |
+| Le Gatekeeper et son arène | **Acceptés** [D]. Il est plus dur pour qui joue bien, à juger |
 | Combos, coup chargé, bouclier B | Livrés. Dosage à juger |
 | Tout ce qui est sous la forêt | **Rien n'est dans le jeu**, seulement des images |
 
 ## L'ordre
 1. **Se mettre d'accord sur l'image.** **Fait.** La forêt est validée [D], le fond aussi dans son idée [D]. La prison en noir et blanc est acceptée [D]. Reste à confirmer d'un regard : ROGUE repeint au style du jeu.
-2. **La forêt et l'arène en vrais volumes** [D]. *En cours.* Une seule technique partout ; la touche P disparaît. La forêt est refaite sur le plan du level designer [D], tout le sol et le colisée du Gatekeeper sont acceptés [D]. La cime et une première corniche sont en place. Si le geste de la corniche plaît, en faire d'autres ; sinon la retirer et passer à l'étape 3. Les puzzles validés gardent leurs règles.
-3. **Le premier quart d'heure** [D]. Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
+2. **La forêt et l'arène en vrais volumes** [D]. **Fait.** Une seule technique partout ; la touche P disparaît. La forêt est refaite sur le plan du level designer [D], tout le sol et le colisée du Gatekeeper sont acceptés [D]. La cime et une corniche sont en place ; on n'en fait pas d'autres [D]. Les puzzles validés gardent leurs règles.
+3. **Le premier quart d'heure** [D]. *En cours.* Allumer le PC, installer MODE 4, le choc de ROGUE, la fuite, la chute qui apprend les gestes un à un, l'atterrissage.
 4. **La démo pour ses amies** [D], quand Moussa le dit. Un dossier à ouvrir sous Windows. Personne ne leur explique rien : on regarde où elles se perdent.
 5. **La forêt finie :** ses indices reliés à l'histoire, les dialogues, ce dont MODE 4 se souvient.
 6. **Les étages du dessous**, un à la fois : une image acceptée, puis la carte.

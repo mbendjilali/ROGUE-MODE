@@ -1074,6 +1074,8 @@ func _climb(r: Rope) -> void:
 func trip() -> World: return self
 
 ## Ce que ROGUE envoie : un cran par combat gagné, un tous les deux programmes arrêtés, puisqu'ils la renforcent. Perdre ou fuir ne durcit rien.
+## Ce que le Gatekeeper a appris d'elle, de 0 à 1 ; chaque entrée perdue dans le colisée l'adoucit.
+func grim() -> float: return clampf((anger() - 2 * duels) / 7.0, 0, 1)
 const INTACT := [60.0, 85.0]             # vie qui reste en fin de combat
 func anger() -> int: return beat + int(process() / PROCESS) / 2
 

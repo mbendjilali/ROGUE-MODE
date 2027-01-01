@@ -161,10 +161,11 @@ const TRUNK := -8.0                      # on entre un peu sous le feuillage, pa
 # En dernier, le rythme : des annonces et des repos plus courts, et une Sentinelle battue qui rend moins de vie. Plus de monde
 # sans cela rendait le combat plus facile : chacune en rendait un peu.
 const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .95]], [[4, 3, 2, 1, .50, .85, 0, .90]], [[4, 3, 2, 2, .54, .90, 0, .87]],
-	[[6, 3, 3, 2, .57, .95, 1, .80]], [[7, 4, 3, 2, .60, 1.0, 1, .74]], [[8, 4, 4, 3, .64, 1.05, 1, .68]], [[9, 5, 4, 3, .68, 1.1, 2, .62]]]
+	[[6, 4, 3, 2, .57, .95, 1, .80]], [[7, 4, 3, 3, .60, 1.0, 1, .73]], [[8, 5, 4, 3, .64, 1.05, 1, .67]], [[9, 5, 4, 3, .68, 1.1, 2, .62]]]
 # le colisée : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
 # il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
+const GRIMMEST := .64                    # son rythme (pace) quand il la prend tout à fait au sérieux
 const RING_DRAIN := 5.0                  # son projecteur est lent, et brûle moins : il empêche de camper, il ne gagne pas le combat à lui seul
 const BOSS := 2.9                        # taille
 const BOSS_HP := 340
@@ -456,9 +457,10 @@ func hunt(w: World, plan: Array) -> void:
 	dropped = at
 
 ## Le colisée : la grille claque derrière elle, et le Gatekeeper arrive. again : elle y revient, on ne refait pas toute l'entrée.
-func duel(w: World, again := false) -> void:
+## grim, de 0 à 1 : ce que ROGUE sait déjà d'elle. Ses annonces raccourcissent, ses coups coûtent plus ; ce qui le fige, lui, ne change pas.
+func duel(w: World, again := false, grim := 0.0) -> void:
 	sealed = true; blocks = (w as Socket).blocks
-	_ground(w, GATE); field = Socket.PIT
+	_ground(w, [GATE[0] + [lerpf(1, GRIMMEST, clampf(grim, 0, 1))]]); field = Socket.PIT
 	trap = TRAP_AGAIN if again else TRAP; trap_long = trap; lamp_off = trap - TRAP_LIGHT; safe_for = 0
 	drain = RING_DRAIN; home = Socket.START; dropped = at; lamp_a = 0; _move_lamp(0); beam = PI / 2
 	if not again: noise.emit(&"trap")
@@ -804,12 +806,12 @@ func _command(f: Foe, dt: float) -> bool:
 			if next < 0: return false
 			f.open = false; f.patience = 0; f.last = next
 			if shy and shy % SHY == 0: var tip := Texts.BOSS_NEAR if far_from(f) < 230 else Texts.BOSS_SHY; cue.emit(tip[0], tip[1], 3.4)
-			shy += 1
+			shy += 1; var rank := mini(2, f.stage + int(pace() < .85))      # méfiant, il enchaîne dès le premier cadenas
 			match next:
-				SWELL: _swell(f, MAX_WARN)
-				AWAY: _vanish(f, 1 if f.stage == 2 else 0)
-				STAB: f.state = POINT; f.warn = STAB_WARN; f.clock = STAB_WARN; f.chain = 1 if f.stage == 2 else 0; f.beat = 0; noise.emit(&"arm")
-				CHARGE: f.chain = f.stage; _aim(f, BIG_WARN * (.8 if f.stage == 2 else 1.0))
+				SWELL: _swell(f, MAX_WARN * pace())
+				AWAY: _vanish(f, 1 if rank == 2 else 0)
+				STAB: f.state = POINT; f.warn = STAB_WARN * pace(); f.clock = f.warn; f.chain = 1 if rank == 2 else 0; f.beat = 0; noise.emit(&"arm")
+				CHARGE: f.chain = rank; _aim(f, BIG_WARN * (.8 if f.stage == 2 else 1.0) * pace())
 			return true
 		SWELL:
 			f.v = Vector2.ZERO
@@ -825,7 +827,7 @@ func _command(f: Foe, dt: float) -> bool:
 			return true
 		AWAY:
 			f.v = Vector2.ZERO
-			f.grown = lerpf(.35, f.k, clampf((f.clock - AIR + .2) / .2, 0, 1))
+			f.grown = lerpf(.35, f.k, clampf((f.clock - f.warn + .2) / .2, 0, 1))
 			if f.clock > AIR_LOCK: f.spot = f.spot.lerp(_clear(at + v * .18, BOSS_GIRTH), 1 - exp(-dt * 9))
 			if f.clock > 0: return true
 			f.at = f.spot; f.grown = LAND_SIZE * .7
@@ -856,14 +858,14 @@ func _swell(f: Foe, seconds: float) -> void:
 	f.state = SWELL; f.warn = seconds; f.clock = seconds; f.chain = 0; f.spot = f.at; noise.emit(&"big_warn")
 
 func _vanish(f: Foe, again: int) -> void:
-	f.state = AWAY; f.warn = AIR; f.clock = AIR; f.chain = again; f.spot = f.at.lerp(at, .5); noise.emit(&"leap")
+	f.state = AWAY; f.warn = maxf(AIR_LOCK + .3, AIR * pace()); f.clock = f.warn; f.chain = again; f.spot = f.at.lerp(at, .5); noise.emit(&"leap")
 
 ## Une salve de coups de pattes, tout droit, en avançant. Seuls les deux premiers se parent parfaitement.
 func _stab(f: Foe, dt: float) -> void:
 	f.left -= dt; f.v = Vector2.ZERO
 	if f.left <= 0:
 		if f.beat == STABS:
-			if f.chain > 0: f.chain -= 1; f.state = POINT; f.warn = STAB_WARN * .7; f.clock = f.warn; f.beat = 0; noise.emit(&"arm")
+			if f.chain > 0: f.chain -= 1; f.state = POINT; f.warn = STAB_WARN * .7 * pace(); f.clock = f.warn; f.beat = 0; noise.emit(&"arm")
 			else: _finish(f)
 			return
 		f.beat += 1; f.left += STAB_BEAT * (2 if f.beat >= STABS - 1 else 1); f.hits = false      # un temps d'arrêt avant le dernier
@@ -883,7 +885,7 @@ func _stab(f: Foe, dt: float) -> void:
 		else: _wear(STAB_SHIELD * (2 if last else 1)); if last: _mark(f, COUNTER)
 		return
 	f.open = false; cheer = 1; if f.beat <= 2 or last: roar = 1
-	wind = 0; ink -= STAB_HIT * (2 if last else 1); safe_for = .02; v = f.dir * (700 if last else 330) + f.dir.orthogonal() * signf(q.y) * 120
+	wind = 0; ink -= STAB_HIT * (2 if last else 1) / pow(pace(), 1.5); safe_for = .02; v = f.dir * (700 if last else 330) + f.dir.orthogonal() * signf(q.y) * 120
 	if f.beat % 3 == 1 or last: noise.emit(&"hurt")
 	burst = maxf(burst, .4); spark.emit(at, f.dir, 0, 14)
 	if ink <= 0: _die()
@@ -950,7 +952,7 @@ func _crush(f: Foe) -> void:
 		if perfect: _parried(f)
 		else: safe_for = .3; _wear(MAX_SHIELD); _mark(f, COUNTER)
 		return
-	f.open = false; cheer = 1; roar = 1; wind = 0; ink -= MAX_HIT; safe_for = .9; v = out * 900
+	f.open = false; cheer = 1; roar = 1; wind = 0; ink -= MAX_HIT / pow(pace(), 1.5); safe_for = .9; v = out * 900
 	burst = maxf(burst, .7); noise.emit(&"hurt"); spark.emit(at, out, 0, 24)
 	if ink <= 0: _die()
 
@@ -958,7 +960,7 @@ func _crush(f: Foe) -> void:
 func _break_lock(f: Foe) -> void:
 	f.stage += 1
 	_freeze(f, REST, 1.5); f.last = STALK; cheer = 1
-	to_come += BOSS_CALL; pause = .8; ink = minf(full, ink + BOSS_GAIN)
+	to_come += BOSS_CALL; pause = .8; ink = minf(full, ink + BOSS_GAIN * pace())
 	burst = 1; noise.emit(&"shield_break"); spark.emit(f.at + Vector2(0, FOE_BOX.y * f.k), Vector2.DOWN, 1, 40)
 	cue.emit(Texts.BOSS_CUES[f.stage][0], Texts.BOSS_CUES[f.stage][1], 2.4)
 
@@ -1156,7 +1158,7 @@ func _mend_shield(dt: float) -> void:
 
 func _charge_fury(gain: float) -> void:
 	if rampage > 0 or fury >= FURY: return
-	fury = minf(FURY, fury + gain * pace()); _fury_wait = FURY_WAIT
+	fury = minf(FURY, fury + gain); _fury_wait = FURY_WAIT
 	if fury >= FURY: noise.emit(&"ready")
 
 var _landed := {}
@@ -1318,8 +1320,7 @@ func _hurt(f: Foe, damage: int, dir: Vector2, push: float) -> void:
 func _stun(f: Foe, seconds: float) -> void:
 	if f.boss and (f.poise > 0 or f.state in [BLOW, AWAY, STAB]): return
 	if f.poise > 0: _stagger(f, minf(seconds, STAGGER)); return
-	if not f.boss: seconds *= pace()
-	f.landed = false; f.poise = (BOSS_POISE if f.boss else POISE / pace()) + seconds
+	f.landed = false; f.poise = (BOSS_POISE if f.boss else POISE) + seconds
 	if f.boss: _freeze(f, STUNNED, seconds)
 	else: f.state = STUNNED; f.clock = seconds; f.snap = false
 
@@ -1362,7 +1363,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 		STALK:
 			# elle vise la place opposée à la lampe : MODE 4 se retrouve entre la lumière et le coup
 			# mais si le bouclier est levé, elle passe dans son dos
-			var pace := BOSS_SPEED if f.boss else BIG_SPEED if f.big else FOE_SPEED
+			var pace := BOSS_SPEED / pace() if f.boss else BIG_SPEED if f.big else FOE_SPEED / pace()
 			var roof := null if f.boss else _roof()
 			var first := roof != null and _pusher(roof) == f
 			var back := (-aim if guarding else (there - lamp).normalized()).rotated(PLACES[f.place] * (.6 if guarding else 1.0))
@@ -1608,7 +1609,7 @@ func _charge_contacts(f: Foe) -> void:
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and (covered() == null or f.under):
-		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= (SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST) / pace(); safe_for = .8; v = f.dir * 620
+		f.landed = true; f.open = false; cheer = 1; roar = 1; wind = 0; ink -= (SNAP_HIT if f.snap else BIG_HIT if f.big else HIT_COST) / pow(pace(), 1.5); safe_for = .8; v = f.dir * 620
 		burst = maxf(burst, .6)
 		noise.emit(&"hurt"); spark.emit(at, f.dir, 0, 20)
 		if ink <= 0: _die()

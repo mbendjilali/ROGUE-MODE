@@ -1063,6 +1063,10 @@ func life() -> void:
 	var steps := []
 	for ink: float in [95, 70, 30]: w.beat = 0; h = Fight.new(); w.at = w.saves[1]; h.hunt(w, Fight.HUNTS[0]); h.ink = ink; w.resume(h, &"won"); steps.append([w.beat, w.riled])
 	check(steps == [[3, true], [2, true], [1, false]], "moins elle a souffert, plus il s'enerve"); w.beat = 2; h = Fight.new(); h.hunt(w, Fight.HUNTS[0]); w.resume(h, &"fell"); check(w.beat == 1, "tombee, il se calme d'un cran"); w.begin()
+	w.beat = 7; w.duels = 0; var grims := [w.grim()]; w.duels = 1; grims.append(w.grim()); w.duels = 9; grims.append(w.grim()); w.begin()
+	check(grims[0] == 1.0 and grims[1] < 1.0 and grims[2] == 0.0, "chaque chute adoucit le Gatekeeper")
+	var pit := Socket.new(w); var mild := Fight.new(); mild.duel(pit); var grave := Fight.new(); grave.duel(pit, false, 1.0)
+	check(mild.pace() == 1.0 and is_equal_approx(grave.pace(), Fight.GRIMMEST) and mild.foes[0].hp == grave.foes[0].hp, "le Gatekeeper s'adapte : plus vif, jamais plus de vie")
 	# une ampoule n'eclaire pas l'etage du dessus, et le pied de la marche reste noir
 	var a := Vector2(3000, 5050); check(w.behind_a_step(a, Vector2(3000, 4900)), "la lumiere ne monte pas d'un etage")
 	a = Vector2(3000, 4800); check(w.behind_a_step(a, Vector2(3000, 4935)) and not w.behind_a_step(a, Vector2(3000, 4830)), "d'en haut, le pied de la falaise reste dans l'ombre")

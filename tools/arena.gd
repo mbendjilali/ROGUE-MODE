@@ -93,7 +93,7 @@ func _init() -> void: _go.call_deferred()
 
 func _go() -> void:
 	var a := OS.get_cmdline_user_args()
-	if a.size() > 1 and a[0] == "robot": _count(a[1], int(a[2]) if a.size() > 2 else 1)
+	if a.size() > 1 and a[0] == "robot": _count(a[1], int(a[2]) if a.size() > 2 else 1, float(a[3]) if a.size() > 3 else 0.0)
 	else: await _play(a[0])
 	quit()
 
@@ -103,12 +103,12 @@ func _robot(f: Fight, what: String) -> Robot:
 	r.dares = {recule = 0.0, tourne = 0.0, martele = 0.0, moyen = .5, habile = .8}[what]; r.slack = .08 if what == "moyen" else .05
 	return r
 
-func _count(what: String, from: int) -> void:
+func _count(what: String, from: int, grim: float) -> void:
 	var won := 0; var time := 0.0; var life := 0.0; var forest := World.new()
 	for i in 24:
 		seed(from + i)
 		var w := Socket.new(forest); w._arrive(Socket.START)
-		var f := Fight.new(); f.duel(w); f.trap = DT
+		var f := Fight.new(); f.duel(w, false, grim); f.trap = DT
 		var r := _robot(f, what)
 		while f.outcome == &"" and f.time < 180: r.act(); f.frame(DT)
 		won += int(f.won); time += f.time; life += f.ink / 24

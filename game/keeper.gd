@@ -108,7 +108,7 @@ func shown() -> bool: return _grown > 0 or wreck > .01
 
 func send(m: ShaderMaterial, f: Fight.Foe, shift: Vector2) -> void:
 	if not shown(): m.set_shader_parameter("keep", Vector4.ZERO); return
-	var here := minf(1, wreck / 1.1) if f == null else clampf((f.clock - Fight.AIR + .2) / .2, 0, 1) if f.state == Fight.AWAY else 1.0
+	var here := minf(1, wreck / 1.1) if f == null else clampf((f.clock - f.warn + .2) / .2, 0, 1) if f.state == Fight.AWAY else 1.0
 	var size := Fight.BOSS if f == null else _grown
 	var k := minf(size / Fight.BOSS, 1.05)
 	var c := _at + Vector2(0, 0 if f else 10)

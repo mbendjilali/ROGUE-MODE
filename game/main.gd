@@ -110,7 +110,7 @@ func start_socket() -> void:
 	_enter($View/Socket, func() -> World: return Socket.new(forest))
 	var over := world.trip().beaten; var again := world.trip().duels > 0
 	if over: realm.after()
-	else: world.trip().duels += 1; _begin_fight(); fight.duel(world, again); realm.begin()
+	else: var grim := world.trip().grim(); world.trip().duels += 1; _begin_fight(); fight.duel(world, again, grim); realm.begin()
 	$Pit/Draw.bowl = $Bowl
 	for v: SubViewport in [$Pit, $PitIs]: v.get_node("Draw").lay(realm)
 	if over: return

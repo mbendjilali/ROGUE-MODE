@@ -19,6 +19,7 @@ description: Fiche de poste du game designer de ROGUE/MODE. À charger avant de 
 - Les puzzles restent durs. Nombre minimal de coups et marge vérifiés par `tools/knots.js`, jamais à l'œil.
 - Combat : peu d'ennemis, réactifs, dangereux, sans leur donner plus de vie. La difficulté actuelle est approuvée.
 - Une arène a un centre dégagé et ses obstacles au bord. Devant la porte, trop d'obstacles gênaient le combat.
+- **La difficulté change l'ennemi, jamais les gestes du joueur** [D]. Ralentir la barre de super-combo cassait ses habitudes.
 - **Reculer ne doit rien rapporter.** Le Gatekeeper se figeait dès qu'on sortait de sa zone : il se battait tout seul. Faire jouer un robot qui emploie la tactique la plus paresseuse, avant de livrer un combat.
 - Un pouvoir se gagne avant de servir, un seul à la fois, et le joueur sait d'où il vient.
 - Ce qui arrête le joueur se voit à l'écran, exactement là où la règle l'arrête.
