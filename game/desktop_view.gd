@@ -223,8 +223,8 @@ func _hunt() -> void:
 		if b.art == Chase.RED: _box(r, 1); draw_rect(r, Color(Color("#8c120e"), .78 + .10 * sin(_t * 6))); draw_rect(r.grow(2), Color("#ff6a4a"), false, 4); draw_rect(r, Color(INK, b.ash))
 		elif b.art == Chase.GATE: _question(b)
 		elif b.hit > 0: draw_rect(r.grow(2), Color(Color.WHITE, b.hit), false, 4)
-	if c.look > 0 and c.look < Chase.WARN:      # il va regarder : le cercle se ferme, puis brûle
-		draw_arc(c.eye, 52, -PI / 2, -PI / 2 + TAU * c.look / Chase.WARN, 48, Color("#ffd23e"), 9)
+	if c.look > 0 and c.look < c.warn:      # il va regarder : le cercle se ferme, puis brûle
+		draw_arc(c.eye, 52, -PI / 2, -PI / 2 + TAU * c.look / c.warn, 48, Color("#ffd23e"), 9)
 	if c.life < 1: draw_arc(w.at, 38, -PI / 2, -PI / 2 + TAU * c.life, 40, Color("#4decff") if c.life > .4 else Color.WHITE, 5)
 
 ## La dernière question, large comme l'écran. Un bouton veut qu'on le choisisse, l'autre est gris : cette fois, il marche.

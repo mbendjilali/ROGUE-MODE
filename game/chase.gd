@@ -5,7 +5,7 @@ class_name Chase extends RefCounted
 ## desktop.gd la mène, desktop_view.gd la dessine.
 
 signal noise(what: StringName)
-signal event(what: StringName)           # &"part", &"look", &"caught", &"broke", &"stop", &"refused", &"out"
+signal event(what: StringName)           # &"part", &"look", &"again", &"caught", &"broke", &"stop", &"refused", &"out"
 
 enum { MOVE, HIDE, DASH, ALL, CANCEL }
 const R := 18.0                          # elle, contre une fenêtre
@@ -14,9 +14,10 @@ const LUNGE := 1250.0                    # elle fonce : vitesse, durée, puis ce
 const LUNGE_T := .22
 const AGAIN := .5
 const WARN := 1.9                        # son regard s'annonce, puis brûle
+const WARN_AGAIN := 1.1                  # la seconde fois, l'annonce est plus courte
 const BLAZE := 1.7
 const DIM := .26                         # sa lumière quand il cherche : elle ne brûle pas, mais montre déjà les ombres
-const KILL := 1.15                       # secondes en plein regard avant d'être prise
+const KILL := [1.25, 1.25, 1.0, .75, .7]                      # secondes en plein regard avant d'être prise
 const EYE_Y := 92.0
 const TOUCH := 215.0                     # plus haut, il la prend
 const CEIL := 265.0                      # elle ne monte pas plus haut d'elle-même : seule une fenêtre l'y pousse
@@ -31,22 +32,28 @@ const STOP_X := Vector2(200, 860)        # « Stop her » et « Cancel », d'un 
 const CANCEL_X := Vector2(1010, 1330)
 ## Ce qui monte : quand, quoi, x, à quelle vitesse. Une colonne sur cinq tous les 320 px.
 const RISE := [
-	[[.8, 2, 180, 170], [1.6, 3, 1050, 170], [4.6, 0, 620, 170], [5.0, 1, 200, 190], [5.3, 2, 1230, 190], [6.8, 3, 560, 200], [7.0, 3, 930, 200]],
-	[[1.5, 0, 560, 95], [7.7, 2, 300, 95], [7.7, 1, 1050, 95], [13.9, 2, 920, 95]],
-	[[0, 4, 0, 110], [0, 4, 320, 110], [0, 4, 640, 110], [0, 4, 960, 110], [0, 4, 1280, 110],
-		[5.6, 4, 0, 170], [5.6, 4, 320, 170], [5.6, 4, 640, 170], [5.6, 4, 960, 170], [5.6, 4, 1280, 170],
-		[9.4, 4, 0, 210], [9.4, 0, 320, 210], [9.4, 0, 640, 210], [9.4, 0, 960, 210], [9.4, 4, 1280, 210]],
-	[[0, 4, 0, 120], [0, 4, 320, 120], [0, 4, 640, 120], [0, 4, 960, 120], [0, 4, 1280, 120],
-		[7.2, 0, 0, 125], [7.2, 4, 320, 125], [7.2, 0, 640, 125], [7.2, 4, 960, 125], [7.2, 0, 1280, 125],
-		[14.4, 4, 0, 130], [14.4, 4, 320, 130], [14.4, 0, 640, 130], [14.4, 4, 960, 130], [14.4, 4, 1280, 130],
-		[17.4, 0, 0, 130], [17.4, 4, 320, 130], [17.4, 4, 640, 130], [17.4, 4, 960, 130], [17.4, 0, 1280, 130]],
+	[[.8, 2, 180, 170], [1.6, 3, 1050, 170], [4.6, 0, 620, 185], [5.0, 1, 200, 205], [5.3, 2, 1230, 205], [6.8, 3, 560, 220], [7.0, 3, 930, 220]],
+	[[1.5, 0, 560, 95], [7.7, 3, 300, 95], [7.7, 1, 1050, 95], [13.9, 0, 920, 95], [17.6, 0, 420, 95]],
+	[[0, 4, 0, 130], [0, 4, 320, 130], [0, 4, 640, 130], [0, 4, 960, 130], [0, 4, 1280, 130],
+		[4.8, 4, 0, 210], [4.8, 0, 320, 210], [4.8, 4, 640, 210], [4.8, 0, 960, 210], [4.8, 4, 1280, 210],
+		[8.0, 4, 0, 260], [8.0, 0, 320, 260], [8.0, 0, 640, 260], [8.0, 0, 960, 260], [8.0, 4, 1280, 260]],
+	[[0, 4, 0, 150], [0, 4, 320, 150], [0, 4, 640, 150], [0, 4, 960, 150], [0, 4, 1280, 150],
+		[3.4, 0, 0, 150], [3.4, 4, 320, 150], [3.4, 0, 640, 150], [3.4, 4, 960, 150], [3.4, 0, 1280, 150],
+		[6.8, 4, 0, 150], [6.8, 0, 320, 150], [6.8, 4, 640, 150], [6.8, 0, 960, 150], [6.8, 4, 1280, 150],
+		[10.2, 0, 0, 150], [10.2, 4, 320, 150], [10.2, 0, 640, 150], [10.2, 0, 960, 150], [10.2, 4, 1280, 150],
+		[13.6, 4, 0, 150], [13.6, 0, 320, 150], [13.6, 4, 640, 150], [13.6, 4, 960, 150], [13.6, 0, 1280, 150],
+		[17.0, 0, 0, 150], [17.0, 4, 320, 150], [17.0, 0, 640, 150], [17.0, 4, 960, 150], [17.0, 0, 1280, 150],
+		[20.4, 4, 0, 150], [20.4, 0, 320, 150], [20.4, 4, 640, 150], [20.4, 0, 960, 150], [20.4, 4, 1280, 150]],
 	[[0, 4, 0, 250], [0, 4, 320, 250], [0, 4, 640, 250], [0, 4, 960, 250], [0, 4, 1280, 250],
 		[1.8, 4, 0, 250], [1.8, 0, 320, 250], [1.8, 4, 640, 250], [1.8, 0, 960, 250], [1.8, 4, 1280, 250],
 		[3.6, 0, 0, 250], [3.6, 4, 320, 250], [3.6, 0, 640, 250], [3.6, 4, 960, 250], [3.6, 0, 1280, 250],
 		[6.4, 5, 0, 92]]]
-## Quand il annonce son regard.
-const LOOKS := [[], [5.0, 11.2, 17.4], [], [1.9, 8.9, 16.0], []]
-const LAST := [10.5, 22.0, 14.0, 23.5, 1e9]      # la durée de chaque partie
+## Dans ALL, une rangée monte toutes les 3,4 s, le temps qui sépare ses deux regards : percer, se cacher, percer, se cacher.
+## Quand il annonce son regard ; et lesquels de ces regards il recommence aussitôt, de l'autre côté : l'ombre a tourné.
+const LOOKS := [[], [5.0, 11.2, 17.4], [], [3.7, 10.5, 17.3], [1.6]]
+const TWICE := [[], [2], [], [1, 2], []]
+const LAST := [10.5, 25.0, 12.6, 24.6, 1e9]      # la durée de chaque partie
+const PITY := 4                          # reprise tant de fois dans une partie, il ne recommence plus ses regards
 
 class Pane extends Logic.Win:
 	var art := 0
@@ -63,7 +70,11 @@ var steer := Vector2.ZERO                # les touches
 var keys := false                        # les touches ont parlé en dernier
 var eye := Vector2(800, -160)
 var panes: Array[Pane] = []
-var look := 0.0                          # 0 : il cherche ; jusqu'à WARN il annonce, puis il brûle
+var look := 0.0                          # 0 : il cherche ; jusqu'à `warn` il annonce, puis il brûle
+var warn := WARN
+var side := 0.0                          # où il file pour regarder une seconde fois
+var twice := false
+var tries := 0                           # combien de fois reprise dans cette partie
 var glare := 0.0                         # l'éclat de sa lumière
 var life := 1.0
 var lit := 0.0                           # la part d'elle en plein regard
@@ -78,10 +89,11 @@ var _done := 0                           # ce qui est déjà monté de la partie
 var _looked := 0
 
 func begin(p: int) -> void:
-	part = p; t = 0; panes.clear(); look = 0; life = 1; lunge = 0; rest = 0; caught = 0; _done = 0; _looked = 0; lit = 0
+	tries = tries + 1 if p == part and t > 0 else 0
+	part = p; t = 0; side = 0; twice = false; warn = WARN; panes.clear(); look = 0; life = 1; lunge = 0; rest = 0; caught = 0; _done = 0; _looked = 0; lit = 0
 	event.emit(&"part")
 
-func blazing() -> bool: return look > WARN
+func blazing() -> bool: return look > warn
 func burnt(b: Pane) -> bool: return b.y < ASH
 
 ## À l'ombre d'une fenêtre ? La même règle que le dessin (shade_of dans scene.gdshaderinc).
@@ -114,9 +126,9 @@ func frame(dt: float) -> void:
 	if at.y < TOUCH: _take(); return
 	lit = 0.0
 	if blazing(): for x: float in [-14, 0, 14]: if not shaded(at + Vector2(x, 0)): lit += 1 / 3.0
-	life = clampf(life - lit * dt / KILL if lit > 0 else life + dt / 1.6, 0, 1)
+	life = clampf(life - lit * dt / KILL[part] if lit > 0 else life + dt / 1.6, 0, 1)
 	if life <= 0: _take(); return
-	if t > LAST[part] and look == 0: begin(part + 1)
+	if t > LAST[part] and look == 0 and side == 0: begin(part + 1)
 
 func _raise(a: Array) -> void:
 	var b := Pane.new(); b.art = a[1]; b.x = a[2]; b.y = 900; b.v = a[3]; b.t = World.FAR
@@ -130,13 +142,18 @@ func _gaze(dt: float) -> void:
 	eye.y = lerpf(eye.y, EYE_Y, 1 - exp(-dt * 2.2))
 	if look > 0:
 		var was := look; look += dt
-		if was <= WARN and look > WARN: noise.emit(&"alarm")
-		if look > WARN + BLAZE: look = 0
+		if was <= warn and look > warn: noise.emit(&"alarm")
+		if look > warn + BLAZE:
+			look = 0
+			if twice: twice = false; side = 300.0 if eye.x > 800 else 1300.0; event.emit(&"again")
+	elif side > 0:
+		eye.x = move_toward(eye.x, side, 1500 * dt)
+		if eye.x == side: side = 0; look = .0001; warn = WARN_AGAIN; noise.emit(&"spot")
 	else:
 		eye.x += clampf(clampf(at.x, 300, 1300) - eye.x, -190 * dt, 190 * dt)
-		if _looked < LOOKS[part].size() and t >= LOOKS[part][_looked]: _looked += 1; look = .0001; noise.emit(&"spot"); event.emit(&"look")
-	var want := 1.3 if look > WARN else lerpf(DIM, .62, look / WARN) if look > 0 else DIM
-	glare = lerpf(glare, want, 1 - exp(-dt * (16 if look > WARN else 5)))
+		if _looked < LOOKS[part].size() and t >= LOOKS[part][_looked]: twice = _looked in TWICE[part] and tries < PITY; _looked += 1; warn = WARN; look = .0001; noise.emit(&"spot"); event.emit(&"look")
+	var want := 1.3 if look > warn else lerpf(DIM, .62, look / warn) if look > 0 else DIM
+	glare = lerpf(glare, want, 1 - exp(-dt * (16 if look > warn else 5)))
 
 func _fall(dt: float) -> void:
 	if lunge > 0: v = dir * LUNGE

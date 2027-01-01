@@ -20,9 +20,10 @@ Moussa est le directeur créatif : il décide ce qu'est le jeu, et juge en jouan
 | 3. Image et son | `directeur-artistique` | Ce qu'on voit et entend |
 | 4. Réalisation | `programmeur` | Une version jouable |
 | 5. Contrôle | `testeur` | Cinq problèmes au plus, corrigés avant de livrer |
+| 5 bis. Expérience | `joueur-exigeant` | Un avis sur le level design, le game design et le scénario, pas sur les bugs. Claude trie, Moussa tranche |
 | 6. Essai | Moussa joue | Ses notes sont triées dans `docs/ESSAIS.md` : bug, réglage, compréhension ou conception. Ses décisions deviennent des [D] dans `docs/DESIGN.md`, ses leçons entrent dans la fiche du métier concerné |
 
-- Tous les métiers sauf le testeur sont des skills (`.claude/skills/`) : charger la fiche avant de faire le travail. Le testeur est un agent à part (`.claude/agents/`) : il n'a pas suivi la conversation, et c'est ce qui le rend utile. Un passage par chantier, pas plus.
+- Tous les métiers sauf les deux testeurs sont des skills (`.claude/skills/`) : charger la fiche avant de faire le travail. Les testeurs sont des agents à part (`.claude/agents/`) : ils n'ont pas suivi la conversation, et c'est ce qui les rend utiles. Un passage par chantier, pas plus.
 - Une petite correction ne passe pas par tout le circuit : la fiche concernée, un test, et c'est livré.
 - Deux métiers en désaccord : l'expérience du joueur l'emporte. Si c'est une affaire de goût, demander à Moussa.
 

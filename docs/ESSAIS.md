@@ -261,3 +261,8 @@ En passant, trouvé par les tests au hasard : sur le bureau du début, une lettr
 1. **Le Gatekeeper peut changer :** ce qui le fige, et une attaque de plus, une rafale de coups de pattes dans une direction précise, avec peu de temps pour l'esquiver ou la parer.
 2. **Le début peut durer plus de cinq minutes.** Compter environ huit minutes avant la forêt, à condition que le joueur agisse dès les premières secondes, et que le démarrage se passe d'une touche dès la deuxième partie.
 3. **Les fenêtres de la forêt sont des épaves :** c'est là que tombent les fenêtres qu'on ferme, abîmées, prises dans les fils. On les voit tomber pendant la poursuite.
+
+## Retour de Moussa, 1er janvier 2027
+- La poursuite est trop facile [D]. Durcie, à rejuger.
+- Il a compris seul qu'il fallait se cacher. Les musiques du début lui plaisent [D].
+- Nouveau profil demandé [D] : `joueur-exigeant`, qui juge l'expérience, pas les bugs.

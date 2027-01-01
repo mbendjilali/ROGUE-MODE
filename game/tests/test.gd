@@ -247,6 +247,14 @@ func chase() -> void:
 	var said := [0]; g.event.connect(func(e: StringName) -> void: said[0] += int(e == &"refused")); g.dash()
 	for i in 10: g.frame(DT)
 	check(not g.out and said[0] == 0 and g.rest < .1, "trop tot sur Cancel : rien n'est refuse, on peut recommencer")
+	for pity in 2:                       # il regarde deux fois, d'un bord puis de l'autre ; sauf si elle a trop souvent été prise
+		var l := Chase.new(); l.begin(Chase.HIDE); l.tries = Chase.PITY * pity; l._looked = 2; l.t = 17.4; l._done = 99
+		var burns := []; var was := false
+		for i in 480:
+			l.life = 1; l.at = Vector2(1000, 600); l.frame(DT)
+			if l.blazing() and not was: burns.append(l.eye.x)
+			was = l.blazing()
+		check(burns.size() == 2 - pity and (pity or absf(burns[1] - burns[0]) > 400), ["son second regard vient de l'autre cote", "reprise quatre fois : il ne regarde plus qu'une fois"][pity])
 	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.aim = Vector2(800, 800); q.dash()
 	for i in 20: q.frame(DT)
 	check(q.at.y < q.panes[0].y and q.broken == 0, "une fenetre du bureau ne se brise pas")

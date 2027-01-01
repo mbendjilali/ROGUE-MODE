@@ -6,7 +6,7 @@ static func play(c: Chase) -> bool:
 	c.keys = false
 	var below: Array = c.panes.filter(func(b: Chase.Pane) -> bool: return b.y > c.at.y and b.art >= Chase.RED)
 	below.sort_custom(func(a: Chase.Pane, b: Chase.Pane) -> bool: return a.y < b.y)
-	if below and not (c.look > 0 and c.panes.any(func(b: Chase.Pane) -> bool: return b.y < c.at.y and not c.burnt(b))):
+	if below and not (c.look > 0 and below[0].y - c.at.y > 150 and c.panes.any(func(b: Chase.Pane) -> bool: return b.y < c.at.y and not c.burnt(b))):
 		var y: float = below[0].y
 		if below[0].art == Chase.GATE:
 			c.aim = Vector2(1170, maxf(300, y - 60))
@@ -25,4 +25,8 @@ static func play(c: Chase) -> bool:
 		var k := p.distance_to(c.at) + (0.0 if c.look == 0 or c.shaded(p) and c.shaded(p + Vector2(30, 0)) and c.shaded(p - Vector2(30, 0)) else 3000.0) + absf(p.y - 560) * .3
 		if k < cost: cost = k; best = p
 	c.aim = best
+	for b in c.panes:                    # une fenêtre entre elle et l'abri : elle en fait le tour
+		if b.y > c.at.y - 20 and b.y < best.y and c.at.x > b.x - 24 and c.at.x < b.x + b.w + 24 and b.art < Chase.RED:
+			var left: bool = b.x > 60 and (c.at.x < b.x + b.w / 2 or b.x + b.w > 1540)
+			c.aim = Vector2(b.x - 50 if left else b.x + b.w + 50, c.at.y)
 	return false

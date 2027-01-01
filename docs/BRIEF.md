@@ -25,9 +25,9 @@ Il installe une assistante aimable, lui donne son nom et signe un contrat un peu
 - Après « Restore », ni puzzle ni seconde lettre à refaire : le port est fermé, et fendu.
 
 ## Livraison 2 : la chute et l'atterrissage
-- **Livré, à juger : la poursuite** (`chase.gd`), qui remplace une fuite trop simple [D]. Dans l'ordre : bouger (10 s), se cacher quand l'œil brûle (22 s), foncer dans les fenêtres rouges (14 s), les trois ensemble (24 s), puis « Cancel ».
-- Une fenêtre la pousse vers l'œil, puis lui fait de l'ombre ; trop haut, elle brûle. Il annonce son regard 1,9 s avant ; 1,15 s en pleine lumière, et elle est prise. La partie en cours reprend alors, jamais le tout.
-- Mesuré : un robot attentif sort à chaque fois, en moins de 100 s, repris trois fois au plus ; celui qui attend et celui qui fonce tout droit ne passent pas.
+- **Livré, à juger : la poursuite** (`chase.gd`), qui remplace une fuite trop simple [D]. Dans l'ordre : bouger (10 s), se cacher quand l'œil brûle (25 s), foncer dans les fenêtres rouges (13 s), les trois ensemble (25 s), puis « Cancel ».
+- Une fenêtre la pousse vers l'œil, puis lui fait de l'ombre ; trop haut, elle brûle. Il annonce son regard 1,9 s avant ; en pleine lumière, elle est prise en 1,25 s au début, 0,7 s à la fin. **Trop facile pour Moussa [D], donc durcie [P] :** il regarde parfois deux fois de suite, la seconde depuis l'autre bord, et l'ombre tourne ; dans la dernière partie, percer et se cacher alternent sans répit ; il regarde encore avant « Cancel ». Reprise quatre fois dans une partie, il ne regarde plus qu'une fois. La partie en cours reprend alors, jamais le tout.
+- Mesuré, robot au quart de seconde de retard : repris 1,7 fois par descente avant, presque jamais dans les trois dernières parties ; environ 5 fois après, surtout dans la dernière grande partie. Un robot attentif sort à chaque fois, en moins de 100 s, repris trois fois au plus ; celui qui attend et celui qui fonce tout droit ne passent pas.
 - Ensuite le silence, le titre, et la descente calme. Les fenêtres fermées au bureau tombent avec elle [D].
 - **Reste.** En bas : le silence, une vraie conversation, un objectif qui se découvre. Aucune Sentinelle avant de savoir se défendre.
 

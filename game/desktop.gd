@@ -437,6 +437,7 @@ func _chased(what: StringName) -> void:
 			_then([["wait", null, .7]])
 			_then([[["her", "below", 2.4], ["rogue", "come", 2.6]], [["rogue", "look", 2.4], ["her", "behind", 2.6]], [["rogue", "stairs", 2.4], ["her", "through", 2.4]], [["rogue", "help", 2.6]], []][_round])
 		&"caught": falls += 1; _todo.clear(); _hold = 0; line = ""; shake.emit(); command("got", 1.9)
+		&"again": command("again", 1.8)
 		&"broke": burst = .35; shake.emit(); if chase.broken == 1: say("broke", 1.8)
 		&"stop": _todo.clear(); _hold = 0; command("leaving", 8.0); _then([["wait", null, 1.6], ["her", "gray", 4.5]])
 		&"refused": shake.emit(); command("sure", 2.6)
