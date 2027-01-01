@@ -276,3 +276,17 @@ Il continuerait. Il en parlerait pour l'oubli, la copie sous la photo et « Canc
 | Ranger les lettres ne change rien | Un classement revient plus tard, au moment qui fait mal |
 | L'élan se casse : trois fenêtres à tirer, puis trois bandeaux en forêt | Une seule fenêtre, puis la chute ; en forêt, laisser regarder |
 | Éveillée, MODE 4 récite des règles | Dans la descente, une peur ou une curiosité |
+
+## Retour de Moussa, de l'écran éteint au début de la forêt, 1er janvier 2027 (second essai) [D]
+Plaisent : l'écran B&Mo et le menu de démarrage. Tout le reste est à reprendre.
+| Ce que dit Moussa | Ce que ça demande |
+|---|---|
+| Peu d'animations, peu d'effet « wow » | Une image forte par scène |
+| On s'ennuie sur le bureau : « ça va être ça, le jeu ? » | Montrer le vrai jeu plus tôt |
+| Comment MODE sait-elle que la lumière la réinitialise ? | Elle doit l'apprendre à l'écran avant de le dire |
+| Pourquoi l'œil suit-il la souris ? Pourquoi MODE suit-elle la souris et ZQSD dans la chute ? | Une commande ne change pas de sens sans raison visible |
+| Le décor de la chute est pauvre et répétitif à l'excès | Des lieux traversés, pas un fond qui défile |
+| Aucune transition : du bureau à la chute, de la chute à la forêt. « J'ai rien compris » | On voit d'où l'on part, ce qu'on traverse, où l'on arrive |
+| Des combats sans avoir appris les gestes | Chaque geste s'apprend avant le danger |
+| Peu d'exploration : dix minutes au plus en faisant n'importe quoi | Plus de matière en forêt |
+| Le joueur exigeant ne l'est pas assez : « du x10 » | Fiche durcie : il part de « non », note chaque domaine, juge les transitions |
