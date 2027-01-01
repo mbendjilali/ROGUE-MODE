@@ -25,7 +25,7 @@ Il installe une assistante aimable, lui donne son nom et signe un contrat un peu
 - Après « Restore », ni puzzle ni seconde lettre à refaire : le port est fermé, et fendu.
 
 ## Livraison 2 : la chute et l'atterrissage
-- **Livré, à juger : la poursuite** (`chase.gd`), qui remplace une fuite trop simple [D]. Dans l'ordre : bouger (10 s), se cacher quand l'œil brûle (20 s), foncer dans les fenêtres rouges (14 s), les trois ensemble (24 s), puis « Cancel ».
+- **Livré, à juger : la poursuite** (`chase.gd`), qui remplace une fuite trop simple [D]. Dans l'ordre : bouger (10 s), se cacher quand l'œil brûle (22 s), foncer dans les fenêtres rouges (14 s), les trois ensemble (24 s), puis « Cancel ».
 - Une fenêtre la pousse vers l'œil, puis lui fait de l'ombre ; trop haut, elle brûle. Il annonce son regard 1,9 s avant ; 1,15 s en pleine lumière, et elle est prise. La partie en cours reprend alors, jamais le tout.
 - Mesuré : un robot attentif sort à chaque fois, en moins de 100 s, repris trois fois au plus ; celui qui attend et celui qui fonce tout droit ne passent pas.
 - Ensuite le silence, le titre, et la descente calme. Les fenêtres fermées au bureau tombent avec elle [D].

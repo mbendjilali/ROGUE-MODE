@@ -224,7 +224,7 @@ func _hunt() -> void:
 		elif b.art == Chase.GATE: _question(b)
 		elif b.hit > 0: draw_rect(r.grow(2), Color(Color.WHITE, b.hit), false, 4)
 	if c.look > 0 and c.look < Chase.WARN:      # il va regarder : le cercle se ferme, puis brûle
-		draw_arc(c.eye, 84, -PI / 2, -PI / 2 + TAU * c.look / Chase.WARN, 48, Color("#ffd23e"), 9)
+		draw_arc(c.eye, 52, -PI / 2, -PI / 2 + TAU * c.look / Chase.WARN, 48, Color("#ffd23e"), 9)
 	if c.life < 1: draw_arc(w.at, 38, -PI / 2, -PI / 2 + TAU * c.life, 40, Color("#4decff") if c.life > .4 else Color.WHITE, 5)
 
 ## La dernière question, large comme l'écran. Un bouton veut qu'on le choisisse, l'autre est gris : cette fois, il marche.
@@ -235,7 +235,7 @@ func _question(b: Chase.Pane) -> void:
 	for k: Array in [[Chase.STOP_X, Texts.STOP, true, 54], [Chase.CANCEL_X, Texts.CANCEL, false, 36]]:
 		var q := Rect2(k[0].x, b.y + 12, k[0].y - k[0].x, b.h - 24)
 		draw_rect(q.grow(4 + (3 + 3 * sin(_t * 7) if k[2] else 0.0)), INK if k[2] else Color("#a39b93")); draw_rect(q, Color("#ffc65a").lerp(RED, b.hit) if k[2] else Color("#d8d1c9"))
-		draw_string(TITLE, q.position + Vector2(0, q.size.y / 2 + k[3] * .32), k[1], HORIZONTAL_ALIGNMENT_CENTER, q.size.x, k[3], Color("#241620") if k[2] else Color("#857d76"))
+		draw_string(TITLE, q.position + Vector2(0, q.size.y / 2 + k[3] * .32), k[1], HORIZONTAL_ALIGNMENT_CENTER, q.size.x, k[3], Color("#241620") if k[2] else Color("#6a625c"))
 
 ## Une fenêtre se brise : des éclats de gros pixels, aux couleurs de ROGUE.
 func _shatter(p: Vector2, dir: Vector2) -> void:

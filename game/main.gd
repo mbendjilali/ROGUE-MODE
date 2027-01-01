@@ -130,7 +130,7 @@ func _on_chosen(what: StringName, value: float) -> void:
 		&"quit": _save_records(); get_tree().quit()
 
 func show_map() -> void:
-	if startup.on(): return
+	if startup.on() or _chasing(): return
 	if world is Desktop: hud.announce(Texts.NO_MAP[0], Texts.NO_MAP[1], 2.6); return
 	if world is Socket: hud.announce(Texts.NO_MAP_HERE[0], Texts.NO_MAP_HERE[1], 2.6); return
 	if world: hud.show_map(hud.open != &"map")
@@ -273,9 +273,12 @@ func _stop_fight() -> void:
 	for d: Node2D in [arena, realm, $Atlas/Draw, $Desk/Draw, hud]: d.fight = null
 	facade.set_fighting(false)
 
+## La poursuite ne se coupe pas, et attend quand la fenêtre du jeu est quittée.
+func _chasing() -> bool: return world is Desktop and world.phase == Desktop.CHASE
+
 ## L'arène de DEBUG.
 func start_fight() -> void:
-	if startup.on(): return
+	if startup.on() or _chasing(): return
 	if world: _save_records()
 	if fight: _stop_fight()
 	_next = Callable(); _veil = 0
@@ -354,7 +357,7 @@ func _process(delta: float) -> void:
 
 func play_world(dt: float) -> void:
 	var mouse := facade.mouse_in_game()
-	var still: bool = hud.open != &"" or _next.is_valid() or away and fight != null
+	var still: bool = hud.open != &"" or _next.is_valid() or away and (fight != null or _chasing())
 	hud.night = 0.0 if world is Desktop else .7
 	if hud.idle() and _tips: var t: Array = _tips.pop_front(); hud.announce(t[0], t[1], t[2])
 	if fight and not still:

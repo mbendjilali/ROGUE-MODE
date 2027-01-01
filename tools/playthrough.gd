@@ -18,7 +18,7 @@ func _init() -> void: _play.call_deferred()
 func note(t: String) -> void: story.append("%3d:%02d  %s" % [int(clock) / 60, int(clock) % 60, t]); print(story[-1])
 
 func tick() -> void:
-	main._process(DT); clock += DT
+	main.away = false; main._process(DT); clock += DT
 	var now: String = main.hud._banner if main.hud._banner_t > 0 else ""
 	if now != banner:
 		banner = now

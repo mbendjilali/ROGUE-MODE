@@ -433,7 +433,7 @@ func _chased(what: StringName) -> void:
 		&"part":
 			_round = chase.part; _todo.clear(); _hold = 0
 			if _round >= Chase.DASH and beds.x > 9e5: beds.x = sunk()
-			if _round < Chase.ALL: _tell([Texts.MOVE_TIP, Texts.HIDE_TIP, Texts.DASH_TIP][_round], 7.0)
+			if _round <= Chase.ALL: _tell([Texts.MOVE_TIP, Texts.HIDE_TIP, Texts.DASH_TIP, Texts.ALL_TIP][_round], 7.0)
 			_then([["wait", null, .7]])
 			_then([[["her", "below", 2.4], ["rogue", "come", 2.6]], [["rogue", "look", 2.4], ["her", "behind", 2.6]], [["rogue", "stairs", 2.4], ["her", "through", 2.4]], [["rogue", "help", 2.6]], []][_round])
 		&"caught": falls += 1; _todo.clear(); _hold = 0; line = ""; shake.emit(); command("got", 1.9)

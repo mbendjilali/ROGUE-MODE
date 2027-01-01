@@ -19,6 +19,7 @@ const DIM := .26                         # sa lumière quand il cherche : elle n
 const KILL := 1.15                       # secondes en plein regard avant d'être prise
 const EYE_Y := 92.0
 const TOUCH := 215.0                     # plus haut, il la prend
+const CEIL := 265.0                      # elle ne monte pas plus haut d'elle-même : seule une fenêtre l'y pousse
 const ASH := 205.0                       # plus haut, une fenêtre brûle et ne cache plus rien
 const SINK := 420.0                      # le décor défile, en pixels par seconde
 const SIZES := [Vector2(320, 214), Vector2(270, 180), Vector2(200, 196), Vector2(300, 150), Vector2(320, 150)]      # celles du bureau, puis RED
@@ -31,7 +32,7 @@ const CANCEL_X := Vector2(1010, 1330)
 ## Ce qui monte : quand, quoi, x, à quelle vitesse. Une colonne sur cinq tous les 320 px.
 const RISE := [
 	[[.8, 2, 180, 170], [1.6, 3, 1050, 170], [4.6, 0, 620, 170], [5.0, 1, 200, 190], [5.3, 2, 1230, 190], [6.8, 3, 560, 200], [7.0, 3, 930, 200]],
-	[[0, 0, 560, 95], [6.2, 2, 300, 95], [6.2, 1, 1050, 95], [12.4, 2, 920, 95]],
+	[[1.5, 0, 560, 95], [7.7, 2, 300, 95], [7.7, 1, 1050, 95], [13.9, 2, 920, 95]],
 	[[0, 4, 0, 110], [0, 4, 320, 110], [0, 4, 640, 110], [0, 4, 960, 110], [0, 4, 1280, 110],
 		[5.6, 4, 0, 170], [5.6, 4, 320, 170], [5.6, 4, 640, 170], [5.6, 4, 960, 170], [5.6, 4, 1280, 170],
 		[9.4, 4, 0, 210], [9.4, 0, 320, 210], [9.4, 0, 640, 210], [9.4, 0, 960, 210], [9.4, 4, 1280, 210]],
@@ -44,8 +45,8 @@ const RISE := [
 		[3.6, 0, 0, 250], [3.6, 4, 320, 250], [3.6, 0, 640, 250], [3.6, 4, 960, 250], [3.6, 0, 1280, 250],
 		[6.4, 5, 0, 92]]]
 ## Quand il annonce son regard.
-const LOOKS := [[], [3.5, 9.7, 15.9], [], [1.9, 8.9, 16.0], []]
-const LAST := [10.5, 20.5, 14.0, 23.5, 1e9]      # la durée de chaque partie
+const LOOKS := [[], [5.0, 11.2, 17.4], [], [1.9, 8.9, 16.0], []]
+const LAST := [10.5, 22.0, 14.0, 23.5, 1e9]      # la durée de chaque partie
 
 class Pane extends Logic.Win:
 	var art := 0
@@ -142,7 +143,8 @@ func _fall(dt: float) -> void:
 	else:
 		var want := steer.normalized() * SPEED if keys else ((aim - at) * 6).limit_length(SPEED)
 		v = v.lerp(want, 1 - exp(-dt * 10))
-	for i in 4: at += v * dt / 4; _meet()      # en quatre pas : en fonçant, elle traverserait un bord
+	for i in 4:
+		var was := at.y; at += v * dt / 4; at.y = maxf(at.y, minf(was, CEIL)); _meet()      # en quatre pas : en fonçant, elle traverserait un bord
 	at = at.clamp(Vector2(R, 60), Vector2(1600 - R, 862))
 
 ## Contre une fenêtre : elle est repoussée du côté le plus proche. Celles de ROGUE cèdent si elle fonce.
@@ -155,6 +157,7 @@ func _meet() -> void:
 		if b.art == GATE:
 			at.y = minf(at.y, r.position.y)
 			if lunge > 0 and b.y <= ASKED and at.x > CANCEL_X.x - R and at.x < CANCEL_X.y + R: out = true; panes.erase(b); noise.emit(&"smash"); event.emit(&"out"); return
+			if lunge > 0 and b.y > ASKED and at.x > CANCEL_X.x - R and at.x < CANCEL_X.y + R: lunge = 0; rest = 0; v = Vector2(0, -260); noise.emit(&"thud"); continue      # trop tôt : elle peut recommencer aussitôt
 			if lunge > 0: lunge = 0; b.hit = 1; v = Vector2(0, -260); noise.emit(&"locked"); event.emit(&"refused")
 			continue
 		var up := at.y - r.position.y; var down := r.end.y - at.y; var left := at.x - r.position.x; var right := r.end.x - at.x

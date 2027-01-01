@@ -189,6 +189,9 @@ func desk() -> void:
 	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
 	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0)
 	check(asleep and w._rift and main.realm.alert > .5, "la faille passee, ROGUE plonge derriere elle")
+	main.away = true; var then: float = w.chase.t; _pump(main, 1); var still: bool = w.chase.t == then; main.away = false
+	main.facade.debug.emit(); main.show_map(); _pump(main, .2)
+	check(still and main.fight == null and main.world == w and main.hud._banner != Texts.NO_MAP[0], "fenetre quittee : elle attend ; DEBUG et TAB ne coupent pas la poursuite")
 	var parts := {}; asleep = until.call(func() -> bool:
 		if w.phase == Desktop.CHASE:
 			parts[w.chase.part] = true
@@ -236,6 +239,14 @@ func chase() -> void:
 	g.at = Vector2(1170, 400); g.rest = 0; g.aim = Vector2(1170, 800); g.dash()
 	for i in 20: g.frame(DT)
 	check(held and g.out, "la grande fenetre : « Stop her » la repousse, « Cancel » cede")
+	var up := Chase.new(); var took := [0]; up.event.connect(func(e: StringName) -> void: took[0] += int(e == &"caught"))
+	up.begin(Chase.DASH); up._done = 99; up.aim = Vector2(800, 90)
+	for i in 180: up.frame(DT); if i % 40 == 0: up.dash()
+	check(took[0] == 0, "la souris en haut : elle ne se jette pas dans l'oeil")
+	g = Chase.new(); g.begin(Chase.CANCEL); g.panes.clear(); g._raise([0, Chase.GATE, 0, 92]); g._done = 99; g.panes[0].y = 800; g.at = Vector2(1170, 760); g.aim = Vector2(1170, 890)
+	var said := [0]; g.event.connect(func(e: StringName) -> void: said[0] += int(e == &"refused")); g.dash()
+	for i in 10: g.frame(DT)
+	check(not g.out and said[0] == 0 and g.rest < .1, "trop tot sur Cancel : rien n'est refuse, on peut recommencer")
 	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.aim = Vector2(800, 800); q.dash()
 	for i in 20: q.frame(DT)
 	check(q.at.y < q.panes[0].y and q.broken == 0, "une fenetre du bureau ne se brise pas")
