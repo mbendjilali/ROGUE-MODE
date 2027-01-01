@@ -161,5 +161,9 @@ func _play() -> void:
 	await wait(.3); await shot("silence"); await wait(2.6); await shot("titre"); await wait(1.5)
 	await until(phase(Desktop.FALL), "la descente")
 	for i in 6: await wait(1.0 if i == 0 else 3.6); await shot("descente_%d" % (i + 1))
-	await until(func() -> bool: return main.world is not Desktop, "la forêt"); await wait(1.4); await shot("foret"); await wait(5.0); await shot("foret_2"); await wait(6.0); await shot("foret_3")
+	await until(func() -> bool: return main.world is not Desktop, "la forêt"); await wait(.9); await shot("foret_chute"); await wait(2.2); await shot("foret")
+	for i in 2:
+		await until(func() -> bool: return main.realm.arrival.choices and main.realm.arrival.line_t > 1.2, "sa question"); await shot("foret_question_%d" % (i + 1))
+		click(main.realm.arrival.boxes(main.realm._on_screen(), main.realm.MONO)[i].get_center()); await wait(1.2); await shot("foret_reponse_%d" % (i + 1))
+	await until(func() -> bool: return main._kept.has("arrived"), "l'adresse"); await wait(9.0); await shot("foret_aide")
 	note("fini"); await _end(0)

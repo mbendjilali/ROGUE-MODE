@@ -1,11 +1,11 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|chase|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|chase|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|arrive|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
 ## chase : la poursuite, sans écran, jouée par des robots. mess : le même, au hasard. start : l'écran éteint, le menu du jeu, l'installation.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
-## high : la cime, ses cordes, ses cables. ledge : la corniche et son ombre qui marche. life : les petits programmes de la forêt. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
+## high : la cime, ses cordes, ses cables. ledge : la corniche et son ombre qui marche. life : les petits programmes de la forêt. arrive : sa chute dans la forêt, et ce qu'ils se disent. stress : gestes au hasard ; elle ne doit jamais marcher en pleine lumière ni rester coincée.
 
 const DT := 1.0 / 60
 var failed := false
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, start = start, desk = desk, chase = chase, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
+	var all := {rules = rules, start = start, desk = desk, chase = chase, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, arrive = arrive, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -671,9 +671,42 @@ func _overlook(w: World, p: Vector2, r := 300.0) -> Vector2:
 		if not w.shadowed(q, p, World.EYE_REACH) and Rect2(Vector2.ZERO, w.size).has_point(q): return q
 	return p
 
-func _forest() -> Control:
+## Ses premiers pas dans la forêt : elle tombe, elle parle, on répond. Les aides ne viennent que si l'on est perdu.
+func arrive() -> void:
+	var main := await _forest(false); var w: World = main.world; var a: Arrival = main.realm.arrival; var shown := []
+	a.cue.connect(func(name: String, _u: String, _s: float) -> void: shown.append(name))
+	var asks := func() -> bool: return not a.choices.is_empty()
+	var pick := func(i: int) -> void: var p: Vector2 = a.boxes(main.realm._on_screen(), main.realm.MONO)[i].get_center(); _mouse(main, p); _button(main, p, true); _button(main, p, false)
+	_pump(main, .8); check(a.height() > 100 and w.wait > 0, "elle tombe, rien ne bouge")
+	_pump(main, 1.0); check(a.height() == 0 and shown.is_empty() and a.line == "", "atterrie : ni bandeau, ni parole")
+	check(_until(main, 8, asks) and shown == [Texts.THREADS], "elle pose une question, un seul bandeau : le nom du lieu")
+	var stood := w.at; pick.call(1); _pump(main, .5)
+	check(a.line == Texts.ARRIVAL[0][2][1] and w.target == Vector2.INF and w.at == stood, "on lui repond, et le clic ne la fait pas marcher")
+	check(_until(main, 8, asks), "elle en pose une autre"); pick.call(0)
+	check(_until(main, 12, func() -> bool: return main._kept.has("arrived")) and main._kept.arrived == "little" and not a.busy(), "puis elle parle de l'adresse ; sa reponse est gardee")
+	check(shown.size() == 1 and _until(main, 12, func() -> bool: return shown.size() == 2) and shown[1] == Texts.INTRO[0], "il ne bouge pas : on lui dit comment marcher")
+	w.noise.emit(&"melt"); _pump(main, .1); check(a.line == Texts.ARRIVAL_BURNT and shown[-1] == Texts.LAMP_TIP[0], "brulee : alors seulement, les lampes s'expliquent")
+	main.realm.recall_answer("little")
+	check(main.realm._says == Texts.SAYS.half_little, "a la premiere moitie de l'adresse, elle s'en souvient")
+	for s: String in ["", "with"]: check(Texts.SAYS.has("half_" + s), "chaque reponse a son echo")
+	main.queue_free(); await process_frame
+	main = await _forest(false); w = main.world; a = main.realm.arrival
+	check(_until(main, 8, func() -> bool: return not a.choices.is_empty()) and _until(main, 16, func() -> bool: return a.choices.is_empty()) and a.line == Texts.ARRIVAL_QUIET and _until(main, 12, func() -> bool: return not a.busy()), "sans reponse, elle n'insiste pas")
+	w.awake = true; var old := w.memo(); main.queue_free(); await process_frame
+	main = await _open(); main._kept.threads = old; main.start_world(); check(main.realm.arrival == null, "une partie deja commencee : elle ne retombe pas"); main.queue_free()
+	# son premier combat : elles ne frappent pas avant son premier coup d'epee, ou douze secondes
+	var struck := []
+	for first: bool in [true, false]:
+		var g := Fight.new(); w = World.new(); w.begin(); w._arrive(w.saves[1]); g.hunt(w, Fight.HUNTS[0]); g.lesson = &"cut"; g.gentle = Fight.GENTLE if first else 0.0
+		var n := 0
+		for i in 600: g.ink = Fight.INK; g.lamp_off = 1; g.aim_at = g.at + Vector2(300, 0); g.frame(DT); n += int(g.foes.any(func(f: Fight.Foe) -> bool: return f.state in [Fight.AIM, Fight.CHARGE]))
+		struck.append(n)
+	check(struck[0] == 0 and struck[1] > 0, "premier combat : elles attendent son premier coup %s" % [struck])
+
+func _forest(landed := true) -> Control:
 	var main := await _open()
 	main.start_world()
+	if landed: main.realm.arrival = null
 	return main
 
 func knots() -> void:
@@ -883,10 +916,11 @@ func gate() -> void:
 	main.queue_free()
 
 ## Laisse passer le temps jusqu'a ce que ce soit vrai.
-func _until(main: Control, seconds: float, done: Callable) -> void:
+func _until(main: Control, seconds: float, done: Callable) -> bool:
 	for i in int(seconds / DT):
-		if done.call(): return
+		if done.call(): return true
 		main._process(DT)
+	return done.call()
 
 ## Les regles du mini-boss, hors de l'ecran.
 func _gatekeeper() -> void:

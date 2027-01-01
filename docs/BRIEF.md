@@ -30,7 +30,8 @@ Il installe une assistante aimable, lui donne son nom et signe un contrat un peu
 - Mesuré, robot au quart de seconde de retard : repris 1,7 fois par descente avant, presque jamais dans les trois dernières parties ; après, environ 5 fois pour qui brise tout, 2 fois pour qui prend les passages ouverts. Parfait, il n'est jamais pris, des deux façons : c'est juste. Un robot attentif sort à chaque fois, en moins de 100 s, repris trois fois au plus ; celui qui attend et celui qui fonce tout droit ne passent pas.
 - **Les aides se taisent [D].** La consigne d'une partie n'apparaît que si la souris ne bouge pas, si elle brûle, si rien n'est brisé, ou après une prise ; « Cancel » ne se dit qu'après un échec.
 - Ensuite le silence, le titre, et la descente calme : une curiosité, une question, une peur, plus aucune règle [D]. Les fenêtres fermées au bureau tombent avec elle [D].
-- **Reste.** En bas : le silence, une vraie conversation, un objectif qui se découvre. Aucune Sentinelle avant de savoir se défendre.
+- **Livré, à juger : l'arrivée** (`arrival.gd`) [P]. Elle tombe, deux secondes de silence, le nom du lieu seul. Puis elle pose deux questions (« is this outside? », « are you scared too? »), le joueur répond d'un clic, et elle dit que l'adresse est tombée là, en deux. Sa réponse revient à la première moitié trouvée. S'il se tait, elle n'insiste pas. Marcher et les lampes ne s'expliquent que s'il ne bouge pas, brûle ou sèche trente secondes.
+- Premier combat : les Sentinelles tournent sans frapper jusqu'à son premier coup d'épée, douze secondes au plus. Rien d'autre ne change dans les combats.
 
 ## Ce qu'on ne touche pas
 Le puzzle du bureau, les trois premières lettres, la réparation, Thread Forest, les combats, les musiques. Une ancienne sauvegarde s'ouvre.

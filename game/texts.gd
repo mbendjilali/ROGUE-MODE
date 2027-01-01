@@ -165,7 +165,13 @@ static func report(clicks: int, letters: int, strange: int) -> Array:
 
 # ---------- la grande carte : MODE 4 et ROGUE ----------
 const THREADS := "Thread Forest"
-const ARRIVED: Array[String] = ["Thread Forest", "the address fell here, in pieces. TAB: map"]
+## Les premiers mots qu'ils échangent dans la forêt : ce qu'elle dit, les réponses du joueur, ce qu'elle en dit, ce qu'on en retient.
+const ARRIVAL := [
+	["is this outside?", ["Not yet.", "I hope so."], ["then we keep going.", "me too. it is darker than i thought."], ["", ""]],
+	["are you scared too?", ["A little.", "Not with you."], ["good. then i am not the only one.", "oh. nobody filed that before."], ["little", "with"]]]
+const ARRIVAL_QUIET := "you can just stay. that is fine."
+const ARRIVAL_GOAL := "the address fell here. it broke in two."
+const ARRIVAL_BURNT := "it burns. but i remember you."
 const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
@@ -288,6 +294,7 @@ const SAYS := {
 	backup = "i remember thursday.", config = "unknown. that is me.", ticket = "it was a good question.", log = "sector 6. that is here.", photo = "a person. is that you?",
 	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting.",
 	night = "it was a small song.", birthday = "nobody asked it to.", support = "i hope they did.", uptime = "that is a long day.",
+	half_little = "one half. still a little scared?", half_with = "one half. not scared with me, you said.", half_ = "one half. you stayed.",
 	lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
 
 ## Ce qui est peint par terre, dans la forêt : texte, place, taille.

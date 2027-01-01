@@ -22,6 +22,7 @@ var _look := Vector2.RIGHT
 var _mark := 0.0                         # depuis le dernier appel
 var _last := Vector2.INF
 var _told := {}                          # fenêtres dont elle a déjà parlé
+var arrival: Arrival                     # ses premiers pas dans la forêt
 var _says := ""
 var _says_t := 0.0
 var _after := 0.0                        # elle a arrêté un programme : temps avant qu'elle en parle
@@ -62,7 +63,7 @@ func step(dt: float) -> void:
 		_after -= dt
 		if _after <= 0: _say("lost")
 		elif _after < 4.6 and world.awake and world.worry() == 0: _say("loud")
-	if _says_t < -1.2 and world.worry() == 0: _remark()
+	if _says_t < -1.2 and world.worry() == 0 and not (arrival and arrival.busy()): _remark()
 	queue_redraw()
 
 ## Le mini-boss ne passe pas d'un combat à l'exploration.
@@ -113,14 +114,14 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 	for e: Array in world.stairs:
 		if steps.size() < 64 and view.intersects(Rect2(e[0], Vector2.ZERO).expand(e[1]).grow(1)): steps.append(Vector4(e[0].x - cam.x, e[0].y - cam.y, e[1].x - cam.x, e[1].y - cam.y)); tops.append(Vector2(e[2], e[3]))
 	var nt := steps.size(); steps.resize(64); tops.resize(64)
-	for k: Array in [["cam", cam], ["light_z", z], ["step_at", steps], ["step_z", tops], ["nt", nt], ["her_at", (me + beside(me) - cam + forest.slip) / 3], ["now", 0.0 if still else _t]]: paper.set_shader_parameter(k[0], k[1])
+	for k: Array in [["cam", cam], ["light_z", z], ["step_at", steps], ["step_z", tops], ["nt", nt], ["her_at", (me + beside(me) - Vector2(0, arrival.height() if arrival and not fight else 0.0) - cam + forest.slip) / 3], ["now", 0.0 if still else _t]]: paper.set_shader_parameter(k[0], k[1])
 	var box: PackedVector4Array = m.get_shader_parameter("box"); var info: PackedVector4Array = m.get_shader_parameter("info")
 	for i in int(m.get_shader_parameter("nb")):
 		if info[i].x < 0: continue
 		var r := Rect2(box[i].x + cam.x, box[i].y + cam.y, box[i].z, box[i].w); var s: Vector2 = forest.seen(r.get_center(), _height(int(info[i].y), r)) - r.size / 2; box[i].x = s.x; box[i].y = s.y
 	var foe: PackedVector4Array = m.get_shader_parameter("foe")
 	for i in int(m.get_shader_parameter("nf")): var up := lift(Vector2(foe[i].x, foe[i].y) + cam) + (Vector2(-1e5, 0) if not fight and _covered(Vector2(foe[i].x, foe[i].y) + cam) else Vector2.ZERO); foe[i].x += up.x; foe[i].y += up.y
-	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := beside(me); var shield: Vector4 = m.get_shader_parameter("shield")
+	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := beside(me) - Vector2(0, arrival.height() if arrival and not fight else 0.0); var shield: Vector4 = m.get_shader_parameter("shield")
 	for i in body.size(): body[i] += by
 	for k: Array in [["light", light], ["box", box], ["foe", foe], ["body", body], ["shield", shield + Vector4(by.x, by.y, 0, 0)], ["relief", forest.get_texture()], ["slip", forest.slip]]: m.set_shader_parameter(k[0], k[1])
 	if absf(_rise) > .2 and not world.modal: m.set_shader_parameter("nb", 0)      # d'en haut, on n'attrape plus de fenêtres : seule leur ombre reste
@@ -132,6 +133,27 @@ func _remark() -> void:
 		if _told.has(b.kind) or not Texts.SAYS.has(b.kind) or not Rect2(b.x, b.y, b.w, b.h).grow(60).has_point(world.at): continue
 		_say(b.kind)
 		return
+
+## Ce que le joueur lui a répondu en arrivant, rappelé à la première moitié de l'adresse.
+func recall_answer(answer: String) -> void: _say("half_" + answer)
+
+func _on_screen() -> Vector2: return world.at + beside(world.at) - cam
+## La réponse que montre la souris, ou -1.
+func choice_at(s: Vector2) -> int:
+	if arrival == null or fight or not arrival.choices: return -1
+	var all := arrival.boxes(_on_screen(), MONO)
+	for i in all.size(): if all[i].has_point(s): return i
+	return -1
+
+## Ses mots, et les réponses du joueur sous elle.
+func _talk() -> void:
+	_bubble(world.at + Vector2(0, -58), [arrival.line.left(int(arrival.line_t * 34) + 1)], minf(arrival.line_t * 6, 1))
+	var all := arrival.boxes(_on_screen(), MONO); _flat()
+	if arrival.line_t < .9: return
+	for i in all.size():
+		var r := Rect2(all[i].position + cam, all[i].size); var over := r.has_point(_mouse)
+		draw_rect(r.grow(3), Color("#0a0810")); draw_rect(r, Color("#ffd257") if over else Color("#1c2a4a")); draw_rect(r, Color("#8fc4ff"), false, 2)
+		draw_string(MONO, r.position + Vector2(18, 31), arrival.choices[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#241620") if over else Color("#e6f0ff"))
 
 func _say(key: String) -> void: if not _told.has(key): _told[key] = true; _says = Texts.SAYS[key]; _says_t = 4.2
 
@@ -241,6 +263,7 @@ func _draw() -> void:
 	_flat(); _path()
 	_on(world.at)
 	if world.worry() > .02: _doubting()
+	elif arrival and arrival.line: _talk()
 	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 	_flat()
 

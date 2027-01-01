@@ -204,9 +204,16 @@ func _enter(v: Node2D, make: Callable) -> void:
 	_set_world(v.world)
 	realm.follow(0, Vector2.ZERO, true)
 	power = 1.0 if calm or _next else 0.0
-	_tips = [[Texts.ARRIVED[0], Texts.ARRIVED[1], 5.0]] if kept else []
-	if kept and world.save == 0: _tips.append_array([[Texts.INTRO[0], Texts.INTRO[1] % _keys(), 5.0], [Texts.LAMP_TIP[0], Texts.LAMP_TIP[1], 6.0]])
+	_tips = []
+	if kept: realm.arrival = _arrival() if world.save == 0 and not world.awake and world.pieces.is_empty() else null
 	sound.enter_world()
+
+func _arrival() -> Arrival:
+	var a := Arrival.new(world, _kept.has("arrived"))
+	a.cue.connect(func(name: String, under: String, seconds: float) -> void: hud.announce(name, under % _keys() if "%s" in under else under, seconds))
+	a.said.connect(facade.say)
+	a.done.connect(func(answer: String) -> void: _kept.arrived = answer; _save_records())
+	return a
 
 ## La grande carte : ses combats, et son sol, peint une seule fois.
 func _prepare(w: World, v: Node2D) -> void:
@@ -248,6 +255,7 @@ func _set_world(w: World) -> void:
 
 func _on_world_noise(what: StringName) -> void:
 	sound.play(what)
+	if what == &"item" and world.pieces.size() == 1: $View/World.recall_answer(_kept.get("arrived", ""))
 	if what in [&"save", &"item", &"secret", &"stop"]: _save_records()
 
 func _keys() -> String:
@@ -295,6 +303,7 @@ func _hunt(plan: Array) -> void:
 	fight.hunt(world, plan)
 	hud.announce(Texts.SEEN[0], Texts.FALLEN if world.fell else Texts.ANGRIER if world.riled else Texts.SEEN[1] if world.fights < 3 else "", 2.2); world.fell = false; world.riled = false
 	_teach()
+	if fight.lesson == &"cut": fight.gentle = Fight.GENTLE
 	facade.say(Texts.SEEN[0])
 
 ## Un geste par combat, écrit en bas de l'écran jusqu'à ce qu'elle le réussisse. Pas réussi en deux combats : on en propose un autre, puis on y revient.
@@ -372,6 +381,7 @@ func play_world(dt: float) -> void:
 		world.steer = _steering()
 		if _point.y > World.TOP or world.held >= 0: world.move(realm.pointed(_point), _down)      # la carte défile sous une souris immobile
 		world.frame(dt)
+		if realm == $View/World and realm.arrival: realm.arrival.frame(dt)
 	if not still: realm.follow(dt, mouse); realm.step(dt)
 	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
 	else: sound.follow_world(world, dt)
@@ -447,7 +457,8 @@ func _on_pointer(kind: String, p: Vector2) -> void:
 func _on_world_pointer(kind: String, p: Vector2, on_screen: Vector2) -> void:
 	match kind:
 		"down":
-			if not world.modal: _down = true; world.press(p)
+			if realm == $View/World and realm.choice_at(on_screen) >= 0: realm.arrival.choose(realm.choice_at(on_screen))
+			elif not world.modal: _down = true; world.press(p)
 			elif hud.BUTTON.has_point(on_screen): _again()
 		"up": _down = false; world.release()
 		"out": if world.held < 0: world.hover = -1
@@ -458,7 +469,7 @@ func _on_world_pointer(kind: String, p: Vector2, on_screen: Vector2) -> void:
 	var c := CURSOR_ARROW
 	if world.refused(): c = CURSOR_FORBIDDEN
 	elif world.held >= 0 or world.hover >= 0 and world.reachable(world.hover): c = CURSOR_MOVE
-	elif world.pointing(p) or world.modal and hud.BUTTON.has_point(on_screen): c = CURSOR_POINTING_HAND
+	elif realm == $View/World and realm.choice_at(on_screen) >= 0 or world.pointing(p) or world.modal and hud.BUTTON.has_point(on_screen): c = CURSOR_POINTING_HAND
 	facade.screen.mouse_default_cursor_shape = c
 
 ## Le dialogue de fin : la forêt recommence.

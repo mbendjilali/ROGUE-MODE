@@ -165,6 +165,7 @@ const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .95
 # le colisée : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
 # il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
+const GENTLE := 12.0
 const GRIMMEST := .64                    # son rythme (pace) quand il la prend tout à fait au sérieux
 const RING_DRAIN := 5.0                  # son projecteur est lent, et brûle moins : il empêche de camper, il ne gagne pas le combat à lui seul
 const BOSS := 2.9                        # taille
@@ -405,6 +406,7 @@ var _rush_wish := 0.0
 var guarding := false
 var guard_for := 0.0
 var _lowered := 9.0
+var gentle := 0.0                        # son premier combat : elles tournent autour d'elle sans frapper, jusqu'à son premier coup d'épée
 var lesson := &""                        # le geste à essayer dans ce combat (Texts.LESSONS)
 var shield := SHIELD_HP
 var broken := 0.0                        # temps restant sans bouclier
@@ -672,7 +674,7 @@ func _step(dt: float) -> void:
 		dead -= dt
 		if dead <= 0: restart_wave()
 		return
-	time += dt
+	time += dt; gentle = maxf(0, gentle - dt)
 	_move_her(dt)
 	_mend_shield(dt)
 	_smash(dt)
@@ -1173,7 +1175,7 @@ func _land(what: StringName, id: int) -> void:
 	if line and not again and not spent: rush_rest = maxf(rush_rest - GIVE_BACK, minf(rush_rest, .10))
 	line.append(what); line_t = LINE
 
-func _learn() -> void: var done := lesson; lesson = &""; learned.emit(done)
+func _learn() -> void: gentle = 0; var done := lesson; lesson = &""; learned.emit(done)
 
 ## Elle vient de le traverser, ou de le parer : le prochain clic est pour lui.
 func _mark(f: Foe, how: int) -> void:
@@ -1361,6 +1363,7 @@ func _move_foe(f: Foe, dt: float) -> void:
 		ARRIVE:
 			if f.clock <= 0: f.state = STALK; f.clock = randf_range(.2, .5)
 		STALK:
+			if gentle > 0: f.clock = maxf(f.clock, .3); f.near_for = 0; f.patience = 0
 			# elle vise la place opposée à la lampe : MODE 4 se retrouve entre la lumière et le coup
 			# mais si le bouclier est levé, elle passe dans son dos
 			var pace := BOSS_SPEED / pace() if f.boss else BIG_SPEED if f.big else FOE_SPEED / pace()
