@@ -50,9 +50,9 @@ uniform vec4 prop[PROPS];               // arbres et composants : x, y, rayon, h
 uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
 uniform float indoor = 0.;              // 1 : le bureau du début, son papier peint et sa lumière chaude
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
-uniform float hunt = 0.;                // la poursuite : sous le bureau, son œil éclaire encore
-uniform vec2 beds = vec2(1000., 2250.);  // à quelle profondeur commencent les câbles, puis le circuit
-uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
+uniform float under = 0.;                // 1 : elle est passée sous le bureau ; on voit ce que filme crossing.gd
+uniform sampler2D below : filter_nearest, repeat_disable;      // son image, deux points par point gardé
+uniform float hunt = 0.;                // la poursuite : dans le puits, l'œil brûle
 uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
 uniform sampler2D relief : filter_nearest, repeat_disable;     // Thread Forest : le décor en volume, déjà éclairé (forest.gd)
 uniform vec2 slip;                      // le reste, quand la caméra tombe entre deux gros points
@@ -185,7 +185,13 @@ void fragment() {
 	if (now.g > .9) { solid = 1.; now = vec3(0.); }      // le dessus d'un bloc du colisée : sa propre ombre ne le cache pas
 	alb = texture(board, G0 / world_size).rgb * step(0., G0.y);
 	if (now.g > .55 && now.g < .65) { now = vec3(0.); }
-	if (indoor > .5) { alb = meadow(P, lamp, now); n = vec2(0.); }
+	if (indoor > .5) {
+		n = vec2(0.); now = vec3(0.);
+		if (under > .5) {                // quatre points en font un : les feuilles ne grésillent pas
+			ivec2 q = ivec2(floor((P + slip) / 3. + .5)) * 2;
+			alb = (texelFetch(below, q, 0) + texelFetch(below, q + ivec2(1, 0), 0) + texelFetch(below, q + ivec2(0, 1), 0) + texelFetch(below, q + ivec2(1), 0)).rgb * .25;
+		} else { alb = meadow(P, lamp); }
+	}
 #else
 	alb = wall(P, n);
 #endif
@@ -261,13 +267,19 @@ void fragment() {
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
 	if (indoor > .5) {                   // le bureau : le soleil, et des ombres bleues. Quand il brûle, tout vire à l'ambre ; à l'alerte, au rouge
-		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall) * (1. - hunt);
+		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd);
 		vec3 day_ = mix(vec3(1., .97, .90) * (.70 + .10 * at), mix(vec3(1., .60, .27), vec3(1., .84, .52), at) * (.62 + .42 * at), scorch);
-		L = mix(mix(day_, mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at) * (.42 + .84 * at), evil) * light[0].w * edge_ * (1. - deep), vec3(.80, .74, .70), bar);
+		L = mix(mix(day_, mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at) * (.42 + .84 * at), evil) * light[0].w * edge_, vec3(.80, .74, .70), bar);
+		if (under > .5) {                // le décor arrive éclairé ; dans le puits, l'ombre l'assombrit et l'œil l'enflamme
+			c = alb * mix(1., .46, hunt);
+			c += (alb * 1.5 + .05) * L * hunt + vec3(1., .5, .3) * .16 * exp(-pow((sd - 1.) / 2., 2.)) * hunt * light[0].w;
+			c = mix(c, alb * L, bar);
+			L = mix(vec3(.80, .78, .84), L, max(hunt, bar));
+		} else {
 		alb = mix(alb, vec3(dot(alb, vec3(.34, .46, .20))) * vec3(1.1, .92, .88), .85 * evil * (1. - bar));
-		c = alb * (mix(mix(vec3(.15, .17, .36), vec3(.17, .10, .28), max(scorch, evil)), vec3(.95), deep) * (1. - bar) + L);
-		c += vec3(1., .95, .80) * .10 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * (1. - bar) * (1. - deep);
-		c += now * deep * (1. - bar);
+		c = alb * (mix(vec3(.15, .17, .36), vec3(.17, .10, .28), max(scorch, evil)) * (1. - bar) + L);
+		c += vec3(1., .95, .80) * .10 * exp(-pow((sd - 1.) / 2., 2.)) * (.35 + at) * (1. - bar);
+		}
 		c += alb * vec3(.10, .52, 1.25) * process * 2.2 * exp(-length(P - body[0]) / 210.) * (1. - bar);      // l'éveil éclaire l'herbe en bleu
 		high = L;
 	}

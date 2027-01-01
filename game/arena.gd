@@ -432,6 +432,9 @@ func _whirl() -> void:
 
 ## Un croissant : bord extérieur en arc, épais au milieu, pointu aux deux bouts. L'arrière rattrape l'avant.
 ## half : demi-ouverture ; au-delà d'un coup simple, il fait le tour et prend la couleur des failles.
+## Où elle est.
+func _me() -> Vector2: return fight.at
+
 func _crescent(r: float, thick: float, t: float, alpha: float, angle := _cut_angle, half := 1.3, way := _cut_side, life := CUT) -> void:
 	if t <= 0: return
 	var quick := .07 if half < 2 else .13
@@ -450,7 +453,7 @@ func _crescent(r: float, thick: float, t: float, alpha: float, angle := _cut_ang
 				var body := pow(maxf(0, sin(PI * inverse_lerp(tail, head, k))), .75)
 				var arc := r * (1 + .06 * cos(a * 1.2)) if half < 2 else r
 				var reach := arc + grow * body if side == 0 else arc - (r * fat + grow) * body - .4
-				line.append(fight.at + Vector2.from_angle(angle + a * way) * reach)
+				line.append(_me() + Vector2.from_angle(angle + a * way) * reach)
 		if Geometry2D.triangulate_polygon(line).is_empty(): continue
 		draw_colored_polygon(line, Color(Color(1, .62, .34) if half < 2 else Color(.70, .36, 1), .30 * alpha if half < 2 else .45 * alpha) if layer == 0 else Color(1, .985, .95, .96 * alpha))
 

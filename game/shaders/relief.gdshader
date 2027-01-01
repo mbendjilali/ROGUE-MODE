@@ -15,6 +15,7 @@ uniform vec2 world_size;
 uniform vec2 cam;                         // le coin de l'écran sur la carte. Lampes, fenêtres, obstacles et marches sont comptés depuis lui, comme dans scene.gdshaderinc
 uniform float eye_x;                      // l'axe de l'œil
 uniform float now;
+uniform float south = 1e6;                // vue de très haut (crossing.gd), la forêt est tranchée net, et l'on voit ce qu'il y a dessous
 uniform float evil = 0.;                  // 1 en combat : les regards deviennent rouges
 uniform vec3 ambient = vec3(.30, .37, .58);
 uniform int nl;
@@ -167,6 +168,7 @@ void fragment() {
 	bool rope = is.x > 2.5 && is.x < 3.5 && is.z == 300., sky = is.z > 345. && !rope;                  // la cime : une trame légère vue d'en bas, pleine quand on y est
 	if (sky && bayer(pix) > mix((is.x > 2.5 && is.x < 3.5 ? .42 : .22) * smoothstep(0., 60., fence(pix * 3.)), 1.1, up_)) { discard; }      // vue d'en bas, elle s'efface au-dessus d'un puzzle
 	if (!sky && !rope && at.z > 385. && up_ > .5) { discard; }
+	if (at.y > south) { discard; }
 	bool steps = is.x > 6.5 && is.x < 7.5, floor_ = is.x > 15.5, ground = is.x < .5 || steps, cliff = is.x > .5 && is.x < 1.5, trunk = is.x > 1.5 && is.x < 2.5, leaf = is.x > 3.5 && is.x < 4.5, blade = is.x > 7.5 && is.x < 8.5, skirt = is.x > 4.5 && is.x < 5.5, cable = is.x > 2.5 && is.x < 3.5, thing = is.x > 8.5 && is.x < 15.5, live_leaf = is.x > 12.5 && is.x < 13.5, pane = thing && ((is.x > 9.5 && is.x < 10.5) || live_leaf);
 	if (is.x > 14.5 && is.x < 15.5) {                       // UPTIME, tout en bas : des toits noirs, des fenêtres allumées, des rues qui bougent
 		vec2 q = nor.z > .5 ? at.xy : vec2(at.x + at.y, at.z); float air = clamp((at.z + 900.) / 420., 0., 1.); vec2 w = floor(q / vec2(13., 17.)), f = fract(q / vec2(13., 17.)); float id = h1(w + floor(of.xy)); vec3 c = vec3(.010, .014, .030) * (1. + 2.5 * air);

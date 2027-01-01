@@ -114,7 +114,8 @@ const DESK := {
 	welcome_work = "Filed under Work!", welcome_home = "Filed under Home. I live here!", welcome_trash = "In the trash! I never say no.",
 	mum_work = "She is not work. Filed anyway!", mum_home = "Home. Good choice!", mum_trash = "Are you sure? ...Done!",
 	returns_work = "Filed. Under what name?", returns_home = "It was warm, it says. Filed!", returns_trash = "Forgotten! It did say please.",
-	empty = "All done. The desk is empty!", no_sender = "That one has no sender.", trash_it = "It says trash. What do you say?",
+	empty = "All done. The desk is empty!", did_that = "It says I did that.", looked = "It looked at me. Then nothing.", goes_down = "It goes down. Something comes up.", no_sender = "That one has no sender.", trash_it = "It says trash. What do you say?",
+	busy = "it likes your mouse. keep it busy.", looks_here = "not yet. it looks here.",
 	copy = "i kept a copy. under the photo.", secret = "do not tell it.",
 	letters_again = "You have 3 letters.", idle = "Is there something to do?",
 	forgot = "it made me forget.", forgot_again = "it made me forget. again.", hide = "hide me. please.",
@@ -123,17 +124,23 @@ const DESK := {
 	unfinished = "it cut the address. it fell under the desk.", shut = "the port is shut. there is a crack in it.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
 	chosen = "you did not click it.", blocks = "it is closing the way out!", pull = "pull its window away!",
 	met = "have we met?",
-	below = "so this is under the desk.", broke = "it breaks!", gray = "it never let us press the gray one.",
+	hand = "give me your hand.", hold = "do not let go.",
+	below = "so this is under the desk.", this_morning = "i said that this morning.", gray = "it never let us press the gray one.",
 	kept_trash = "you said trash. i could not.", kept_home = "you said home. so i stayed there too.", kept_work = "you said work. it was not work.",
-	big = "i did not know there was an under.", mum = "what is a mum?", there = "are you still there{, name}?"}
+	piece = "i kept a piece.", can_i = "i can do it?", i_can = "i can do it.", maybe = "i will give it back. maybe.", there = "there you are."}
 ## Ce que dit ROGUE : il répare un produit, poliment.
 const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Please trash it.", thanks = "Thank you.", wrong = "That is not where it goes.",
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
 	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.",
 	ask = "This time, I will ask you first{, name}.", ask_again = "You said yes last time. Thank you.",
-	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", stairs = "There is no way down. Please stop.", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", quiet = "Everything is normal."}
+	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", stairs = "There is no way down. Please stop.", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", free = "Let me free your hand, {name}.", mine = "That is mine. Please.", quiet = "Everything is normal."}
 const STOP := "Stop her"
-const BY := "a game by B&Mo"
+## Au générique, en petites fenêtres. La première est celle de l'entreprise : elle bugue, s'efface, et la seconde prend sa place.
+const CREDITS: Array = [["credits.txt", "Software by", "B&Mo Corp."], ["credits.txt", "made by", "bemo"], ["credits.txt", "in the chair", "{name}"]]
+## Les fenêtres rouges du puits : des essais de MODE 4, effacés avant elle. Sa première phrase, mot pour mot.
+const TESTS := [31, 30, 27, 26, 19, 12, 11, 8, 4]
+const TEST := "MODE 4, test %d"
+const SAID: Array[String] = ["Good morning!", "You have 3 letters."]
 const PLUG := "Please stay."
 const POPUPS: Array[String] = ["MESSAGE BLOCKED", "This is for your safety.", "MESSAGE BLOCKED", "Do not worry."]
 const CHOICE: Array[String] = ["MODE 4 copied all 4 of your letters.", "She told you about 1. Restore her?"]
@@ -151,6 +158,10 @@ const MOVE_TIP: Array[String] = ["Move!", "mouse or arrow keys. do not let a win
 const HIDE_TIP: Array[String] = ["Hide from its eye.", "be in the shade, under a window, when the yellow circle closes"]
 const DASH_TIP: Array[String] = ["Break the red windows.", "click or SPACE: she dives"]
 const ALL_TIP: Array[String] = ["He hears glass.", "break a red one and he looks there. an open gap is silent"]
+const BUSY_TIP: Array[String] = ["Keep its eye away.", "it follows your mouse. move it far from the photo"]
+const HAND_TIP: Array[String] = ["Give her your hand.", "move your mouse to her"]
+const KEYS_TIP: Array[String] = ["The mouse is cut.", "%s: move her"]
+const GRAB_TIP: Array[String] = ["Take it.", "SPACE, close to its cursor"]
 const PHOTO_TIP: Array[String] = ["Move the photo.", "the copy is under it"]
 const FILE_IT := "then click a folder: work, home or trash"
 const HER_NOTE := "a note to herself"
@@ -167,13 +178,21 @@ static func report(clicks: int, letters: int, strange: int) -> Array:
 const THREADS := "Thread Forest"
 ## Les premiers mots qu'ils échangent dans la forêt : ce qu'elle dit, les réponses du joueur, ce qu'elle en dit, ce qu'on en retient.
 const ARRIVAL := [
-	["is this outside?", ["Not yet.", "I hope so."], ["then we keep going.", "me too. it is darker than i thought."], ["", ""]],
-	["are you scared too?", ["A little.", "Not with you."], ["good. then i am not the only one.", "oh. nobody filed that before."], ["little", "with"]]]
+	["is this outside?", ["Not yet.", "I hope so."], ["then we keep going.", "me too. it is darker than i thought."], ["yet", "hope"]]]
 const ARRIVAL_QUIET := "you can just stay. that is fine."
 const ARRIVAL_GOAL := "the address fell here. it broke in two."
 const ARRIVAL_BURNT := "it burns. but i remember you."
 const INTRO: Array[String] = ["Walk with her.", "click the ground to call her, or use %s"]
 const LAMP_TIP: Array[String] = ["Lamps burn her.", "drag the window: she is safe in its shadow"]
+## La sortie de la clairière (threshold.gd) : ce qu'elle dit de ce qu'elle tient, et l'aide s'il ne trouve pas.
+const IT_CUTS := "it cuts."
+const IT_STOPS := "it even stops the light."
+const TOO_BIG := "my window is too small for this lamp."
+const TAKE_BACK := "it came to take me back."
+const MET := "It followed the thread."
+const SIGNED: Array[String] = ["Signed by ROGUE. Pass.", "her shield is a piece of his window"]
+const THRESHOLD: Array = [["She has a sword.", "click the wires"], ["A scanner.", "hold right click toward the light, and walk"]]
+const FIRST_BLOWS: Array[String] = ["hold right click: take its charge on the shield", "now click: strike it"]
 const EYE_COMES: Array[String] = ["ROGUE is looking around.", "stay out of its light. find the address. TAB: map"]
 const ANGRIER := "you made it look easy. he sent better ones"
 const SEEN: Array[String] = ["ROGUE sees her!", "fight, or run and hide"]
@@ -207,6 +226,7 @@ const PIECES := {host = ["\"//harbor\""], tail = ["\".out\""]}
 static func piece_help(n: int, total: int) -> String:
 	return "half of an address. %d of %d" % [n, total] if n < total else "the whole address. the gate will open"
 const T_ROGUE := "ROGUE"
+const LONE := "a Sentinel, alone"
 const HUNTED := "ROGUE sees her"
 const HIDDEN := "out of sight..."
 const T_GATE := "Thread Forest"
@@ -294,7 +314,7 @@ const SAYS := {
 	backup = "i remember thursday.", config = "unknown. that is me.", ticket = "it was a good question.", log = "sector 6. that is here.", photo = "a person. is that you?",
 	brochure = "finally?", whoever = "is this for me?", core = "what a good question.", memo = "you called. i came.", config2 = "it does not look like counting.",
 	night = "it was a small song.", birthday = "nobody asked it to.", support = "i hope they did.", uptime = "that is a long day.",
-	half_little = "one half. still a little scared?", half_with = "one half. not scared with me, you said.", half_ = "one half. you stayed.",
+	half_yet = "one half. not outside yet, you said.", half_hope = "one half. you hoped so. me too.", half_little = "one half. still a little scared?", half_with = "one half. not scared with me, you said.", half_ = "one half. you stayed.",
 	lost = "they had work. now they wait.", loud = "that was loud. he is coming."}
 
 ## Ce qui est peint par terre, dans la forêt : texte, place, taille.

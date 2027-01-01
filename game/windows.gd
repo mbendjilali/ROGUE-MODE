@@ -201,7 +201,7 @@ func _fight_end(w: float, h: float) -> void:
 # ---------- barre du haut, et objets du bureau ----------
 
 func _desk() -> void:
-	if world is Desktop and world.phase < Desktop.CHASE: DeskItems.all(self, world, _k)
+	if world is Desktop and world.phase < Desktop.BEHIND: DeskItems.all(self, world, _k)
 	_ramp(0, 0, 1600, 36, Color("#4b4740"), Color("#33302b"))
 	_rect(0, 35, 1600, 1.5, Color("#1c1a17"))
 	_disc(24, 18, 8, ORANGE)
@@ -214,7 +214,7 @@ func _desk() -> void:
 ## Dans la barre du haut : la vague, et une petite fenêtre par Sentinelle restante.
 func _wave() -> void:
 	if fight.trap > 0: return
-	var name := Texts.wave(fight.wave, fight.waves.size()) if not fight.hunting else Texts.HIDDEN if fight.lost > Fight.UNSEEN else Texts.HUNTED
+	var name := Texts.LONE if fight.lone else Texts.wave(fight.wave, fight.waves.size()) if not fight.hunting else Texts.HIDDEN if fight.lost > Fight.UNSEEN else Texts.HUNTED
 	var fresh := fight.pause > .5 if not fight.hunting else fight.lost <= Fight.UNSEEN and not fight.won
 	if fresh: _rect(700, 4, 200, 28, ORANGE)
 	_text(name, 800, 19, 22, Color("#2a0d14") if fresh else Color("#e8dfd3"), TITLE, 0, 1)

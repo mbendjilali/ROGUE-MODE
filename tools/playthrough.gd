@@ -1,8 +1,8 @@
 extends SceneTree
 ## Joue l'ouverture tout seul, de l'écran éteint à la forêt, sans toucher à la sauvegarde. Prend une photo à chaque moment, et écrit
 ## dans l'ordre tout ce qui s'affiche : recit.txt. Sert au testeur, et à vérifier l'image après un changement.
-## godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier> [restore]
-## restore : le joueur laisse d'abord ROGUE la réparer. Avec --headless : le récit seulement.
+## godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier> [restore | seuil]
+## seuil : seulement la sortie de la clairière. restore : le joueur laisse d'abord ROGUE la réparer. Avec --headless : le récit seulement.
 
 const DT := 1 / 60.0
 var main: Control
@@ -93,6 +93,27 @@ func _install() -> void:
 		else: click(Startup.NEXT.get_center())
 	await wait(1.25); await shot("elle_sort"); await wait(1.05); await shot("bureau_apparait")
 
+## La sortie de la clairière : le puzzle, les ronces, le scanner, la première Sentinelle, puis l'œil.
+func _threshold() -> void:
+	var f: World = main.world; var t := f.threshold; var v: Node2D = main.realm
+	var go := func(to: Vector2, what: String) -> void: f.call_to(to, true); await until(func() -> bool: return f.at.distance_to(to) < 30, what, 25)
+	var b: Logic.Win = f.wins.filter(func(o: Logic.Win) -> bool: return f.zone_at(Vector2(o.x + o.w / 2, o.y + o.h / 2)) == 1)[0]; var was := Rect2(b.x, b.y, b.w, b.h); b.x = 1186; b.y = 4282; f._relight(was, Rect2(b.x, b.y, b.w, b.h)); f.repaint.emit()
+	await go.call(Vector2(1880, 4240), "au bout du puzzle"); await wait(1); await shot("ronces")
+	click(f.at + Vector2(130, 0) + v.lift(f.at) - v.cam); await until(func() -> bool: return t.stage == 1, "elle tranche"); await wait(.12); await shot("tranche"); await wait(1); await shot("tranchees")
+	await go.call(t.back, "devant le scanner"); await wait(2); await shot("scanner")
+	for i in 400:                        # sans passer par main : il lirait la vraie souris
+		if t.stage > 1: break
+		f.brace(true, t.lamp, DT); f.steer = f.at.direction_to(t.lamp); f.frame(DT); v.follow(DT, Vector2(800, 450)); v.step(DT); clock += DT
+		if i == 9: await shot("bouclier")
+		if i == 24: await shot("bouclier_2")
+	f.brace(false, t.lamp, DT); f.steer = Vector2.ZERO; await wait(.5); await shot("scanner_eteint"); await wait(1.5); await shot("sentinelle")
+	Diver.keys(Vector2(1, .1)); await until(func() -> bool: return t.heard > .7, "elle l'entend"); Diver.keys(Vector2.ZERO); await shot("entendue")
+	await until(func() -> bool: return main.fight != null, "premier combat"); await wait(1.5); await shot("combat")
+	main.fight._learn(); await wait(2); await shot("combat_2")
+	for foe in main.fight.foes.duplicate(): main.fight._hurt(foe, 99, Vector2.RIGHT, 0)
+	await until(func() -> bool: return main.fight == null, "gagné"); await wait(1); await shot("reprendre")
+	await until(func() -> bool: return f.awake, "l'œil"); await wait(1.5); await shot("il_s_eveille")
+
 func _play() -> void:
 	var args := OS.get_cmdline_user_args()
 	out = args[0] if args else OS.get_user_data_dir().path_join("playthrough")
@@ -100,6 +121,7 @@ func _play() -> void:
 	main = load("res://main.tscn").instantiate(); main.records_path = ""
 	root.add_child(main); await process_frame
 	root.size = Vector2i(1600, 1000); main.facade.full = true; main._layout(); main.set_process(false)
+	if "seuil" in args: main.start_world(); main.realm.arrival = null; await wait(.5); await _threshold(); note("fini"); await _end(0); return
 	await _install()
 	w = main.world
 	w.spoken.connect(func(t: String) -> void: note(t if t.begins_with("ROGUE") else "MODE 4: " + t))
@@ -110,8 +132,14 @@ func _play() -> void:
 	await drag(window("hall"), Vector2(760, 640)); await wait(.4)
 	if not reading(): click(w.mails[0].at)
 	await letter(); await file("returns", "trash")
-	await until(phase(Desktop.STRANGE), "la lettre mouillée"); await wait(.6); await shot("elle_tombe")
+	await wait(.9); await shot("corbeille")
+	await until(func() -> bool: return w.glance > .8, "son regard"); await shot("regardee")
+	await until(func() -> bool: return w.carry == "mum", "le premier oubli"); await wait(1.0); await shot("encore_la_lettre"); click(w.folders.work)
+	await until(func() -> bool: return w.bin > .95, "la corbeille s'ouvre"); await wait(.8); await shot("sous_le_bureau")
+	await until(func() -> bool: return w.mails.size() > 0, "la lettre mouillée"); await wait(.8); await shot("elle_monte")
 	await letter("sans_expediteur"); await wait(1.4); await shot("rogue_demande"); await file("wet", "home")
+	await until(func() -> bool: return w.copied >= 0, "elle écrit"); main._on_pointer("move", w._photo() + Vector2(0, 60)); await wait(1.5); await shot("oeil_trop_pres")
+	main._on_pointer("move", Vector2(1380, 780)); await wait(1.7); await shot("elle_copie")
 	await until(func() -> bool: return w.strange == 1, "la copie"); await wait(1.6); await shot("copie_cachee")
 	await until(phase(Desktop.REPAIR), "la réparation"); await wait(.5); await shot("reparation_1"); await wait(.8); await shot("reparation_2"); await wait(1.0); await shot("reparation_3")
 	await until(phase(Desktop.LOST), "l'oubli"); await wait(2.6); await shot("oubliee"); await wait(12); await shot("que_faire")
@@ -148,22 +176,27 @@ func _play() -> void:
 		if i == 3: await shot("fuite_2")
 		if w.over: break
 	await shot("part")
-	await until(phase(Desktop.CHASE), "la poursuite")
+	await until(phase(Desktop.BEHIND), "l'envers du bureau"); await wait(2.4); await shot("envers_1"); await wait(2.0); await shot("envers_2")
+	while w.phase == Desktop.BEHIND: Diver.under(main, w); tick(); if w.tied > .9 and w.tied < .92: await shot("le_fil")
 	var seen := {}
-	while w.phase == Desktop.CHASE:
-		var c := w.chase; var dives := Diver.play(c); main._on_pointer("move", c.aim)
-		if dives: click(c.aim)
-		for it: Array in [["bouge", c.part == 0 and c.t > 6], ["annonce", c.part == 1 and c.look > 1.2], ["regard", c.part == 1 and c.look > 2.4], ["abri", c.part == 1 and c.t > 12 and c.look > 2.6], ["rouges", c.part == 2 and c.t > 2.4], ["brise", c.broken > 1], ["tout", c.part == 3 and c.t > 5],
-			["tout_2", c.part == 3 and c.look > 2.6 and c.t > 10], ["question", c.part == 4 and c.panes.any(func(b: Chase.Pane) -> bool: return b.art == Chase.GATE and b.y < 680)]]:
-			if it[1] and not seen.has(it[0]): seen[it[0]] = true; await shot("poursuite_" + it[0])
+	while w.phase != Desktop.FALL:
+		var c := w.chase; Diver.under(main, w)
+		for it: Array in [["bouge", c.part == 0 and c.t > 3], ["annonce", c.part == 1 and c.look > 1.2], ["regard", c.part == 1 and c.look > 2.4], ["abri", c.part == 1 and c.t > 12 and c.look > 2.6], ["rouges", c.part == 2 and c.t > 2.4], ["brise", c.broken > 1], ["tout", c.part == 3 and c.t > 5],
+			["tout_2", c.part == 3 and c.look > 2.6 and c.t > 10], ["question", c.part == 4 and c.panes.any(func(b: Chase.Pane) -> bool: return b.art == Chase.GATE and b.y < 680)],
+			["morceau", w.phase == Desktop.CUT and w.since > 2.5], ["racines", w.phase == Desktop.CUT and w.since > 5.5], ["fil_coupe", w.cut > .35], ["seule", w.cut > 3], ["il_vise", w.blade_is == Desktop.AIMS and w.blade_t > .6], ["il_file", w.blade_is == Desktop.CHARGES and w.blade_t > .15],
+			["plante", w.blade_is == Desktop.PLANTED and w.blade_t > .05], ["pris", w.blade_is == Desktop.TAKEN and w.blade_t > 1.2], ["a_elle", w.blade_is == Desktop.TAKEN and w.blade_t > 4]]:
+			if it[1] and not seen.has(it[0]): seen[it[0]] = true; await shot("dessous_" + it[0])
 		tick()
-		if int(c.t * 60) % 30 == 0: await process_frame
-	await wait(.3); await shot("silence"); await wait(2.6); await shot("titre"); await wait(1.5)
-	await until(phase(Desktop.FALL), "la descente")
-	for i in 6: await wait(1.0 if i == 0 else 3.6); await shot("descente_%d" % (i + 1))
-	await until(func() -> bool: return main.world is not Desktop, "la forêt"); await wait(.9); await shot("foret_chute"); await wait(2.2); await shot("foret")
-	for i in 2:
-		await until(func() -> bool: return main.realm.arrival.choices and main.realm.arrival.line_t > 1.2, "sa question"); await shot("foret_question_%d" % (i + 1))
-		click(main.realm.arrival.boxes(main.realm._on_screen(), main.realm.MONO)[i].get_center()); await wait(1.2); await shot("foret_reponse_%d" % (i + 1))
+		if int(clock * 60) % 30 == 0: await process_frame
+	Diver.keys(Vector2.ZERO)
+	var next := .1
+	while main.world == w:
+		tick()
+		if w.since >= next: await shot("chute_%04.1f" % w.since); next += 1.3
+		if w.since > Crossing.END - .06 and main.world == w: await shot("raccord_avant")
+	await shot("raccord_apres"); await wait(.9); await shot("foret_chute"); await wait(2.2); await shot("foret")
+	await until(func() -> bool: return main.realm.arrival.choices and main.realm.arrival.line_t > 1.2, "sa question"); await shot("foret_question")
+	click(main.realm.arrival.boxes(main.realm._on_screen(), main.realm.MONO)[0].get_center()); await wait(1.2); await shot("foret_reponse")
 	await until(func() -> bool: return main._kept.has("arrived"), "l'adresse"); await wait(9.0); await shot("foret_aide")
+	await _threshold()
 	note("fini"); await _end(0)

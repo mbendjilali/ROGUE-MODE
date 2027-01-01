@@ -32,6 +32,10 @@ uniform vec2 roof_way[2];
 uniform vec2 her_at;                      // MODE 4 dans l'image, en points : ce qui passe devant elle s'efface
 uniform vec3 warm_side = vec3(0.);        // une lueur qui vient d'en bas (lave, ville)
 uniform float bleach = .72;               // de combien la lumière qui menace efface les couleurs
+uniform vec3 org = vec3(0.);               // vu de très haut, depuis la traversée (crossing.gd) : où le lieu est posé, et à quelle échelle…
+uniform float big = 1.;
+uniform float cut = 1e6;                  // …ce qu'on n'en garde pas, au nord…
+uniform float gain = 1.;                  // …et son éclat
 uniform float caustic = 0.;               // sous l'eau : la surface danse sur le fond
 
 varying flat vec4 cell;
@@ -59,11 +63,12 @@ void vertex() {
 	vec3 V = VERTEX;
 	if (is.x > .5 && is.x < 1.5) { V.xy += vec2(sin(now * .9 + is.z + V.z * .012), cos(now * .7 + is.z * 1.7 + V.z * .009)) * is.y * UV.x * .01; }
 	VERTEX = V;
-	at = (MODEL_MATRIX * vec4(V, 1.)).xyz; at.y = -at.y;
+	at = (MODEL_MATRIX * vec4(V, 1.)).xyz; at.y = -at.y; at = (at - org) / big;
 	nor = normalize(mat3(MODEL_MATRIX) * NORMAL); nor.y = -nor.y;
 }
 
 void fragment() {
+	if (at.y > cut) { discard; }
 	vec2 pix = floor(FRAGCOORD.xy), t = floor(UV);
 	float by = bayer(pix);
 	if (is.x > 3.5 && is.x < 4.5) { t = floor(UV + now * is.yz); }
@@ -122,5 +127,5 @@ void fragment() {
 	vec3 far_ = abyss; if (abyss_b.r >= 0.) { far_ = mix(abyss, abyss_b, smoothstep(.35, .65, noise(floor(at.xy / 9.) * 9. * .0022 + 5.) + (by - .5) * .12)); }
 	c = mix(c, mix(mist, far_, smoothstep(.15, 1., deep / bottom)) * (.80 + .4 * noise(at.xy * .005 + vec2(now * .08, 0.))), veil);
 	c *= mix(1., over_, smoothstep(220., 620., at.z) * (1. - glow));
-	ALBEDO = clamp(c, 0., 1.);
+	ALBEDO = clamp(c * gain, 0., 1.);
 }

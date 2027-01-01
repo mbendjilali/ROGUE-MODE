@@ -156,7 +156,7 @@ func follow_world(w: World, dt: float) -> void:
 	if _shock > 0: _blend(0, dt); _music.volume_linear = 0
 	else: _blend(1.0 if war else .42 * near, dt * (3 if war else 1))
 	for i in 5:
-		var to: float = [.9, .6, .8 if war and w.phase in [Desktop.FLEE, Desktop.CHASE] else .0001, .7, .6][i] if war else [.0001, .0001, .0001, .0001, .95][i]
+		var to: float = [.9, .6, .8 if war and w.phase in [Desktop.FLEE, Desktop.BEHIND, Desktop.CHASE] else .0001, .7, .6][i] if war else [.0001, .0001, .0001, .0001, .95][i]
 		_war_gain[i] = _to(_war_gain[i], to, dt, .4)
 		_war_mix.set_sync_stream_volume(i, linear_to_db(_war_gain[i]))
 	_played += dt

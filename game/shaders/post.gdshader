@@ -21,6 +21,7 @@ uniform float mono = 0.;                // 1 : un lieu en noir et blanc, aux bla
 uniform vec4 pane;                      // carte ouverte : elle passe par-dessus la lampe, et rien ne la déchire
 uniform vec3 veil;                      // passage d'un lieu à l'autre : direction, et part de l'écran couverte de noir
 uniform vec2 gaze;                      // où il regarde ; zéro : fermé
+uniform float tilt = 0.;                // le bureau penche, quand la corbeille s'ouvre
 uniform vec3 zoom = vec3(800., 450., 1.);      // ce que l'image met au milieu, et de combien elle s'approche
 
 float h1(vec2 p) { vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -33,7 +34,7 @@ void fragment() {
 	float py = smoothstep(.0, .55, power), pxx = smoothstep(.0, .18, power);
 	v /= vec2(max(pxx, .02), max(py, .006));
 	vec2 P = (v * .5 + .5) * vec2(1600., 900.);
-	P = zoom.xy + (P - vec2(800., 450.)) / zoom.z;
+	P = zoom.xy + mat2(vec2(cos(tilt), sin(tilt)), vec2(-sin(tilt), cos(tilt))) * (P - vec2(800., 450.)) / zoom.z;
 	float r2 = dot(s, s);
 	float edge = smoothstep(1.002, .994, max(abs(v.x), abs(v.y)));
 	// une faille déchire quelques lignes autour d'elle

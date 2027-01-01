@@ -1,5 +1,5 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|chase|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|arrive|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|chase|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|arrive|door|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
 ## chase : la poursuite, sans écran, jouée par des robots. mess : le même, au hasard. start : l'écran éteint, le menu du jeu, l'installation.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, start = start, desk = desk, chase = chase, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, arrive = arrive, stress = stress}
+	var all := {rules = rules, start = start, desk = desk, chase = chase, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, arrive = arrive, door = door, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -99,11 +99,11 @@ func start() -> void:
 	check(not s.on() and main.world is not Desktop and main.hud.visible, "Continue : la foret")
 	main.facade.debug.emit(); _pump(main, .5); main.facade.power.emit(); _pump(main, .5); check(main.fight == null and s.state == Startup.OFF, "POWER arrete aussi un combat")
 	key.call(KEY_ENTER); _pump(main, .5); key.call(KEY_ENTER); key.call(KEY_ENTER); _pump(main, 1.5); check(main.world != null and not s.on(), "et l'on revient")
-	for stage in 8:                      # éteinte pendant l'ouverture : elle reprend au même moment
+	for stage in 9:                      # éteinte pendant l'ouverture : elle reprend au même moment
 		main._kept.erase("desk"); main._kept.desk = {done = false, filed = {welcome = "work", mum = "home", returns = "trash", wet = "home"}, restored = 0, stage = stage}
 		main._before(s.menu); key.call(KEY_ENTER); _pump(main, 3.5)
 		var w: Desktop = main.world
-		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.CHASE], [Desktop.FALL]][stage], "reprise %d : phase %d" % [stage, w.phase])
+		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.BEHIND], [Desktop.FALL], [Desktop.CUT]][stage], "reprise %d : phase %d" % [stage, w.phase])
 		main._save_records(); check(int(main._kept.desk.stage) == stage and await _finish(main, w), "et l'ouverture se finit")
 	for k in 120:                        # n'importe quoi : jamais d'erreur, et l'on arrive toujours quelque part
 		if not s.on(): main._turn_off()
@@ -143,11 +143,16 @@ func desk() -> void:
 		var ok: bool = until.call(reading) and w.carry == step[0]
 		_pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1)
 		click.call(w.folders[step[1]]); check(ok and until.call(func() -> bool: return w.filed.get(step[0]) == step[1]), "%s : lue, puis rangee dans %s" % step)
-	check(until.call(reading) and w.carry == "wet" and w.filed.size() == 3, "la lettre sans expediteur : elle va la chercher sans qu'on le demande")
+	check(until.call(func() -> bool: return w.glance >= 0, 20.0) and w.locked() and until.call(func() -> bool: return w.carry == "mum"), "l'oeil la regarde : elle retend une lettre deja rangee")
+	click.call(w.folders.work); check(until.call(func() -> bool: return w.carry == "" and w.glance < 0, 8.0) and w.filed.mum == "trash" and w.phase <= Desktop.STRANGE, "ou qu'on la range, sa liste a raison : la lettre etait deja rangee")
+	check(until.call(func() -> bool: return w.bin > .9), "la corbeille s'ouvre")
+	check(until.call(reading, 20.0) and w.carry == "wet" and w.filed.size() == 3, "la lettre sans expediteur : elle va la chercher sans qu'on le demande")
 	_pump(main, 2.5); click.call(Vector2(800, 850))
 	check(until.call(func() -> bool: return not w.locked()), "et attend qu'on decide")
 	click.call(w.at); check(reading.call(), "un clic sur elle : on relit la lettre qu'elle porte"); _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1)
 	click.call(w.folders.trash)
+	check(until.call(func() -> bool: return w.copied >= 0, 20.0), "elle se met a ecrire une copie"); _mouse(main, w._photo()); _pump(main, 8)
+	check(w.copied < 1 and w.strange == 0, "tant que la souris attire l'oeil pres d'elle, elle n'ecrit pas"); _mouse(main, Vector2(100, 850))
 	check(until.call(func() -> bool: return w.strange == 1) and w.mails.size() == 1 and w._hidden(w.mails[0].at), "meme jetee, elle en cache une copie sous la photo")
 	check(until.call(func() -> bool: return w.phase == Desktop.REPAIR, 20.0) and until.call(func() -> bool: return w.phase == Desktop.LOST) and w.wild == 0 and w.strange == 0, "ROGUE la repare : elle est lisse, et a tout oublie")
 	_pump(main, 20); click.call(w.mails[0].at); _pump(main, 4)
@@ -187,8 +192,10 @@ func desk() -> void:
 	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
 	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 1), "il jette une fenetre sur la faille")
 	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
-	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0)
-	check(asleep and w._rift and main.realm.alert > .5, "la faille passee, ROGUE plonge derriere elle")
+	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.BEHIND, 4.0)
+	_mouse(main, Vector2(300, 800)); _pump(main, 20)
+	check(asleep and w.phase == Desktop.BEHIND and w.tied < 0, "derriere l'ecran, elle attend la main du joueur, sans danger")
+	_mouse(main, w.at); check(until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0) and w._rift and main.realm.alert > .5, "la souris sur elle : elle s'y accroche, et ROGUE plonge derriere elle")
 	w.chase.t = 3.0; w._idle = w.pointer; var stuck: bool = w._lost_there(); w._idle = w.pointer + Vector2(200, 0)
 	check(stuck and not w._lost_there() and w._hinted.is_empty(), "les aides se taisent, sauf pour qui ne bouge pas")
 	check(["home", "work", "trash"].all(func(f: String) -> bool: return Texts.DESK.has("kept_" + f)), "au moment du choix, elle rappelle ou l'on a range la lettre de Mum")
@@ -196,15 +203,15 @@ func desk() -> void:
 	main.facade.debug.emit(); main.show_map(); _pump(main, .2)
 	check(still and main.fight == null and main.world == w and main.hud._banner != Texts.NO_MAP[0], "fenetre quittee : elle attend ; DEBUG et TAB ne coupent pas la poursuite")
 	var parts := {}; asleep = until.call(func() -> bool:
-		if w.phase == Desktop.CHASE:
-			parts[w.chase.part] = true
-			var dives := Diver.play(w.chase); _mouse(main, w.chase.aim)
-			if dives: _button(main, w.chase.aim, true); _button(main, w.chase.aim, false)
-		return w.phase == Desktop.FALL, 150.0) and parts.size() == 5 and w.chase.broken >= 3
-	_pump(main, .2); check(w.memo().stage == 7 and main.realm.alert < 1, "a la souris : elle se cache, brise ses fenetres, et Cancel marche enfin (%d brisees)" % w.chase.broken)
-	_pump(main, 1)
-	_mouse(main, Vector2(300, 500)); _pump(main, 4)
-	check(asleep and absf(w.at.x - 300) < 40 and w.sunk() > Desktop.GRASS, "puis elle tombe sous le bureau, et suit la souris")
+		if w.phase == Desktop.CHASE: parts[w.chase.part] = true; Diver.under(main, w)
+		return w.phase == Desktop.CUT, 150.0) and parts.size() == 5 and w.chase.broken >= 3
+	check(asleep and w.memo().stage == 8 and w.shield > 0, "a la souris : elle se cache, brise ses fenetres, et Cancel cede ; il lui en reste un morceau (%d brisees)" % w.chase.broken)
+	var tied: bool = w.tied >= 0 and until.call(func() -> bool: return w.cut > 1, 12.0); var hung := w.at
+	_mouse(main, Vector2(300, 250)); click.call(Vector2(300, 250)); _pump(main, 5)
+	check(tied and w.at.distance_to(hung) < 60 and w.blade_is == Desktop.NONE and main.hud._banner == Texts.KEYS_TIP[0] and not "%" in main.hud._under, "le fil coupe, la souris ne la bouge plus ; rien n'arrive tant qu'elle n'a pas bouge seule")
+	check(until.call(func() -> bool: Diver.under(main, w); return w.phase == Desktop.FALL, 60.0) and w.sword == 1 and w.life == 1, "elle bouge au clavier, prend le curseur de ROGUE, et il devient bleu")
+	Diver.keys(Vector2.LEFT); _pump(main, 5); var left := w.at.x; Diver.keys(Vector2.ZERO)
+	check(left < 500, "elle se dirige dans la chute")
 	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
 	_pump(main, 1.5); check(main._veil == 0 and main.scene.get_shader_parameter("indoor") == 0.0 and main.scene.get_shader_parameter("gate_k") == -1.0 and main.post.get_shader_parameter("zoom") == Vector3(800, 450, 1) and main.post.get_shader_parameter("sun") == 0.0 and main.realm.power() == 0, "rien du bureau ne reste a l'ecran")
 	main.start_desk(); w = main.world; click.call(w._v(w._things.letters.welcome))      # sans attendre qu'elle ait fini de dire bonjour
@@ -287,7 +294,7 @@ func mess() -> void:
 			_pump(main, randf_range(0, 1.5) if randf() < .4 else 5.0)
 			await process_frame               # sans cela, tout ce qui attend une vraie image s'accumule, et Godot met une minute à fermer
 			if w.phase == Desktop.WAY and randf() < .06: _untie(main, 1, w._things.knots[0].solution)
-			if main.world == w and (not Rect2(0, 36, 1600, 864).has_point(w.at) or w.carry and w.filed.has(w.carry) or w.phase == Desktop.WAY and w.zones[1].energy < 0): bad += 1
+			if main.world == w and (not Rect2(0, 36, 1600, 864).has_point(w.at) or w.carry and w.filed.has(w.carry) and w.carry != "mum" or w.phase == Desktop.WAY and w.zones[1].energy < 0): bad += 1
 		last.append(w.phase if main.world == w else 99); done += int(await _finish(main, w))
 	check(bad == 0 and done == 4, "apres des gestes au hasard, la scene se finit toujours : %d fois sur 4 (arretes aux etapes %s)" % [done, last])
 	main.queue_free()
@@ -313,7 +320,8 @@ func _finish(main: Control, w: Desktop) -> bool:
 		if main.world != w: return true
 		if main.hud.open == &"read": _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1); continue
 		_pump(main, 1)
-		if w.phase == Desktop.CHASE: w._quiet()      # la poursuite a son propre test
+		if w.phase == Desktop.CHASE: w._piece()      # la poursuite a son propre test
+		for j in 300: if w.phase in [Desktop.BEHIND, Desktop.CUT]: Diver.under(main, w); main._process(DT)
 		if w.locked() or main.world != w: continue
 		match w.phase:
 			Desktop.WAY: _untie(main, 1, w._things.knots[0].solution)
@@ -677,31 +685,66 @@ func arrive() -> void:
 	a.cue.connect(func(name: String, _u: String, _s: float) -> void: shown.append(name))
 	var asks := func() -> bool: return not a.choices.is_empty()
 	var pick := func(i: int) -> void: var p: Vector2 = a.boxes(main.realm._on_screen(), main.realm.MONO)[i].get_center(); _mouse(main, p); _button(main, p, true); _button(main, p, false)
-	_pump(main, .8); check(a.height() > 100 and w.wait > 0, "elle tombe, rien ne bouge")
+	_pump(main, .3); check(a.height() > 100 and w.wait > 0, "elle tombe, rien ne bouge")
 	_pump(main, 1.0); check(a.height() == 0 and shown.is_empty() and a.line == "", "atterrie : ni bandeau, ni parole")
 	check(_until(main, 8, asks) and shown == [Texts.THREADS], "elle pose une question, un seul bandeau : le nom du lieu")
 	var stood := w.at; pick.call(1); _pump(main, .5)
 	check(a.line == Texts.ARRIVAL[0][2][1] and w.target == Vector2.INF and w.at == stood, "on lui repond, et le clic ne la fait pas marcher")
-	check(_until(main, 8, asks), "elle en pose une autre"); pick.call(0)
-	check(_until(main, 12, func() -> bool: return main._kept.has("arrived")) and main._kept.arrived == "little" and not a.busy(), "puis elle parle de l'adresse ; sa reponse est gardee")
+	check(_until(main, 12, func() -> bool: return main._kept.has("arrived")) and main._kept.arrived == "hope" and not a.busy(), "puis elle parle de l'adresse ; sa reponse est gardee")
 	check(shown.size() == 1 and _until(main, 12, func() -> bool: return shown.size() == 2) and shown[1] == Texts.INTRO[0], "il ne bouge pas : on lui dit comment marcher")
 	w.noise.emit(&"melt"); _pump(main, .1); check(a.line == Texts.ARRIVAL_BURNT and shown[-1] == Texts.LAMP_TIP[0], "brulee : alors seulement, les lampes s'expliquent")
-	main.realm.recall_answer("little")
-	check(main.realm._says == Texts.SAYS.half_little, "a la premiere moitie de l'adresse, elle s'en souvient")
-	for s: String in ["", "with"]: check(Texts.SAYS.has("half_" + s), "chaque reponse a son echo")
+	main.realm.recall_answer("hope")
+	check(main.realm._says == Texts.SAYS.half_hope, "a la premiere moitie de l'adresse, elle s'en souvient")
+	for s: String in ["", "yet", "little", "with"]: check(Texts.SAYS.has("half_" + s), "chaque reponse a son echo")
 	main.queue_free(); await process_frame
 	main = await _forest(false); w = main.world; a = main.realm.arrival
 	check(_until(main, 8, func() -> bool: return not a.choices.is_empty()) and _until(main, 16, func() -> bool: return a.choices.is_empty()) and a.line == Texts.ARRIVAL_QUIET and _until(main, 12, func() -> bool: return not a.busy()), "sans reponse, elle n'insiste pas")
 	w.awake = true; var old := w.memo(); main.queue_free(); await process_frame
 	main = await _open(); main._kept.threads = old; main.start_world(); check(main.realm.arrival == null, "une partie deja commencee : elle ne retombe pas"); main.queue_free()
-	# son premier combat : elles ne frappent pas avant son premier coup d'epee, ou douze secondes
-	var struck := []
-	for first: bool in [true, false]:
-		var g := Fight.new(); w = World.new(); w.begin(); w._arrive(w.saves[1]); g.hunt(w, Fight.HUNTS[0]); g.lesson = &"cut"; g.gentle = Fight.GENTLE if first else 0.0
-		var n := 0
-		for i in 600: g.ink = Fight.INK; g.lamp_off = 1; g.aim_at = g.at + Vector2(300, 0); g.frame(DT); n += int(g.foes.any(func(f: Fight.Foe) -> bool: return f.state in [Fight.AIM, Fight.CHARGE]))
-		struck.append(n)
-	check(struck[0] == 0 and struck[1] > 0, "premier combat : elles attendent son premier coup %s" % [struck])
+
+## Les cases qu'on atteint depuis `from`, ronces et scanner du seuil compris.
+func _dark(w: World, from: Vector2) -> PackedByteArray:
+	var open := PackedByteArray(); open.resize(w.nx * w.ny)
+	for c in open.size(): open[c] = int(not w._stone[c] and not (w.threshold and w.threshold.lit(w, Vector2(c % w.nx, c / w.nx) * 10 + Vector2(5, 5))))
+	return _spread(w, open, [w.cell(from)])
+
+## La sortie de la clairiere : les ronces, le scanner, la premiere Sentinelle.
+func door() -> void:
+	var main := await _forest(); var w: World = main.world; var t := w.threshold; var said := []; var v: Node2D = main.realm
+	w.uttered.connect(func(s: String) -> void: said.append(s))
+	var g: PackedByteArray = _dark(w, t.back); check(not g[w.cell(Vector2(1900, 4240))] and not g[w.cell(w.saves[1])], "les ronces ferment la clairiere, le scanner barre la suite")
+	w._arrive(Vector2(1900, 4240)); w.wait = 0; v.follow(0, Vector2.ZERO, true); var spot := _spot(main, Vector2(2010, 4240))
+	check(v.cam.x + 1600 > 2100, "on les voit en s'approchant")
+	w.steer = Vector2.RIGHT; for i in 60: w.frame(.02)
+	check(w.at.x < 1990 and t.stage == 0, "on n'y passe pas")
+	w.steer = Vector2.ZERO; w._arrive(Vector2(1700, 4240)); w.wait = 0; v.follow(0, Vector2.ZERO, true); spot = _spot(main, Vector2(2010, 4240))
+	_mouse(main, spot); _button(main, spot, true); _button(main, spot, false)
+	check(_until(main, 6, func() -> bool: return t.stage == 1) and said == [Texts.IT_CUTS], "un clic de loin : elle y va, et tranche")
+	g = _dark(w, t.back); check(g[w.cell(Vector2(1900, 4240))] and not g[w.cell(w.saves[1])], "les ronces ouvertes, le scanner barre toujours")
+	w._arrive(t.back); w.wait = 0; w.steer = Vector2(1, .1); for i in 100: w.frame(.02)
+	check(t.stage == 1 and not t.lit(w, w.at) and w.life == 1, "a decouvert, elle n'entre pas dans sa lumiere")
+	for i in 20: w.brace(true, w.at + Vector2.LEFT * 90, .02); w.frame(.02)
+	check(t.stage == 1 and not t.lit(w, w.at), "bouclier tourne de l'autre cote : non plus")
+	for i in 20: w.brace(true, t.lamp, .02); w.steer = w.at.direction_to(t.lamp); w.frame(.02)
+	check(t.lit(w, w.at) and w.life == 1 and said[-1] == Texts.IT_STOPS, "bouclier devant : elle avance dans la lumiere sans bruler")
+	w.brace(false, t.lamp, .02); w.steer = Vector2.ZERO; for i in 40: w.frame(.02)
+	check(w.at.distance_to(t.back) < 30 and w.life > .5, "baisse : elle fond, et revient juste avant")
+	w.wait = 0; for i in 200: if t.stage == 1: w.brace(true, t.lamp, .02); w.steer = w.at.direction_to(t.lamp); w.frame(.02)
+	check(t.stage == 2 and not w.awake, "elle traverse, il s'eteint ; ROGUE dort encore")
+	w.brace(false, t.lamp, .02); w.steer = Vector2.ZERO; var memo := w.memo(); var other := World.new(); other.recall(JSON.parse_string(JSON.stringify(memo)))
+	check(other.threshold.stage == 2 and other.at == t.back and other.threshold.cells.is_empty(), "quittee la, on la retrouve la")
+	memo.erase("threshold"); memo.save = 1; other = World.new(); other.recall(memo); check(other.threshold == null and not other._stone[other.cell(Vector2(2014, 4240))], "une ancienne partie ne refait pas le seuil")
+	for i in 70: if t.heard < 0: w.steer = Vector2.RIGHT; w.frame(.02)
+	check(t.heard >= 0 and main.fight == null, "la Sentinelle l'entend, et se retourne d'abord")
+	w.steer = Vector2.ZERO; check(_until(main, 4, func() -> bool: return main.fight != null) and main.fight.lone and main.fight.foes.size() == 1 and main.fight.to_come == 0, "puis elle se bat, seule")
+	var f: Fight = main.fight; f.drain = 0; check(f.lesson == &"block" and v.hint == Texts.FIRST_BLOWS[0], "on propose de parer")
+	f._learn(); check(f.lesson == &"cut" and v.hint == Texts.FIRST_BLOWS[1], "puis de frapper")
+	f.ink = 0; f._die(); check(_until(main, 8, func() -> bool: return main.fight == null) and t.stage == 2 and w.at.distance_to(t.back) < 200 and not t.scout in w.patrols, "tombee : elle revient devant, et la Sentinelle a son poste")
+	w._arrive(Vector2(2380, 4350)); check(_until(main, 6, func() -> bool: return main.fight != null), "elle la retrouve")
+	f = main.fight; for foe in f.foes.duplicate(): f._hurt(foe, 99, Vector2.RIGHT, 0)
+	check(_until(main, 8, func() -> bool: return main.fight == null) and t.stage == 3 and said[-1] == Texts.TAKE_BACK and not w.awake and w.beat == 0, "battue : elle dit pourquoi ; la suite n'en est pas plus dure")
+	check(_until(main, 8, func() -> bool: return w.threshold == null and w.awake), "alors seulement, ROGUE ouvre l'oeil")
+	w.begin(); check(w.threshold != null and w.threshold.stage == 0 and w._stone[w.cell(Vector2(2014, 4240))] == 1, "une nouvelle partie remet tout"); main.queue_free()
 
 func _forest(landed := true) -> Control:
 	var main := await _open()
@@ -717,6 +760,7 @@ func knots() -> void:
 	for i in range(1, w.zones.size()):
 		var z := w.zones[i]
 		var off: Vector2 = z.box.position
+		if i == 2: w.open_up()
 		w._arrive(z.entry); w.dazed = 1e6
 		if z.piece:
 			_walk(main, z.goal, 8)
@@ -745,6 +789,7 @@ func knots() -> void:
 func eye() -> void:
 	var main := await _forest()
 	var w: World = main.world
+	w.open_up()
 	w.awake = true; w.dazed = 1e6
 	for q in w.patrols: q.away = 1e6
 	# deux facons de la deplacer
@@ -860,6 +905,7 @@ func eye() -> void:
 func gate() -> void:
 	var main := await _forest()
 	var w: World = main.world
+	w.open_up()
 	w.awake = true
 	for q in w.patrols: q.away = 1e6
 	w.pieces.clear(); w.dazed = 1e6; w._arrive(w.exit.get_center())
@@ -1213,7 +1259,7 @@ func _follow_shade(w: World, goal: Vector2) -> void:
 
 ## Trois etages, un trou, des ponts ; et ce qu'elle sent d'un premier regard.
 func life() -> void:
-	var w := World.new(); w.begin()
+	var w := World.new(); w.begin(); w.open_up()
 	check([w.ground(Vector2(4700, 1000)), w.ground(Vector2(2560, 4560)), w.ground(Vector2(3560, 5330))] == [World.STEP, 0.0, -World.STEP], "trois etages")
 	var up := 0; for r: Array in w.ramps: var b: Rect2 = r[0]; var x := b.get_center().x; up += int(is_equal_approx(w.ground(Vector2(x, b.position.y + 1)) - w.ground(Vector2(x, b.end.y - 1)), World.STEP * (b.size.y - 2) / b.size.y))
 	check(up == w.ramps.size(), "un escalier relie deux etages sans saut")
@@ -1222,22 +1268,22 @@ func life() -> void:
 	var r := World.QUIET
 	check(w.hushed(w.saves[1] + Vector2(r - 5, 0)) and not w.hushed(w.saves[1] + Vector2(r, r) * .8), "leur abri est rond")
 	w._arrive(w.saves[1]); var g := Fight.new(); g.hunt(w, Fight.HUNTS[0]); g.shades.clear(); g.props = []; g.lamp_off = 0; g.at = w.saves[1]; g.lamp = g.at + Vector2(400, 0); g.beam = PI
-	check(not g.lit(g.at) and g.lit(g.at + Vector2(r + 20, 0)), "en combat aussi, la lumiere de ROGUE s'arrete au bord de l'abri"); w.begin()
+	check(not g.lit(g.at) and g.lit(g.at + Vector2(r + 20, 0)), "en combat aussi, la lumiere de ROGUE s'arrete au bord de l'abri"); w.begin(); w.open_up()
 	check(w.saves.all(func(p: Vector2) -> bool: return w.hushed(p)) and not w.hushed(w.saves[1] + Vector2(300, 0)), "leur regard s'arrete autour d'un point d'arret")
 	# un combat peut finir dans une poche fermee par une lampe : elle revient la ou il a commence
 	w.at = w.saves[5]; var h := Fight.new(); h.hunt(w, Fight.HUNTS[1]); h.at = Vector2(3800, 5800); w.resume(h, &"won"); w.call_to(w.saves[1], true)
-	check(w._path.size() > 0 and w._path[-1].distance_to(w.saves[1]) < 40, "apres un combat, elle n'est jamais enfermee"); w.begin()
+	check(w._path.size() > 0 and w._path[-1].distance_to(w.saves[1]) < 40, "apres un combat, elle n'est jamais enfermee"); w.begin(); w.open_up()
 	# il laisse des fenetres ailleurs : l'ombre au sol est celle qu'on voit, et le cran suivant est garde dans la sauvegarde
 	w.at = w.saves[5]; h = Fight.new(); h.hunt(w, Fight.HUNTS[1]); for p in h.panes: p.box.position += Vector2(40, 0)
 	w._lit.fill(0); w.resume(h, &"won"); var lit := w._lit.duplicate(); for l in w.lamps: w._shine(l)
 	check(w.lamps.size() > 0 and lit == w._lit, "apres un combat, la lumiere suit les fenetres deplacees")
 	var hard := w.beat; w.falls += 3; var kept := w.memo(); w.beat = 0; w.recall(kept)
-	check(hard > 0 and w.beat == hard and w.anger() >= hard, "les combats gagnes durcissent la suite, meme apres une chute ou en rouvrant le jeu"); kept.erase("beat"); w.recall(kept); check(w.beat == 0, "une ancienne sauvegarde s'ouvre"); w.begin()
+	check(hard > 0 and w.beat == hard and w.anger() >= hard, "les combats gagnes durcissent la suite, meme apres une chute ou en rouvrant le jeu"); kept.erase("beat"); w.recall(kept); check(w.beat == 0, "une ancienne sauvegarde s'ouvre"); w.begin(); w.open_up()
 	# ROGUE s'adapte : intacte, touchee, mal en point, tombee
 	var steps := []
 	for ink: float in [95, 70, 30]: w.beat = 0; h = Fight.new(); w.at = w.saves[1]; h.hunt(w, Fight.HUNTS[0]); h.ink = ink; w.resume(h, &"won"); steps.append([w.beat, w.riled])
-	check(steps == [[3, true], [2, true], [1, false]], "moins elle a souffert, plus il s'enerve"); w.beat = 2; h = Fight.new(); h.hunt(w, Fight.HUNTS[0]); w.resume(h, &"fell"); check(w.beat == 1, "tombee, il se calme d'un cran"); w.begin()
-	w.beat = 7; w.duels = 0; var grims := [w.grim()]; w.duels = 1; grims.append(w.grim()); w.duels = 9; grims.append(w.grim()); w.begin()
+	check(steps == [[3, true], [2, true], [1, false]], "moins elle a souffert, plus il s'enerve"); w.beat = 2; h = Fight.new(); h.hunt(w, Fight.HUNTS[0]); w.resume(h, &"fell"); check(w.beat == 1, "tombee, il se calme d'un cran"); w.begin(); w.open_up()
+	w.beat = 7; w.duels = 0; var grims := [w.grim()]; w.duels = 1; grims.append(w.grim()); w.duels = 9; grims.append(w.grim()); w.begin(); w.open_up()
 	check(grims[0] == 1.0 and grims[1] < 1.0 and grims[2] == 0.0, "chaque chute adoucit le Gatekeeper")
 	var pit := Socket.new(w); var mild := Fight.new(); mild.duel(pit); var grave := Fight.new(); grave.duel(pit, false, 1.0)
 	check(mild.pace() == 1.0 and is_equal_approx(grave.pace(), Fight.GRIMMEST) and mild.foes[0].hp == grave.foes[0].hp, "le Gatekeeper s'adapte : plus vif, jamais plus de vie")
@@ -1245,7 +1291,7 @@ func life() -> void:
 	var a := Vector2(3000, 5050); check(w.behind_a_step(a, Vector2(3000, 4900)), "la lumiere ne monte pas d'un etage")
 	a = Vector2(3000, 4800); check(w.behind_a_step(a, Vector2(3000, 4935)) and not w.behind_a_step(a, Vector2(3000, 4830)), "d'en haut, le pied de la falaise reste dans l'ombre")
 	# ce qu'on voit et ce qu'on touche
-	var main := await _forest(); _pump(main, .2); var f: SubViewport = main.get_node("Forest"); var off := 0
+	var main := await _forest(); main.world.open_up(); _pump(main, .2); var f: SubViewport = main.get_node("Forest"); var off := 0
 	for at: Vector2 in [w.saves[1], w.saves[4], w.saves[5]]:
 		main.world._arrive(at); main.realm.follow(0, Vector2.ZERO, true); main._process(DT); if f.under(f.up(at)).distance_to(at) > 4: off += 1
 	check(off == 0, "la souris touche le sol qu'on voit, a chaque etage")

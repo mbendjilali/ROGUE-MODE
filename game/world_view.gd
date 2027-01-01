@@ -26,6 +26,7 @@ var arrival: Arrival                     # ses premiers pas dans la forêt
 var _says := ""
 var _says_t := 0.0
 var _after := 0.0                        # elle a arrêté un programme : temps avant qu'elle en parle
+var _since_cut := 9.0
 var _mouse := Vector2.ZERO             # la souris, sur la carte
 
 ## La caméra suit MODE 4 ; dans un nœud, elle cadre tout le puzzle.
@@ -37,7 +38,7 @@ func follow(dt: float, pointer: Vector2, now := false) -> void:
 	if forest: forest.rise = (World.CANOPY if _rise > 0 else -World.LEDGE) * _up()
 	var goal := at - Vector2(800, 468)
 	if fight: goal += (pointer - Vector2(800, 468)) * .14
-	elif z.knot: goal = z.box.position
+	elif z.knot: goal = _frame_knot(z, at)
 	else: goal += world.v * .35
 	if world.aloft and not fight: goal += Vector2(130, -280) * _balcony()      # au balcon, on se penche sur l'arène
 	goal = goal.clamp(Vector2.ZERO, world.size - Vector2(1600, 900))
@@ -45,13 +46,20 @@ func follow(dt: float, pointer: Vector2, now := false) -> void:
 	if forest: forest.look(cam)              # tout de suite : ce qui suit place les choses d'après elle
 	position = -cam; shift = cam; _mouse = pointer + cam
 
+## Un nœud, tout entier. Tant que les ronces ferment la clairière, on les voit en approchant, et la lumière derrière.
+func _frame_knot(z: World.Zone, at: Vector2) -> Vector2: return z.box.position + (Vector2(190, 0) if world.threshold and z == world.zones[1] and at.x > 1500 else Vector2.ZERO)
+
+## Le coin de l'écran quand elle est où elle est, sans bouger.
+func corner() -> Vector2: var z := world.here(); return (_frame_knot(z, world.at) if z.knot else world.at - Vector2(800, 468)).clamp(Vector2.ZERO, world.size - Vector2(1600, 900))
+
 func step(dt: float) -> void:
 	if not fight: _t += dt               # en combat, advance() s'en charge
-	alert = move_toward(alert, 1.0 if fight and fight.dusk == 0 and not fight.won else 0.0, dt * (5 if fight else 1.2))
+	_since_cut += dt
+	alert = move_toward(alert, 1.0 if fight and not fight.lone and fight.dusk == 0 and not fight.won else 0.0, dt * (5 if fight else 1.2))
 	var open := (1.0 if fight.lamp_off <= 0 else 0.0) if fight else 1.0 if world.eye_open() else 0.0
 	_eye_shown = move_toward(_eye_shown, open, dt * 3)
 	if fight: return
-	_age(dt)
+	_age(dt); _cut += dt
 	var me := world.at
 	var want := world.v if world.v.length() > 20 else (world.eye - me if world.seen > 0 else world.target - me if world.target != Vector2.INF else _look)
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
@@ -155,6 +163,9 @@ func _talk() -> void:
 		draw_rect(r.grow(3), Color("#0a0810")); draw_rect(r, Color("#ffd257") if over else Color("#1c2a4a")); draw_rect(r, Color("#8fc4ff"), false, 2)
 		draw_string(MONO, r.position + Vector2(18, 31), arrival.choices[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("#241620") if over else Color("#e6f0ff"))
 
+## Elle dit ceci, tout de suite.
+func utter(s: String) -> void: _says = s; _says_t = 4.2
+
 func _say(key: String) -> void: if not _told.has(key): _told[key] = true; _says = Texts.SAYS[key]; _says_t = 4.2
 
 func eye_at() -> Vector2: return fight.lamp if fight else world.eye
@@ -182,6 +193,7 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 		var beat_now := heart(still) if fight else 1.0
 		light.append(Vector4(e.x, e.y, fight.light_reach if fight else World.EYE_REACH, _eye_shown * beat_now * (1.15 if fight else .95 + .25 * world.doubt)))
 		about.append(Vector4(eye_dir(), fight.cone if fight else World.EYE_CONE, Fight.AURA if fight else World.EYE_AURA, 1))
+	if world.threshold and world.threshold.stage < 2: var t := world.threshold; light.append(Vector4(t.lamp.x - cam.x, t.lamp.y - cam.y, Threshold.FAR, 1.15)); about.append(Vector4(PI, Threshold.CONE, Threshold.AURA, 1))
 	for q in world.patrols if not fight else []:
 		if light.size() < 10 and world.looking(q) and _near(q.at, World.WATCH_REACH): light.append(Vector4(q.at.x - cam.x, q.at.y - cam.y, World.WATCH_REACH, 1 + .3 * q.doubt)); about.append(Vector4(q.dir, World.WATCH_CONE, World.WATCH_AURA, 1))
 	for l in world.lamps:
@@ -224,13 +236,18 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	var t := 0.0 if still else _t
 	var scared := world.seen > 0 or world.hot
 	var foe := PackedVector4Array(); var foe_is := PackedVector4Array(); var size := PackedVector3Array()
-	for q in world.patrols:              # les patrouilles : les mêmes Sentinelles qu'au combat
-		if q.away > 0 or q.stuck > 0 or not _near(q.at, 90) or not world.awake: continue
+	var all: Array[World.Patrol] = []; if world.awake: all.append_array(world.patrols)
+	if world.threshold and world.threshold.stage < 3: all.append(world.threshold.scout)
+	for q: World.Patrol in all:          # les patrouilles : les mêmes Sentinelles qu'au combat
+		if q.away > 0 or q.stuck > 0 or not _near(q.at, 90): continue
 		foe.append(Vector4(q.at.x - cam.x, q.at.y - cam.y + 3 * sin(t * 3 + q.at.x * .02), q.dir, 0)); foe_is.append(Vector4(1, 1, 1 if q.asleep > 0 else 0, 0)); size.append(Vector3(1, 0, 0))
 	var nf := foe.size()
 	foe.resize(8); foe_is.resize(8); size.resize(8)
-	var values := {box = box, info = info, nb = n, ns = 0, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
-		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = Vector4.ZERO, beam = Vector3(0, 10, 1), body = body, look = _look,
+	var c := world.at + world.aim * Fight.SHIELD_AT - cam; var edge := PackedVector3Array()
+	if world.guarding and world.threshold and world.threshold.stage < 2: edge = Fight.shadow_of(world.threshold.lamp - cam, Fight._corners(c, Fight.SHIELD, world.aim.angle()), Fight.SHIELD_T)
+	var ns := edge.size() / 6; edge.resize(108)
+	var values := {box = box, info = info, nb = n, ns = ns, edge = edge, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
+		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = Vector4(c.x, c.y, world.aim.angle(), 1.0 if world.guarding else 0.0), shield_size = Fight.SHIELD, shield_worn = 0.0, shield_up = clampf(world.guard_for / .07, 0, 1), beam = Vector3(0, 10, 1), body = body, look = _look,
 		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
@@ -260,12 +277,67 @@ func _draw() -> void:
 	_flat(); _draw_bits()
 	if world.over: return
 	for q in world.patrols: if q.away <= 0 and _near(q.at, 90) and world.awake: _on(q.at); _patrol(q)
+	if world.threshold: _doorstep(world.threshold)
 	_flat(); _path()
-	_on(world.at)
+	_on(world.at); _carry()
 	if world.worry() > .02: _doubting()
 	elif arrival and arrival.line: _talk()
 	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 	_flat()
+
+func _me() -> Vector2: return fight.at if fight else world.at
+
+## L'épée, à son côté ; devant elle dès qu'elle tranche, sur le côté du bouclier quand elle le lève.
+func _carry() -> void:
+	if arrival and arrival.height() > 0: draw_set_transform(Strikes.base - Vector2(0, arrival.height()))
+	var a := world.aim.angle(); var me := world.at
+	if _cut < CUT: _crescent(Fight.REACH * 1.42, .40, _cut, 1); Strikes.blade(self, me + Vector2.from_angle(a + lerpf(-1.25, 1.25, clampf(_cut / .07, 0, 1))) * 100, a, 0, Color.WHITE)
+	elif world.guarding: Strikes.blade(self, me + world.aim * 50 + world.aim.orthogonal() * 66, a, 0, Color.WHITE)
+	elif not world.over: Strikes.blade(self, me + Vector2(40 if _look.x >= 0 else -40, 8 + 2 * sin(_t * 2.2)), -PI / 2 + (.5 if _look.x >= 0 else -.5), 0, Color.WHITE)
+	draw_set_transform(Strikes.base)
+
+## Elle tranche les ronces.
+func on_slash(p: Vector2) -> void:
+	_cut = 0; _cut_angle = world.at.direction_to(p).angle(); _cut_side = 1; _since_cut = 0
+	for i in 5: on_spark(p + Vector2(0, (i - 2) * 40), Vector2.RIGHT, 1 if i % 2 else 2, 9)
+
+## La sortie de la clairière : les ronces, le scanner, et le fil coupé que la Sentinelle examine.
+func _doorstep(t: Threshold) -> void:
+	var a := Vector2(t.thorns[0], t.thorns[1]); var b := Vector2(t.thorns[2], t.thorns[3])
+	if _near(a, 300) and (t.stage == 0 or _since_cut < .7): _flat(); _thorns(a, b, 0.0 if t.stage == 0 else _since_cut / .7)
+	if _near(t.lamp, 200): _on(t.lamp); _scanner(t)
+	if t.stage < 3 and _near(t.scout.way[0], 900): _loose_thread(t.scout.way[0] + Vector2(66, 20))
+
+## Des câbles tordus d'un bord à l'autre, hérissés. gone : tranchés, les deux moitiés se rétractent.
+func _thorns(a: Vector2, b: Vector2, gone: float) -> void:
+	var long := a.distance_to(b); var mid := .5; var tints := [Color("#2a1226"), Color("#5a2340"), Color("#8c3a3e"), Color("#3a1a3c")]
+	for s in 5:
+		var n := int(long / 6)
+		for i in n:
+			var k := float(i) / n; var off := absf(k - mid) * 2
+			if off < gone * 1.1: continue
+			var sway := sin(k * (9 + s * 2.3) + s * 1.9 + _t * .7) * (17 - s) + sin(k * 31 + s) * 4; var p := a.lerp(b, k) + lift(a.lerp(b, k)) + Vector2(sway + gone * 30 * sin(s * 2.0), 0)
+			p = (p / 3).round() * 3
+			draw_rect(Rect2(p - Vector2(6, 3), Vector2(12, 9)), Color("#0c0610", 1 - gone * .6)); draw_rect(Rect2(p - Vector2(3, 3), Vector2(6, 6)), Color(tints[s % 4], 1 - gone * .6))
+			if (i + s * 3) % 7 == 0:
+				var d := 1 if (i / 7 + s) % 2 else -1
+				for j in 3: draw_rect(Rect2(p + Vector2(d * (6 + j * 3), -j * 3), Vector2(3, 6 - j)), Color("#ff9a4a", 1 - gone))
+
+## Un petit scanner sur son pied, l'œil vers la clairière.
+func _scanner(t: Threshold) -> void:
+	var p := ((t.lamp + Vector2(0, -12)) / 3).round() * 3; var on := t.stage < 2
+	draw_rect(Rect2(p + Vector2(-6, 18), Vector2(12, 33)), Color("#120a12")); draw_rect(Rect2(p + Vector2(-3, 18), Vector2(6, 30)), Color("#4a3038")); draw_rect(Rect2(p + Vector2(-18, 48), Vector2(36, 6)), Color("#120a12"))
+	draw_rect(Rect2(p - Vector2(27, 21), Vector2(54, 42)), Color("#120a12")); draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 36)), Color("#b97a57")); draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 9)), Color("#ff8024") if on else Color("#6b5548"))
+	var y := 3 * roundf(3 * sin(_t * 3)) if on else 0.0
+	draw_rect(Rect2(p + Vector2(-21, -6), Vector2(21, 21)), Color("#120a12")); draw_rect(Rect2(p + Vector2(-18, 3 + y - 4.5), Vector2(15, 6)), Color("#fff0c0") if on else Color("#3a4a5a"))
+
+## Le fil bleu du joueur, coupé, qui pend du feuillage : elle l'a suivi jusqu'ici.
+func _loose_thread(p: Vector2) -> void:
+	_flat(); var foot := p + lift(p); var last := foot
+	for i in range(1, 30):
+		var q := foot + Vector2(sin(i * .5 + _t * .9) * (3 + i * .25), -i * 26)
+		draw_line(last, q, Color("#0d1626"), 9); draw_line(last, q, Color(BLUE, 1 - i / 34.0), 3); last = q
+	for i in 3: draw_rect(Rect2(foot + Vector2(-9 + i * 8, 2 + (i % 2) * 5), Vector2(6, 3)), Color("#dfe9ff") if int(_t * 7 + i) % 4 == 0 else BLUE)
 
 ## À la cime : ce qui s'y trouve, et en bas les patrouilles, qu'on regarde passer.
 func _draw_above() -> void:
@@ -385,7 +457,7 @@ func _program(q: World.Program) -> void:
 	if hot: draw_arc(q.at, q.r + 8, 0, TAU, 60, Color("#ec6a33", .5), 3)
 	if world.grip == q: draw_arc(q.at, q.r + 8, -PI / 2, -PI / 2 + TAU * clampf(world.grip_t / World.HOLD, 0, 1), 60, Color("#ff5a34"), 10)
 	var near := clampf((q.r + 200 - world.at.distance_to(q.at)) / 50, 0, 1)
-	if near > 0: _bubble(q.at + Vector2(0, -q.r - 18), says[1].map(func(s: String) -> String: return s % count if "%d" in s else s), near)
+	if near > 0 and _says_t <= 0: _bubble(q.at + Vector2(0, -q.r - 18), says[1].map(func(s: String) -> String: return s % count if "%d" in s else s), near)
 
 ## Des mots au-dessus de quelqu'un. p : la pointe.
 func _bubble(p: Vector2, lines: Array, k: float) -> void:

@@ -160,12 +160,12 @@ const TRUNK := -8.0                      # on entre un peu sous le feuillage, pa
 # une poursuite sur la grande carte : une vague, de plus en plus fournie à mesure qu'elle gagne et arrête des programmes (World.anger), puis le calme
 # En dernier, le rythme : des annonces et des repos plus courts, et une Sentinelle battue qui rend moins de vie. Plus de monde
 # sans cela rendait le combat plus facile : chacune en rendait un peu.
+const FIRST := [[1, 1, 1, 1, .42, .75, 0, 1.3]]      # la toute première Sentinelle, seule, sans ROGUE. Ses annonces sont longues
 const HUNTS := [[[2, 2, 1, 1, .42, .75, 0, 1.0]], [[3, 2, 2, 1, .46, .80, 0, .95]], [[4, 3, 2, 1, .50, .85, 0, .90]], [[4, 3, 2, 2, .54, .90, 0, .87]],
 	[[6, 4, 3, 2, .57, .95, 1, .80]], [[7, 4, 3, 3, .60, 1.0, 1, .73]], [[8, 5, 4, 3, .64, 1.05, 1, .67]], [[9, 5, 4, 3, .68, 1.1, 2, .62]]]
 # le colisée : un mini-boss, le Gatekeeper, qui porte les trois cadenas de la porte. L'œil éclaire, comme toujours ;
 # il ne se bat pas (décision de Moussa : seulement à l'affrontement final). Un cadenas brisé : il appelle des renforts.
 const GATE := [[0, 3, 2, 1, .28, .20, 0]]
-const GENTLE := 12.0
 const GRIMMEST := .64                    # son rythme (pace) quand il la prend tout à fait au sérieux
 const RING_DRAIN := 5.0                  # son projecteur est lent, et brûle moins : il empêche de camper, il ne gagne pas le combat à lui seul
 const BOSS := 2.9                        # taille
@@ -307,6 +307,7 @@ class Foe:
 var field := FIELD                       # là où l'on peut aller
 var middle := FIELD.get_center()         # l'œil tourne autour de ce point ; en poursuite, il suit MODE 4
 var hunting := false
+var lone := false                        # la première Sentinelle : ROGUE n'y est pas
 var sealed := false                      # le colisée : pas de fuite possible
 var blocks: Array[Block] = []            # …et ses deux gros blocs : la seule ombre
 var trap_long := TRAP
@@ -406,7 +407,6 @@ var _rush_wish := 0.0
 var guarding := false
 var guard_for := 0.0
 var _lowered := 9.0
-var gentle := 0.0                        # son premier combat : elles tournent autour d'elle sans frapper, jusqu'à son premier coup d'épée
 var lesson := &""                        # le geste à essayer dans ce combat (Texts.LESSONS)
 var shield := SHIELD_HP
 var broken := 0.0                        # temps restant sans bouclier
@@ -457,6 +457,13 @@ func hunt(w: World, plan: Array) -> void:
 		f.at = _clear(q.at, FOE + 2); f.dir = Vector2.from_angle(q.dir); f.state = STALK; f.clock = .45; f.carry = q.carry
 		_place += 1; f.place = _place % PLACES.size(); foes.append(f)
 	dropped = at
+
+## La première Sentinelle de la forêt. ROGUE n'est pas là : personne ne brûle.
+func meet(w: World) -> void:
+	_ground(w, FIRST); lone = true; lamp_off = 1e9; lamp = w.eye; lamp_a = -2.8
+	var q := w.caller; joined.append(q); to_come = 0
+	var f := Foe.new(); f.at = q.at; f.dir = Vector2.from_angle(q.dir); f.state = STALK; f.clock = .9; foes.append(f)
+	dropped = at; lesson = &"block"
 
 ## Le colisée : la grille claque derrière elle, et le Gatekeeper arrive. again : elle y revient, on ne refait pas toute l'entrée.
 ## grim, de 0 à 1 : ce que ROGUE sait déjà d'elle. Ses annonces raccourcissent, ses coups coûtent plus ; ce qui le fige, lui, ne change pas.
@@ -674,7 +681,7 @@ func _step(dt: float) -> void:
 		dead -= dt
 		if dead <= 0: restart_wave()
 		return
-	time += dt; gentle = maxf(0, gentle - dt)
+	time += dt
 	_move_her(dt)
 	_mend_shield(dt)
 	_smash(dt)
@@ -1175,7 +1182,7 @@ func _land(what: StringName, id: int) -> void:
 	if line and not again and not spent: rush_rest = maxf(rush_rest - GIVE_BACK, minf(rush_rest, .10))
 	line.append(what); line_t = LINE
 
-func _learn() -> void: gentle = 0; var done := lesson; lesson = &""; learned.emit(done)
+func _learn() -> void: var done := lesson; lesson = &""; learned.emit(done)
 
 ## Elle vient de le traverser, ou de le parer : le prochain clic est pour lui.
 func _mark(f: Foe, how: int) -> void:
@@ -1363,7 +1370,6 @@ func _move_foe(f: Foe, dt: float) -> void:
 		ARRIVE:
 			if f.clock <= 0: f.state = STALK; f.clock = randf_range(.2, .5)
 		STALK:
-			if gentle > 0: f.clock = maxf(f.clock, .3); f.near_for = 0; f.patience = 0
 			# elle vise la place opposée à la lampe : MODE 4 se retrouve entre la lumière et le coup
 			# mais si le bouclier est levé, elle passe dans son dos
 			var pace := BOSS_SPEED / pace() if f.boss else BIG_SPEED if f.big else FOE_SPEED / pace()
@@ -1607,8 +1613,9 @@ func _charge_contacts(f: Foe) -> void:
 		v -= d.normalized() * (160 if perfect else 420)
 		f.hold = HOLD_HEAVY if perfect else HOLD; burst = maxf(burst, .4 if perfect else .15)
 		_mark(f, COUNTER)
+		if lesson == &"block": _learn()
 		noise.emit(&"parry_perfect" if perfect else &"parry"); spark.emit(shield_center(), aim, 1, 22 if perfect else 10)
-		if perfect: parries += 1; lamp_off = 1.8; _charge_fury(FURY_PARRY)      # la lampe vacille : un moment d'ombre pour attaquer
+		if perfect: parries += 1; lamp_off = maxf(lamp_off, 1.8); _charge_fury(FURY_PARRY)      # la lampe vacille : un moment d'ombre pour attaquer
 		else: _wear(BIG_SHIELD_HIT if f.big else SHIELD_HIT)
 		return
 	if d.length() < FOE * f.k + BODY and rushing <= 0 and safe_for <= 0 and (covered() == null or f.under):

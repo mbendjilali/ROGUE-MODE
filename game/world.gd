@@ -16,6 +16,9 @@ signal jumped                            # passée d'un dossier à l'autre
 signal read(id: String)                  # elle a trouvé une trace
 signal guarded                           # elle passe la porte : le colisée
 signal ended                             # elle est sortie
+signal slashed(p: Vector2)                # elle tranche, hors d'un combat
+signal uttered(line: String)             # elle dit ceci
+signal met                               # la première Sentinelle
 
 const CELL := Logic.CELL
 const FAR := 50.0                        # les ombres vont jusqu'au bout de la lumière
@@ -214,6 +217,11 @@ var doubt := 0.0                         # 1 : il est sûr
 var busy := false                        # un combat a commencé
 var caller: Patrol = null                # la patrouille qui a donné l'alerte ; null : l'œil
 var steer := Vector2.ZERO                # clavier
+var aim := Vector2.RIGHT                 # vers la souris
+var guarding := false                    # le bouclier est levé…
+var guard_for := 0.0                     # …depuis
+var threshold: Threshold = null          # la sortie de la clairière, tant qu'elle n'est pas franchie
+var _scrap := false                      # elle sait que son bouclier ne vaut rien contre une lampe
 var target := Vector2.INF                # là où on l'a appelée
 var holding := false                     # elle s'arrête : l'œil éclaire la suite du chemin
 var by_keys := false                     # dernière façon de la déplacer
@@ -481,14 +489,47 @@ func _add_win(d: Dictionary, zone: int) -> void:
 
 ## Le jeu commence, ou recommence.
 func begin() -> void:
+	if threshold: patrols.erase(threshold.scout)
 	pieces.clear(); found.clear(); _lay_out(); save = 0; time = 0; fights = 0; hides = 0; falls = 0; beat = 0; duels = 0; beaten = false; clicks = 0; keys = 0
 	over = false; modal = false; gone = 0; awake = false; mercy = 0; visited.fill(0)
 	for z in zones: z.energy = z.energy_max; z.moves = 0
 	for i in wins.size(): wins[i].x = home[i].x; wins[i].y = home[i].y
 	for l in lamps: l.off = 0; _shine(l)
 	if nodes: _from = 0; _to = roads[0][0]; eye = nodes[0]
-	dazed = 0; posted = false; _orders.clear(); _linger = 0
+	dazed = 0; posted = false; _orders.clear(); _linger = 0; _scrap = false; guarding = false
+	clear_thorns(); threshold = Threshold.new(_things.threshold) if _things.has("threshold") else null
+	if threshold: _grow()
 	_arrive(saves[0])
+
+## Les ronces prennent leurs cases, puis les rendent.
+func _grow() -> void:
+	var a := threshold.thorns; var r := a[4] + BODY
+	for j in range(int((a[1] - r) / CELL), int((a[3] + r) / CELL) + 1): for i in range(int((a[0] - r) / CELL), int((a[2] + r) / CELL) + 1):
+		var c := j * nx + i
+		if _stone[c] or _to_line(Vector2(i + .5, j + .5) * CELL, a) > r: continue
+		_stone[c] = 1; _star.set_point_solid(Vector2i(i, j)); threshold.cells.append(c)
+
+func clear_thorns() -> void:
+	if threshold == null: return
+	for c in threshold.cells: _stone[c] = 0; _star.set_point_solid(_id(c), _lit[c] > 0)
+	threshold.cells.clear()
+
+## Tout est ouvert : une partie déjà avancée.
+func open_up() -> void: clear_thorns(); threshold = null
+
+## La première Sentinelle : un combat sans ROGUE.
+func meet(q: Patrol) -> void:
+	patrols.append(q); caller = q; busy = true; held = -1; dragging = false; grip = null; guarding = false; met.emit()
+
+## Le bouclier, hors d'un combat.
+func brace(up: bool, toward: Vector2, dt: float) -> void:
+	if at.distance_to(toward) > 8: aim = at.direction_to(toward)
+	var was := guarding; guarding = up and not aloft and not over and not dragging and wait <= 0
+	guard_for = guard_for + dt if guarding else 0.0
+
+
+## Où elle revient quand elle fond.
+func _back() -> Vector2: return threshold.back if threshold and threshold.stage else saves[save]
 
 ## Programmes relancés, traces et patrouilles à leur place.
 func _lay_out() -> void:
@@ -721,6 +762,7 @@ func _tick(dt: float) -> void:
 	_move(dt)
 	_drag(dt)
 	_touch()
+	if threshold: threshold.frame(self, dt)
 
 ## Est-elle vue ? Est-elle brûlée ?
 func _look(dt: float) -> void:
@@ -737,8 +779,9 @@ func _look(dt: float) -> void:
 	if mercy > 0 and k > 0: mercy -= dt
 	if not _warned and k > .12: _warned = true; noise.emit(&"spot")
 	if k == 0: _warned = false
-	if burnt(at):
-		life -= dt / (WELD if below else BURN)
+	var scan := threshold != null and threshold.lit(self, at) and not threshold.safe(self, at)
+	if scan or burnt(at):
+		life -= dt / (WELD if below else Threshold.BURN if scan else BURN)
 		if not hot: hot = true; noise.emit(&"burn")
 		if life <= 0: _melt()
 	else: hot = false; life = minf(1, life + dt * .7)
@@ -776,7 +819,7 @@ func _melt() -> void:
 	var z := here()
 	noise.emit(&"melt"); spoken.emit(Texts.MELTED[1])
 	if below: at = _niche; _port = at; v = Vector2.ZERO; tail.fill(at); target = Vector2.INF; _path.clear(); life = 1; hot = false; wait = .6; burst = 1; return
-	_arrive(z.entry if z.knot else saves[save])
+	_arrive(z.entry if z.knot else _back())
 
 ## Où va-t-elle ? Le clavier passe avant l'appel. Prise dans la lumière de l'œil sans ordre, elle file à l'ombre d'elle-même.
 func _move(dt: float) -> void:
@@ -804,7 +847,10 @@ func _slide_by(d: Vector2) -> void:
 	for a: float in [0, .5, -.5, 1.0, -1.0, 1.35, -1.35]:
 		var p := at + d.rotated(a) * cos(a)
 		var c := cell(p)
-		if _void(c) if aloft else _stone[c] and not (stuck and _stone[cell(at)]) or _lit[c] and not stuck: continue
+		if _void(c) if aloft else _stone[c] and not (stuck and _stone[cell(at)]) or _lit[c] and not stuck:
+			if a == 0 and guarding and not aloft and _lit[c] and not _scrap: _scrap = true; uttered.emit(Texts.TOO_BIG)
+			continue
+		if threshold and threshold.bars(self, p): continue
 		at = p; v = v.rotated(a) * (1.0 if a == 0 else .97)
 		_walked += d.length()
 		if _walked > 38: _walked = 0; noise.emit(&"step")
@@ -1102,7 +1148,7 @@ func _touch() -> void:
 			save = i; burst = maxf(burst, .25); noise.emit(&"save")
 	_reach_out()
 	var z := here()
-	if not awake and not z.knot: awake = true; mercy = MERCY; told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0); noise.emit(&"spot")
+	if not awake and not z.knot and threshold == null: awake = true; mercy = MERCY; told.emit(Texts.EYE_COMES[0], Texts.EYE_COMES[1], 6.0); noise.emit(&"spot")
 	if z.piece and not pieces.has(z.piece) and at.distance_to(z.goal) < 40:
 		pieces[z.piece] = true; burst = .5; noise.emit(&"item")
 		var t: Array = Texts.PIECES[z.piece]
@@ -1128,6 +1174,7 @@ func press(p: Vector2) -> void:
 	if over: return
 	var i := pick(p)
 	if i < 0:
+		if threshold and threshold.press(self, p): return
 		grip = program_at(p) if _fresh <= 0 else null; grip_t = 0; _press = p
 		if grip == null: call_to(p)
 		return
@@ -1139,7 +1186,7 @@ func move(p: Vector2, down: bool) -> void:
 		hover = pick(p)
 		hover_program = program_at(p) if hover < 0 else null
 		if grip and hover_program != grip: grip = null
-		if grip: return
+		if grip or threshold and threshold.wants: return
 		if down and steer == Vector2.ZERO and p.distance_to(at) > 40 and (target == Vector2.INF or p.distance_to(target) > 30): call_to(p, true)      # bouton maintenu : elle suit
 		return
 	if _refused: return
@@ -1214,7 +1261,7 @@ func reset() -> void:
 		for i in wins.size(): if zone_of[i] == k: wins[i].x = home[i].x; wins[i].y = home[i].y
 		for l in lamps: if zones[k].box.grow(l.r).has_point(l.at): _shine(l)
 		_arrive(zones[k].entry)
-	else: _arrive(saves[save])
+	else: _arrive(_back())
 	noise.emit(&"hiss")
 
 # ---------- retour de combat ----------
@@ -1228,6 +1275,8 @@ func resume(f: Fight, how: StringName) -> void:
 			if q.carry: _lay(q.carry, _free(f.dropped)); q.carry = ""
 		elif q.at.distance_to(f.at) < 700: q.asleep = DAZED
 	caller = null; busy = false; _fresh = 1.2
+	var first := threshold != null
+	if first: threshold.settle(self, how != &"fell")
 	for p in f.panes:                    # les fenêtres restent où le combat les a laissées, si la place est bonne
 		var b := wins[p.slot]
 		b.x = p.box.position.x; b.y = p.box.position.y
@@ -1239,12 +1288,14 @@ func resume(f: Fight, how: StringName) -> void:
 	var near := range(nodes.size())
 	near.sort_custom(func(a: int, b: int) -> bool: return nodes[a].distance_to(eye) < nodes[b].distance_to(eye))
 	_to = near[0]; _from = _to
+	if first: _from = 0; _to = roads[0][0]; eye = nodes[0]; dazed = 0      # ROGUE n'y était pas
 	if how == &"fell":
-		falls += 1; beat = maxi(0, beat - 1); _arrive(saves[save])
+		falls += 1; beat = maxi(0, beat - 1); _arrive(_back())
+		if first: return
 		_to = near[-1]; eye = post if posted else nodes[_to]; _from = _to      # il repart de loin
 		return
 	if how == &"hid": hides += 1
-	else:                                # peu touchée, elle l'inquiète davantage : le combat suivant monte de deux ou trois crans
+	elif not first:                      # peu touchée, elle l'inquiète davantage : le combat suivant monte de deux ou trois crans
 		riled = f.ink >= INTACT[0]
 		beat += 1 + INTACT.filter(func(k: float) -> bool: return f.ink >= k).size()
 	_orders.clear(); _linger = 0
@@ -1261,12 +1312,13 @@ func _free(p: Vector2) -> Vector2:
 
 ## Partie par un menu au milieu d'un combat : on la retrouve là où elle était, ou devant la porte.
 func rest() -> void:
+	if threshold: threshold.settle(self, false); _arrive(_back()); return
 	_arrive(_free(Vector2(exit.position.x - 130, exit.get_center().y) if exit.grow(40).has_point(at) else at)); dazed = maxf(dazed, 4)
 
 func leave() -> void: over = true; burst = 1; noise.emit(&"swallow")
 
 func memo() -> Dictionary:
-	return {pieces = pieces.keys(), beaten = beaten, beat = beat, save = save, awake = awake, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
+	return {pieces = pieces.keys(), beaten = beaten, beat = beat, save = save, awake = awake, threshold = threshold.stage if threshold else -1, traces = found.keys(), stopped = programs.filter(func(q: Program) -> bool: return q.dead).map(func(q: Program) -> String: return q.name),
 		ropes = range(ropes.size()).filter(func(i: int) -> bool: return ropes[i].barred and not ropes[i].up), fog = Marshalls.raw_to_base64(visited)}
 
 func recall(d: Dictionary) -> void:
@@ -1285,4 +1337,7 @@ func recall(d: Dictionary) -> void:
 		visited.fill(0)
 		for i in fog.size(): visited[i / wide * plots.x + i % wide] = fog[i]
 	save = clampi(int(d.get("save", 0)), 0, saves.size() - 1); awake = d.get("awake", false)
-	_arrive(saves[save])
+	var k := int(d.get("threshold", 0))      # une partie d'avant le seuil l'a déjà franchi, sauf si elle n'était pas sortie
+	if save or awake or k < 0 or k > 2: open_up()
+	elif k: clear_thorns(); threshold.stage = k
+	_arrive(_back())

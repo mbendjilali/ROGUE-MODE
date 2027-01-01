@@ -6,9 +6,8 @@ signal cue(name: String, under: String, seconds: float)
 signal said(line: String)
 signal done(answer: String)              # elle a fini de parler ; ce que le joueur lui a répondu, "" s'il s'est tu
 
-const UP := 620.0                        # d'où elle tombe
-const HELD := .6                         # le temps que le noir se retire
-const LAND := 1.25
+const UP := 300.0                        # la fin de sa chute
+const LAND := .55
 const NAMED := 2.4                       # le nom du lieu, puis ses premiers mots
 const TALK := 5.8
 const SHOWN := 3.4                       # une réplique
@@ -42,7 +41,7 @@ func _init(w: World, again := false) -> void:
 ## Brûlée pour la première fois : elle le dit, et les lampes s'expliquent. Une question coupée sera reposée.
 func _heard(what: StringName) -> void: if what == &"melt" and not _told: choices = []; _say(Texts.ARRIVAL_BURNT); _lamp()
 
-func height() -> float: return 0.0 if _landed else UP * (1 - clampf((t - HELD) / (LAND - HELD), 0, 1) ** 2)
+func height() -> float: return 0.0 if _landed else UP * (1 - clampf(t / LAND, 0, 1) ** 2)
 func busy() -> bool: return _talking or line != ""
 
 func frame(dt: float) -> void:

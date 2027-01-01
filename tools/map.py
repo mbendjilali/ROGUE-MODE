@@ -231,7 +231,8 @@ under={"lines":[[[5235,4500],[5215,4600],[5095,4900],[5060,4965],[5050,5035],[52
  "niches":[[5232,4530,76],[5062,4965,80],[5212,5495,74]],"ropes":[[5230,4410,5235,4482],[5215,5710,5215,5543]],
  "welds":[[5210,4606,5100,4890,-150,1,70],[5058,5042,5127,5236,-150,0,56],[5200,5424,5127,5236,150,0,56]],"traces":[{"id":"weld","at":[5022,4975]}]}
 d={"size":[W,H],"pieces":2,"walls":walls,"props":props,"lamps":lamps,"wins":wins,"knots":knots,"saves":saves,"traces":traces,"links":links,"breakers":breakers,"patrols":patrols,"rooms":[{"box":[6500,6120,420,330],"by":"lock_4"}],"exit":exit_,"eye":{"nodes":nodes,"roads":roads},
- "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky,"under":under}
+ "tiers":tiers,"ramps":ramps,"bridges":bridges,"init":[5100,3300],"post":[8060,1360],"ring":ring,"holes":holes,"land":rows,"trails":trails,"woods":woods,"sky":sky,"under":under,
+ "threshold":{"thorns":[2014,4130,2014,4350],"lamp":[2270,4236],"back":[2072,4250],"scout":[2500,4360]}}      # la sortie de la clairière, voir game/threshold.gd
 out="{\n"+",\n".join('"%s":%s'%(k,("[\n"+",\n".join(json.dumps(e,separators=(",",":")) for e in v)+"\n]") if isinstance(v,list) and v and isinstance(v[0],dict) else json.dumps(v,separators=(",",":"))) for k,v in d.items())+"\n}\n"
 open(os.path.join(GAME,"threads.json"),"w",newline="\n").write(out)
 print(len(props)-n0,"abris,",len(woods),"arbres autour,",len(trails),"sentiers,",[len(q) for q in holes],"points de bord ;",round(float(walk[M:-M,M:-M].sum())*G*G/1.44e6,1),"écrans où marcher ;",len(out)//1024,"ko")

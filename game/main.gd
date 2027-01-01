@@ -36,6 +36,8 @@ var _woods: ShaderMaterial              # Thread Forest, par-dessus forest.gd
 var away := false                        # la fenêtre du jeu n'est plus au premier plan
 var _kept := {}                          # la sauvegarde telle qu'on l'a lue : ce qu'on n'y connaît plus y reste
 var _tips: Array = []                    # bandeaux en attente
+var crossing: Crossing                   # ce qu'il y a sous le bureau : dans la forêt, plantée d'avance
+var _fresh := false                      # une partie neuve : sa forêt ne reprend pas la sauvegarde
 
 func _ready() -> void:
 	_kept = _load_records()
@@ -80,7 +82,7 @@ func _before(then: Callable) -> void:
 	for v: Node2D in [arena, $View/World, $View/Desktop, $View/Socket]: v.visible = false
 	$Forest.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	facade.set_fighting(false)
-	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0, flick = 0.0, burst = 0.0, lamp = Vector2(800, -4000)})
+	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0, tilt = 0.0, flick = 0.0, burst = 0.0, lamp = Vector2(800, -4000)})
 	then.call()
 
 ## La touche POWER éteint aussi : la partie est gardée comme quand on quitte.
@@ -97,7 +99,7 @@ func _resume() -> void:
 func _on_startup(what: StringName, value: float) -> void:
 	match what:
 		&"go": _through(_resume)
-		&"new": startup.install()
+		&"new": _fresh = true; _dig(); startup.install()      # la seule attente du jeu, sous un clic qui s'y prête
 		_: _on_chosen(what, value)
 	startup.full = facade.full
 
@@ -161,7 +163,9 @@ func _reset() -> void:
 # ---------- les lieux ----------
 
 func start_world() -> void: _enter($View/World, func() -> World: return World.new())
-func start_desk() -> void: _enter($View/Desktop, func() -> World: return Desktop.new())
+func start_desk() -> void:
+	if crossing == null: _dig()
+	_enter($View/Desktop, func() -> World: return Desktop.new())
 
 ## Derrière la porte de la forêt : la grille claque, et le Gatekeeper arrive.
 func start_socket() -> void:
@@ -181,32 +185,47 @@ func start_socket() -> void:
 ## Tout recommence : le bureau, puis une forêt neuve.
 func new_game() -> void:
 	_kept.erase("threads"); _kept.erase("desk"); _kept.erase("moves")
-	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: v.world = null
-	start_desk()
+	if not _fresh: _cover(); _fresh = true
+	for v: Node2D in [$View/World, $View/Desktop, $View/Socket]: if v != $View/World or crossing == null: v.world = null
+	start_desk(); _fresh = false
 	_save_records()
+
+## La forêt se plante avant qu'on y tombe : sous le bureau, on la voit. Sans écran, rien de tout cela ne sert.
+func _dig() -> void:
+	_cover()
+	if DisplayServer.get_name() == "headless": return
+	var v: Node2D = $View/World; _make(v, World.new())
+	$Forest.size = Vector2i($Forest.LOW) * Crossing.TIMES
+	crossing = Crossing.new(); $Forest.add_child(crossing); crossing.build($Forest, v.corner(), v.world)
+	$View/Desktop.crossing = crossing
+
+func _cover() -> void:
+	if crossing: crossing.leave(); crossing.queue_free(); crossing = null; $View/Desktop.crossing = null
 
 func _enter(v: Node2D, make: Callable) -> void:
 	if fight: _stop_fight()
 	var kept: bool = v == $View/World
 	if not kept: v.world = null              # le bureau et le colisée reprennent toujours du début
 	if v.world == null:
-		v.world = make.call()
-		var w: World = v.world
-		w.noise.connect(_on_world_noise)
-		w.spoken.connect(facade.say)
-		w.told.connect(func(name: String, under: String, seconds: float) -> void: _tips.clear(); hud.announce(name, under, seconds))
-		w.shake.connect(hud.shake)
-		w.read.connect(func(id: String) -> void: hud.show_trace(id); facade.say(" ".join(Texts.page(id)[2])))
-		w.ended.connect(_on_ended)
-		if kept: _prepare(w, v)
+		_make(v, make.call())
 	if v.world.busy: v.world.rest()
 	realm = v
 	_set_world(v.world)
 	realm.follow(0, Vector2.ZERO, true)
 	power = 1.0 if calm or _next else 0.0
 	_tips = []
-	if kept: realm.arrival = _arrival() if world.save == 0 and not world.awake and world.pieces.is_empty() else null
+	if kept: _cover(); realm.arrival = _arrival() if world.threshold and world.threshold.stage == 0 and world.pieces.is_empty() else null
 	sound.enter_world()
+
+func _make(v: Node2D, w: World) -> void:
+	v.world = w
+	w.noise.connect(_on_world_noise)
+	w.spoken.connect(facade.say)
+	w.told.connect(func(name: String, under: String, seconds: float) -> void: _tips.clear(); hud.announce(name, under % _keys() if "%s" in under else under, seconds))
+	w.shake.connect(hud.shake)
+	w.read.connect(func(id: String) -> void: hud.show_trace(id); facade.say(" ".join(Texts.page(id)[2])))
+	w.ended.connect(_on_ended)
+	if v == $View/World: _prepare(w, v)
 
 func _arrival() -> Arrival:
 	var a := Arrival.new(world, _kept.has("arrived"))
@@ -218,11 +237,14 @@ func _arrival() -> Arrival:
 ## La grande carte : ses combats, et son sol, peint une seule fois.
 func _prepare(w: World, v: Node2D) -> void:
 	w.spotted.connect(func() -> void: w.fights += 1; _hunt(Fight.HUNTS[mini(w.anger(), Fight.HUNTS.size() - 1)]))
+	w.met.connect(_meet)
+	w.slashed.connect(v.on_slash)
+	w.uttered.connect(func(s: String) -> void: v.utter(s); facade.say(s))
 	w.guarded.connect(_through.bind(start_socket))
 	w.repaint.connect($Forest.refresh)
 	w.stopped.connect(v.on_stop)
 	w.jumped.connect(func() -> void: v.follow(0, Vector2.ZERO, true))
-	w.recall(_kept.get("threads", {}))
+	w.recall({} if _fresh else _kept.get("threads", {}))
 	v.forest = $Forest
 	for b: SubViewport in [$Board, $BoardIs]: b.size = Vector2i((w.size / 3).ceil()); b.get_node("Draw").lay(w); b.render_target_update_mode = SubViewport.UPDATE_ONCE
 	$Sheet.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -232,7 +254,7 @@ func _prepare(w: World, v: Node2D) -> void:
 ## Le bureau s'achève dans la forêt ; la forêt, sur un dialogue.
 func _on_ended() -> void:
 	_tips.clear(); hud.announce("", "")
-	if world is Desktop: _kept.desk = world.memo(); _through(start_world)
+	if world is Desktop: _kept.desk = world.memo(); start_world(); power = 1      # sans coupure : la chute finit sur la première image de la forêt
 	else: world.burst = 1; _painted = []
 	_save_records()
 
@@ -248,7 +270,8 @@ func _set_world(w: World) -> void:
 	scene = _flat if w == null else _woods if realm == $View/World else _wide
 	$View/Scene.material = scene
 	atlas.size = Vector2i(2880, 2600) if w else Vector2i(2048, 2048)
-	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0})
+	_send(post, {gate_k = -1.0, evil = 0.0, iris = 0.0, cool = 1.0 if w and w is not Desktop else 0.0, gaze = Vector2.ZERO, zoom = Vector3(800, 450, 1), sun = 0.0, tilt = 0.0})
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	facade.set_fighting(w == null)
 	if w: facade.set_night(0.0 if w is Desktop else .55)
 	_layout(); _repaint()
@@ -282,7 +305,7 @@ func _stop_fight() -> void:
 	facade.set_fighting(false)
 
 ## La poursuite ne se coupe pas, et attend quand la fenêtre du jeu est quittée.
-func _chasing() -> bool: return world is Desktop and world.phase == Desktop.CHASE
+func _chasing() -> bool: return world is Desktop and world.phase in [Desktop.BEHIND, Desktop.CHASE, Desktop.CUT]
 
 ## L'arène de DEBUG.
 func start_fight() -> void:
@@ -303,8 +326,15 @@ func _hunt(plan: Array) -> void:
 	fight.hunt(world, plan)
 	hud.announce(Texts.SEEN[0], Texts.FALLEN if world.fell else Texts.ANGRIER if world.riled else Texts.SEEN[1] if world.fights < 3 else "", 2.2); world.fell = false; world.riled = false
 	_teach()
-	if fight.lesson == &"cut": fight.gentle = Fight.GENTLE
 	facade.say(Texts.SEEN[0])
+
+## La première Sentinelle, seule. Parer, puis frapper.
+func _meet() -> void:
+	_begin_fight()
+	fight.meet(world)
+	hud.announce(Texts.MET, "", 2.4); facade.say(Texts.MET)
+	realm.hint = Texts.FIRST_BLOWS[0]
+	fight.learned.connect(func(what: StringName) -> void: if what == &"block": fight.lesson = &"cut"; realm.hint = Texts.FIRST_BLOWS[1])
 
 ## Un geste par combat, écrit en bas de l'écran jusqu'à ce qu'elle le réussisse. Pas réussi en deux combats : on en propose un autre, puis on y revient.
 func _teach() -> void:
@@ -334,8 +364,10 @@ func _end_hunt() -> void:
 	world.trip().time += fight.time
 	if world is Socket and how == &"fell": _through(_thrown_out); return
 	var had := world.traces.size()
+	var lone := fight.lone
 	world.resume(fight, how)
 	_stop_fight(); facade.set_night(.55)
+	if lone and how != &"fell": world.uttered.emit(Texts.TAKE_BACK); _save_records(); return
 	if world is Socket: _save_records(); hud.announce(Texts.BOSS_DOWN[0], Texts.BOSS_DOWN[1], 4.0); return
 	var t: Array = {won = Texts.BEATEN, hid = Texts.HID, fell = Texts.FELL}[how]
 	hud.announce(t[0], t[1] if world.traces.size() == had else Texts.DROPPED, 2.8)
@@ -379,9 +411,12 @@ func play_world(dt: float) -> void:
 	elif still: world.grip = null        # un menu s'ouvre : lâché pendant ce temps, le bouton ne doit pas arrêter un programme au retour
 	else:
 		world.steer = _steering()
+		if realm == $View/World: world.brace(Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT), realm.pointed(mouse), dt)
 		if _point.y > World.TOP or world.held >= 0: world.move(realm.pointed(_point), _down)      # la carte défile sous une souris immobile
+		if world is Desktop: world.hurry = _down or Input.is_key_pressed(KEY_SPACE)
 		world.frame(dt)
 		if realm == $View/World and realm.arrival: realm.arrival.frame(dt)
+	if world is Desktop: _under_desk()
 	if not still: realm.follow(dt, mouse); realm.step(dt)
 	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
 	else: sound.follow_world(world, dt)
@@ -396,6 +431,16 @@ func play_world(dt: float) -> void:
 	_send(scene, {res = Vector2(view.size), time = 0.0 if calm else time, burst = torn})
 	_send(post, {time = 0.0 if calm else time, burst = torn})
 	realm.send_eye(post, _flicker(time) * (realm.heart(calm) if fight else 1.0))
+
+## Le décor de dessous ne se calcule que lorsqu'on le voit. Le fil coupé, la souris n'est plus à personne : son curseur s'efface.
+func _under_desk() -> void:
+	var w := world as Desktop; var deep := w.phase >= Desktop.BEHIND
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if deep and w.phase != Desktop.CHASE and not hud.open and not away else Input.MOUSE_MODE_VISIBLE
+	hud.night = .7 * smoothstep(.7, 1, w.depth)
+	if crossing == null: return
+	if w.phase == Desktop.BEHIND and w.since == 0 and w.tied < 0: crossing.restart(); var i := view.get_texture().get_image(); i.generate_mipmaps(); crossing.picture(ImageTexture.create_from_image(i))
+	if w.phase == Desktop.FALL and w.since > 0: w.land = $Forest.up($View/World.world.at)
+	$Forest.render_target_update_mode = SubViewport.UPDATE_ALWAYS if deep or w.bin > 0 else SubViewport.UPDATE_DISABLED
 
 func play_fight(dt: float) -> void:
 	fight.steer = _steering()
@@ -522,7 +567,7 @@ func _save_records() -> void:
 	_kept.full = facade.full; _kept.volume = facade.volume.value
 	var desk: World = $View/Desktop.world
 	if desk and not _kept.get("desk", {}).get("done", false): _kept.desk = desk.memo()
-	if $View/World.world: _kept.threads = $View/World.world.memo()
+	if world and world is not Desktop: _kept.threads = world.trip().memo()
 	if records_path.is_empty(): return
 	var f := FileAccess.open(records_path, FileAccess.WRITE)
 	if f: f.store_string(JSON.stringify(_kept))

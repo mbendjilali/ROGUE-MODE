@@ -34,3 +34,24 @@ static func play(c: Chase) -> bool:
 			var left: bool = b.x > 60 and (c.at.x < b.x + b.w / 2 or b.x + b.w > 1540)
 			c.aim = Vector2(b.x - 50 if left else b.x + b.w + 50, c.at.y)
 	return false
+
+## Tout ce qui se passe derrière l'écran, d'une image à l'autre : il tend la main, plonge, puis bouge seule et prend le curseur.
+static func under(main: Control, w: Desktop) -> void:
+	var go := Vector2.ZERO
+	match w.phase:
+		Desktop.BEHIND: main._on_pointer("move", w.at)
+		Desktop.CHASE:
+			var dives := play(w.chase); main._on_pointer("move", w.chase.aim)
+			if dives: w.lunge()
+		Desktop.CUT:
+			if w.cut > 1 and w.blade_is != Desktop.TAKEN:
+				go = w.at.direction_to(w.blade if w.blade_is == Desktop.PLANTED else Vector2(800 + 300 * sin(w.time), 450))
+				if w.blade_is == Desktop.PLANTED and w.at.distance_to(w.blade) < 150: w.lunge()
+	keys(go)
+
+## Les touches, comme au clavier.
+static func keys(go: Vector2) -> void:
+	for k: Array in [[KEY_D, go.x > .3], [KEY_A, go.x < -.3], [KEY_S, go.y > .3], [KEY_W, go.y < -.3]]:
+		if Input.is_physical_key_pressed(k[0]) == k[1]: continue
+		var e := InputEventKey.new(); e.physical_keycode = k[0]; e.pressed = k[1]; Input.parse_input_event(e)
+	Input.flush_buffered_events()
