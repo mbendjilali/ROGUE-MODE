@@ -293,3 +293,12 @@ Plaisent : l'écran B&Mo et le menu de démarrage. Tout le reste est à reprendr
 
 ## Le joueur exigeant durci, du bureau à la forêt, 1er janvier 2027
 Il demanderait le remboursement. Spectacle 4, ennui 3, clarté 3, jeu 3, décor 5, personnages 6 (7 = ses jeux). Rapport entier : `retour-test/joueur-exigeant-1.md`. Il avait vu le retour de Moussa dans son contexte : là où ils sont d'accord, ce n'est pas un second avis indépendant. Suite proposée : `PLAN-OUVERTURE.md` [P].
+
+## Retour de Moussa sur les tableaux de la traversée, 1er janvier 2027 [D]
+Le voyage pourrait convenir, mais il faut plus d'ambition, dans les décors comme dans l'histoire.
+| Ce que dit Moussa | Ce qui a été fait |
+|---|---|
+| La forêt est floue, les autres mondes sont de simples captures | Une seule scène en vrais volumes, peinte à la même finesse |
+| 70 % de l'image est dans le noir | Le décor remplit le cadre |
+| MODE 4 tombe à côté de la forêt, dans le néant | Elle tombe dedans, avec toujours un lieu sous elle |
+| L'histoire ne claque pas | La corbeille répond, elle retrouve ses vieux bonjours, init porte le bureau, on entre par la barre du titre [P] |

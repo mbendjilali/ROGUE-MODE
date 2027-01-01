@@ -84,4 +84,4 @@ La traversée passe avant le bureau : c'est elle qui fixe les idées que le bure
 - **Son robot bloqué** devant Scheduler, et près de Recall : Moussa a passé Scheduler. À vérifier au lot 4, sans en faire un défaut aujourd'hui.
 
 ## Risque
-La bascule de caméra était le point le plus incertain. `tools/traversee/survol.gd` affiche la vraie forêt entière, en image fixe : reste à la mesurer en mouvement, au début du lot 1. Si c'est trop lent, la vue d'en haut sera une image qui se fond dans la vraie.
+La bascule de caméra était le point le plus incertain. `tools/traversee/vues.gd` affiche la vraie forêt entière, en image fixe : reste à la mesurer en mouvement, au début du lot 1. Si c'est trop lent, la vue d'en haut sera une image qui se fond dans la vraie.
