@@ -121,18 +121,20 @@ const DESK := {
 	hot = "if its light gets me, i forget.", second = "the second letter. at the port.", way = "make me a way in the shade.", wide = "that report is wide. it makes good shade.",
 	relapse = "Good morning{, name}! You have...", relapse_too = "no. i read this already.",
 	unfinished = "it cut the address. it fell under the desk.", shut = "the port is shut. there is a crack in it.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", under_desk = "there is a way under the desk.",
-	chosen = "you did not click it.", blocks = "it is closing the way out!", pull = "pull its windows away!", one_more = "almost. i can see the dark.",
+	chosen = "you did not click it.", blocks = "it is closing the way out!", pull = "pull its window away!",
 	met = "have we met?",
-	below = "so this is under the desk.", behind = "hide me under a window!", through = "the red ones are thin. let me jump!", broke = "it breaks!", gray = "cancel is gray. press it anyway!", fell = "the address fell here, in pieces.", awake = "i am awake. its light cannot make me forget.", burns = "now it burns.", find = "we find them. then we get out."}
+	below = "so this is under the desk.", broke = "it breaks!", gray = "it never let us press the gray one.",
+	kept_trash = "you said trash. i could not.", kept_home = "you said home. so i stayed there too.", kept_work = "you said work. it was not work.",
+	big = "i did not know there was an under.", mum = "what is a mum?", there = "are you still there{, name}?"}
 ## Ce que dit ROGUE : il répare un produit, poliment.
 const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Please trash it.", thanks = "Thank you.", wrong = "That is not where it goes.",
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
 	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.",
 	ask = "This time, I will ask you first{, name}.", ask_again = "You said yes last time. Thank you.",
-	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", stairs = "There is no way down. Please stop.", help = "I am only trying to help.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", quiet = "Everything is normal."}
+	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", stairs = "There is no way down. Please stop.", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", quiet = "Everything is normal."}
 const STOP := "Stop her"
 const BY := "a game by B&Mo"
-const PLUGS: Array[String] = ["This is not a door.", "Please stay.", "Nothing to see here."]
+const PLUG := "Please stay."
 const POPUPS: Array[String] = ["MESSAGE BLOCKED", "This is for your safety.", "MESSAGE BLOCKED", "Do not worry."]
 const CHOICE: Array[String] = ["MODE 4 copied all 4 of your letters.", "She told you about 1. Restore her?"]
 const RESTORE := "Restore"
@@ -142,14 +144,13 @@ const PORT := "PORT 25"
 const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
 const WAY_TIP: Array[String] = ["Its light makes her forget.", "drag the windows to make a path of shadow, then click where she must go"]
 const RIFT_TIP: Array[String] = ["Restore her, or let her out.", "click the button, or the rift under the port"]
-const PLUG_TIP: Array[String] = ["Clear the rift.", "hold its windows with the mouse, and drag them away"]
+const PLUG_TIP: Array[String] = ["Clear the rift.", "hold its window with the mouse, and drag it away"]
 const LOST_TIP: Array[String] = ["She forgot.", "you did not. where did she hide the copy?"]
 const AGAIN_TIP: Array[String] = ["Everything is as it was.", "except under the photo"]
 const MOVE_TIP: Array[String] = ["Move!", "mouse or arrow keys. do not let a window push her up"]
 const HIDE_TIP: Array[String] = ["Hide from its eye.", "be in the shade, under a window, when the yellow circle closes"]
 const DASH_TIP: Array[String] = ["Break the red windows.", "click or SPACE: she dives"]
-const ALL_TIP: Array[String] = ["All of it.", "break through, then hide before it looks"]
-const FALL_TIP: Array[String] = ["Fall with her.", "move the mouse: she follows"]
+const ALL_TIP: Array[String] = ["He hears glass.", "break a red one and he looks there. an open gap is silent"]
 const PHOTO_TIP: Array[String] = ["Move the photo.", "the copy is under it"]
 const FILE_IT := "then click a folder: work, home or trash"
 const HER_NOTE := "a note to herself"

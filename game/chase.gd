@@ -5,7 +5,7 @@ class_name Chase extends RefCounted
 ## desktop.gd la mène, desktop_view.gd la dessine.
 
 signal noise(what: StringName)
-signal event(what: StringName)           # &"part", &"look", &"again", &"caught", &"broke", &"stop", &"refused", &"out"
+signal event(what: StringName)           # &"part", &"look", &"again", &"heard", &"caught", &"broke", &"stop", &"refused", &"out"
 
 enum { MOVE, HIDE, DASH, ALL, CANCEL }
 const R := 18.0                          # elle, contre une fenêtre
@@ -16,8 +16,9 @@ const AGAIN := .5
 const WARN := 1.9                        # son regard s'annonce, puis brûle
 const WARN_AGAIN := 1.1                  # la seconde fois, l'annonce est plus courte
 const BLAZE := 1.7
+const HEARD := Vector2(1.4, 1.1)         # il a entendu briser : l'annonce laisse à la rangée le temps de monter, et il regarde moins longtemps
 const DIM := .26                         # sa lumière quand il cherche : elle ne brûle pas, mais montre déjà les ombres
-const KILL := [1.25, 1.25, 1.0, .75, .7]                      # secondes en plein regard avant d'être prise
+const KILL := [1.25, 1.25, 1.0, .5, .8]                      # secondes en plein regard avant d'être prise
 const EYE_Y := 92.0
 const TOUCH := 215.0                     # plus haut, il la prend
 const CEIL := 265.0                      # elle ne monte pas plus haut d'elle-même : seule une fenêtre l'y pousse
@@ -37,23 +38,24 @@ const RISE := [
 	[[0, 4, 0, 130], [0, 4, 320, 130], [0, 4, 640, 130], [0, 4, 960, 130], [0, 4, 1280, 130],
 		[4.8, 4, 0, 210], [4.8, 0, 320, 210], [4.8, 4, 640, 210], [4.8, 0, 960, 210], [4.8, 4, 1280, 210],
 		[8.0, 4, 0, 260], [8.0, 0, 320, 260], [8.0, 0, 640, 260], [8.0, 0, 960, 260], [8.0, 4, 1280, 260]],
-	[[0, 4, 0, 150], [0, 4, 320, 150], [0, 4, 640, 150], [0, 4, 960, 150], [0, 4, 1280, 150],
-		[3.4, 0, 0, 150], [3.4, 4, 320, 150], [3.4, 0, 640, 150], [3.4, 4, 960, 150], [3.4, 0, 1280, 150],
-		[6.8, 4, 0, 150], [6.8, 0, 320, 150], [6.8, 4, 640, 150], [6.8, 0, 960, 150], [6.8, 4, 1280, 150],
-		[10.2, 0, 0, 150], [10.2, 4, 320, 150], [10.2, 0, 640, 150], [10.2, 0, 960, 150], [10.2, 4, 1280, 150],
-		[13.6, 4, 0, 150], [13.6, 0, 320, 150], [13.6, 4, 640, 150], [13.6, 4, 960, 150], [13.6, 0, 1280, 150],
-		[17.0, 0, 0, 150], [17.0, 4, 320, 150], [17.0, 0, 640, 150], [17.0, 4, 960, 150], [17.0, 0, 1280, 150],
-		[20.4, 4, 0, 150], [20.4, 0, 320, 150], [20.4, 4, 640, 150], [20.4, 0, 960, 150], [20.4, 4, 1280, 150]],
+	[[0, 4, 0, 160], [0, 4, 320, 160], [0, 4, 640, 160], [0, 4, 960, 160], [0, 4, 1280, 160],
+		[3.3, 0, 0, 160], [3.3, 4, 320, 160], [3.3, 0, 640, 160], [3.3, 4, 960, 160],
+		[6.6, 4, 0, 160], [6.6, 0, 320, 160], [6.6, 0, 640, 160], [6.6, 4, 960, 160], [6.6, 4, 1280, 160],
+		[9.9, 0, 320, 160], [9.9, 4, 640, 160], [9.9, 0, 960, 160], [9.9, 0, 1280, 160],
+		[13.2, 0, 0, 160], [13.2, 4, 320, 160], [13.2, 0, 640, 160], [13.2, 0, 960, 160], [13.2, 4, 1280, 160],
+		[16.5, 0, 0, 160], [16.5, 0, 320, 160], [16.5, 4, 640, 160], [16.5, 0, 960, 160],
+		[19.8, 0, 320, 160], [19.8, 4, 640, 160], [19.8, 0, 960, 160], [19.8, 0, 1280, 160]],
 	[[0, 4, 0, 250], [0, 4, 320, 250], [0, 4, 640, 250], [0, 4, 960, 250], [0, 4, 1280, 250],
 		[1.8, 4, 0, 250], [1.8, 0, 320, 250], [1.8, 4, 640, 250], [1.8, 0, 960, 250], [1.8, 4, 1280, 250],
 		[3.6, 0, 0, 250], [3.6, 4, 320, 250], [3.6, 0, 640, 250], [3.6, 4, 960, 250], [3.6, 0, 1280, 250],
 		[6.4, 5, 0, 92]]]
-## Dans ALL, une rangée monte toutes les 3,4 s, le temps qui sépare ses deux regards : percer, se cacher, percer, se cacher.
+## Dans ALL, briser s'entend : il regarde aussitôt par le trou. Une rangée sur deux a aussi un passage ouvert, à un bord : plus
+## loin, mais silencieux. Le joueur choisit. Une rangée toutes les 3,3 s : il y a toujours une ombre à gagner quand il brûle.
 ## Quand il annonce son regard ; et lesquels de ces regards il recommence aussitôt, de l'autre côté : l'ombre a tourné.
-const LOOKS := [[], [5.0, 11.2, 17.4], [], [3.7, 10.5, 17.3], [1.6]]
-const TWICE := [[], [2], [], [1, 2], []]
-const LAST := [10.5, 25.0, 12.6, 24.6, 1e9]      # la durée de chaque partie
-const PITY := 4                          # reprise tant de fois dans une partie, il ne recommence plus ses regards
+const LOOKS := [[], [5.0, 11.2, 17.4], [], [], [1.6]]
+const TWICE := [[], [2], [], [], []]
+const LAST := [10.5, 25.0, 12.6, 24.0, 1e9]      # la durée de chaque partie
+const PITY := 4                          # reprise tant de fois dans une partie, il ne recommence plus ses regards, et les fait plus courts quand il entend briser
 
 class Pane extends Logic.Win:
 	var art := 0
@@ -72,6 +74,7 @@ var eye := Vector2(800, -160)
 var panes: Array[Pane] = []
 var look := 0.0                          # 0 : il cherche ; jusqu'à `warn` il annonce, puis il brûle
 var warn := WARN
+var blaze := BLAZE
 var side := 0.0                          # où il file pour regarder une seconde fois
 var twice := false
 var tries := 0                           # combien de fois reprise dans cette partie
@@ -143,15 +146,15 @@ func _gaze(dt: float) -> void:
 	if look > 0:
 		var was := look; look += dt
 		if was <= warn and look > warn: noise.emit(&"alarm")
-		if look > warn + BLAZE:
+		if look > warn + blaze:
 			look = 0
-			if twice: twice = false; side = 300.0 if eye.x > 800 else 1300.0; event.emit(&"again")
+			if twice: twice = false; side = 300.0 if eye.x > 800 else 1300.0; warn = WARN_AGAIN; blaze = BLAZE; event.emit(&"again")
 	elif side > 0:
 		eye.x = move_toward(eye.x, side, 1500 * dt)
-		if eye.x == side: side = 0; look = .0001; warn = WARN_AGAIN; noise.emit(&"spot")
+		if eye.x == side: side = 0; look = .0001; noise.emit(&"spot")
 	else:
 		eye.x += clampf(clampf(at.x, 300, 1300) - eye.x, -190 * dt, 190 * dt)
-		if _looked < LOOKS[part].size() and t >= LOOKS[part][_looked]: twice = _looked in TWICE[part] and tries < PITY; _looked += 1; warn = WARN; look = .0001; noise.emit(&"spot"); event.emit(&"look")
+		if _looked < LOOKS[part].size() and t >= LOOKS[part][_looked]: twice = _looked in TWICE[part] and tries < PITY; _looked += 1; warn = WARN; blaze = BLAZE; look = .0001; noise.emit(&"spot"); event.emit(&"look")
 	var want := 1.3 if look > warn else lerpf(DIM, .62, look / warn) if look > 0 else DIM
 	glare = lerpf(glare, want, 1 - exp(-dt * (16 if look > warn else 5)))
 
@@ -170,7 +173,9 @@ func _meet() -> void:
 		var r := Rect2(b.x, b.y, b.w, b.h).grow(R)
 		if b.ash > 0 or not r.has_point(at): continue
 		if lunge > 0 and b.art == RED:
-			panes.erase(b); broken += 1; lunge = maxf(lunge, .10); noise.emit(&"smash"); event.emit(&"broke"); continue
+			panes.erase(b); broken += 1; lunge = maxf(lunge, .10); noise.emit(&"smash"); event.emit(&"broke")
+			if part == ALL and look == 0 and side == 0: side = clampf(b.x + b.w / 2, 300, 1300); warn = HEARD.x; blaze = HEARD.y * (.5 if tries >= PITY else 1.0); event.emit(&"heard")      # il l'a entendue
+			continue
 		if b.art == GATE:
 			at.y = minf(at.y, r.position.y)
 			if lunge > 0 and b.y <= ASKED and at.x > CANCEL_X.x - R and at.x < CANCEL_X.y + R: out = true; panes.erase(b); noise.emit(&"smash"); event.emit(&"out"); return

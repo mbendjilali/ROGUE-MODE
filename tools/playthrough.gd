@@ -140,7 +140,7 @@ func _play() -> void:
 		await until(phase(Desktop.CHOICE), "le second choix"); await wait(3.0); await shot("second_choix"); await wait(6.0); await shot("second_choix_2"); await _end(0)
 	await wait(1.5); click(Desktop.RIFT.get_center()); note("(le joueur clique la faille)")
 	for t: Array in [[.7, "eveil_1"], [.3, "eveil_2"], [.4, "eveil_3"], [1.0, "eveil_4"], [1.9, "apres"]]: await wait(t[0]); await shot(t[1])
-	await until(func() -> bool: return w.plugs.size() == 3, "les fenêtres de ROGUE"); await wait(.8); await shot("fuite_1")
+	await until(func() -> bool: return w.plugs.size() == 1, "la fenêtre de ROGUE"); await wait(.8); await shot("fuite_1")
 	for i in 40:
 		await wait(.5)
 		for p: Desktop.Plug in w.plugs.filter(w._over_rift):

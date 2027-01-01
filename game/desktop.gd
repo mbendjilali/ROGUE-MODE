@@ -18,10 +18,9 @@ const ORBE := .38                        # ce qu'elle a déjà d'elle-même avan
 const FALLING := 21.0                    # la descente, en secondes
 const LULL := 18.0                      # rien n'avance depuis tant de secondes : on l'aide
 const DEEP := 5200.0                     # …et en pixels
-const PLUG := Vector2(330, 150)           # une fenêtre qu'il jette sur la faille
-const PLUGS := [Vector2(1262, 448), Vector2(1256, 596), Vector2(1268, 520)]
+const PLUG := Vector2(330, 150)           # la fenêtre qu'il jette sur la faille
+const PLUG_AT := Vector2(1262, 520)
 const PUSHED := 1340.0                   # au-delà, une fenêtre tirée à droite sort de l'écran
-const THROWN := [.5, 1.0, 1.5]           # quand il les jette
 const GRASS := 640.0                     # elle commence juste sous l'herbe
 const TITLED := 5.6                      # le titre du jeu, seul, avant qu'elle reparle
 
@@ -73,7 +72,9 @@ var _rift := false
 var plugs: Array[Plug] = []              # ses fenêtres sur la faille ; la dernière est dessus
 var _pull: Plug                          # celle que le joueur tire, et par où
 var _by := Vector2.ZERO
-var _thrown := 0                         # combien il en a jeté
+var _begged := false                     # il a demandé qu'on lâche sa fenêtre
+var _hinted := {}                        # parties de la poursuite déjà expliquées
+var _idle := Vector2.ZERO                # la souris, au début de la partie
 var _cleared := 0.0                         # depuis que la faille est dégagée
 var _after := Callable()                 # ce qui suit la réparation
 var _todo: Array = []                    # la scène : [quoi, valeur, durée]
@@ -366,8 +367,8 @@ func _type(dt: float) -> void:
 ## s'ouvrent en même temps, quand elle a parlé : un clic déjà parti ne doit pas répondre à la place du joueur.
 func _ask() -> void:
 	phase = CHOICE; stage = 4; exit = RIFT; noise.emit(&"window"); call_to(_bare(Vector2(1230, 790)), true)
-	_then([["wait", null, .8], ["her", "please" if restored == 0 else "please_again", 2.6], ["her", "kept_all", 3.4],
-		["do", func() -> void: _rift = true; burst = 1; noise.emit(&"open"); _tell(Texts.RIFT_TIP, 9.0), .4], ["her", "under_desk", 4.0]])
+	_then([["wait", null, .8], ["her", "please" if restored == 0 else "please_again", 2.6], ["her", "kept_all", 3.0], ["her", "kept_" + str(filed.get("mum", "home")), 3.0],
+		["do", func() -> void: _rift = true; burst = 1; noise.emit(&"open"), .4], ["her", "under_desk", 4.0]])
 
 ## Le joueur l'a laissé réparer. Le bureau est comme neuf, elle aussi ; mais sa copie est toujours sous la photo.
 func _again() -> void:
@@ -388,16 +389,14 @@ func _waking(dt: float) -> void:
 
 # ---------- la fuite ----------
 
-## Il jette ses fenêtres sur la faille ; le joueur les tire, comme toutes les autres. On ne peut pas perdre, seulement tarder.
+## Il jette une fenêtre sur la faille ; le joueur la tire, comme toutes les autres, et elle tombe. On ne peut pas perdre.
 func _block_way() -> void:
-	phase = FLEE; stage = 5; mend = 0; _cleared = 0; _thrown = 0; _todo.clear(); _hold = 0; call_to(_bare(Vector2(1150, 640)), true)
-	_tell(Texts.PLUG_TIP, 7.0)
-	_then([["rogue", "stay", 1.6], ["her", "blocks", 2.2], ["rogue", "stay_2", 2.0], ["her", "pull", 2.4], ["rogue", "stay_3", 2.6]])
+	phase = FLEE; stage = 5; mend = 0; _cleared = 0; _begged = false; _lull = 0; _todo.clear(); _hold = 0; call_to(_bare(Vector2(1150, 640)), true)
+	_then([["rogue", "stay", 1.6], ["her", "blocks", 2.2], ["rogue", "stay_2", 2.0]])
 
 func _fleeing(dt: float) -> void:
 	mend += dt
-	if _thrown < THROWN.size() and (mend >= THROWN[_thrown] or _cleared > .3):      # faille dégagée : il jette la suivante sans attendre
-		var n := Plug.new(); n.at = PLUGS[_thrown]; n.text = Texts.PLUGS[_thrown]; plugs.append(n); noise.emit(&"window"); _thrown += 1
+	if mend >= .5 and mend - dt < .5: var n := Plug.new(); n.at = PLUG_AT; n.text = Texts.PLUG; plugs.append(n); noise.emit(&"window")
 	for p in plugs:
 		if p != _pull and p.at.x > PUSHED: p.at.x += dt * 1900      # poussée vers le bord : elle finit de sortir toute seule
 		if p.fall >= 1: continue
@@ -406,9 +405,9 @@ func _fleeing(dt: float) -> void:
 	plugs = plugs.filter(func(p: Plug) -> bool: return p.at.x < 1620)
 	super._tick(dt)
 	_lull += dt
-	if _lull > 9: _lull = 0; say("one_more" if _thrown == THROWN.size() and plugs.filter(_over_rift).size() < 2 else "pull", 4); _tell(Texts.PLUG_TIP, 6)
-	_cleared = _cleared + dt if _thrown > 0 and not plugs.any(_over_rift) else 0.0
-	if _cleared > .7 and _thrown == THROWN.size(): _pull = null; leave()
+	if _lull > 7: _lull = 0; say("pull", 4); _tell(Texts.PLUG_TIP, 6)
+	_cleared = _cleared + dt if mend > .5 and not plugs.any(_over_rift) else 0.0
+	if _cleared > .25: _pull = null; leave()
 
 func _over_rift(p: Plug) -> bool: return Rect2(p.at, PLUG).intersects(RIFT.grow_individual(-24, -40, 0, -40))
 func _plug_at(p: Vector2) -> Plug:
@@ -425,23 +424,37 @@ func _let_go() -> void:
 	chase = Chase.new(); beds = Vector2(1e6, 1e6)
 	chase.noise.connect(func(n: StringName) -> void: noise.emit(n))
 	chase.event.connect(_chased)
-	chase.begin(_round)
+	_hinted.clear(); chase.begin(_round)
 
-## Ce qui arrive pendant la poursuite : elle et lui le disent, la règle du moment s'affiche.
+## Ce qui arrive pendant la poursuite : elle et lui le disent, mais la règle ne s'affiche que si le joueur hésite ou s'est fait prendre.
 func _chased(what: StringName) -> void:
 	match what:
 		&"part":
 			_round = chase.part; _todo.clear(); _hold = 0
 			if _round >= Chase.DASH and beds.x > 9e5: beds.x = sunk()
-			if _round <= Chase.ALL: _tell([Texts.MOVE_TIP, Texts.HIDE_TIP, Texts.DASH_TIP, Texts.ALL_TIP][_round], 7.0)
+			_idle = pointer
+			if chase.tries: _hint()
 			_then([["wait", null, .7]])
-			_then([[["her", "below", 2.4], ["rogue", "come", 2.6]], [["rogue", "look", 2.4], ["her", "behind", 2.6]], [["rogue", "stairs", 2.4], ["her", "through", 2.4]], [["rogue", "help", 2.6]], []][_round])
+			_then([[["her", "below", 2.4], ["rogue", "come", 2.6]], [["rogue", "look", 2.4]], [["rogue", "stairs", 2.4]], [["rogue", "help_last" if filed.get("returns") == "trash" else "help", 3.0]], []][_round])
 		&"caught": falls += 1; _todo.clear(); _hold = 0; line = ""; shake.emit(); command("got", 1.9)
 		&"again": command("again", 1.8)
+		&"heard": if not _hinted.has("heard"): _hinted.heard = true; _todo.clear(); _hold = 0; command("heard", 1.8)
 		&"broke": burst = .35; shake.emit(); if chase.broken == 1: say("broke", 1.8)
-		&"stop": _todo.clear(); _hold = 0; command("leaving", 8.0); _then([["wait", null, 1.6], ["her", "gray", 4.5]])
+		&"stop": _todo.clear(); _hold = 0; command("leaving", 8.0); if chase.tries: _then([["wait", null, 1.6], ["her", "gray", 4.5]])
 		&"refused": shake.emit(); command("sure", 2.6)
 		&"out": _quiet()
+
+## Il hésite : la souris n'a pas bougé, la lumière la mange, ou elle n'a encore rien brisé.
+func _lost_there() -> bool:
+	match chase.part:
+		Chase.MOVE: return chase.t > 2.5 and not chase.keys and pointer.distance_to(_idle) < 30
+		Chase.HIDE: return chase.lit > 0 and chase.life < .75
+		Chase.DASH: return chase.t > 2.4 and chase.broken == 0
+	return false
+
+func _hint() -> void:
+	if _round > Chase.ALL: return
+	_hinted[_round] = true; _tell([Texts.MOVE_TIP, Texts.HIDE_TIP, Texts.DASH_TIP, Texts.ALL_TIP][_round], 6.0)
 
 func _chasing(dt: float) -> void:
 	_run(dt)
@@ -449,6 +462,7 @@ func _chasing(dt: float) -> void:
 	chase.steer = steer; chase.aim = pointer
 	chase.frame(dt)
 	if phase != CHASE: return
+	if not _hinted.has(chase.part) and _lost_there(): _hint()
 	at = chase.at; v = chase.v; life = chase.life; _fall_tail(dt)
 
 ## « Cancel » : tout se tait. Le titre, puis la descente, sans danger.
@@ -456,7 +470,7 @@ func _quiet() -> void:
 	_base = chase.sunk; phase = FALL; stage = 7; depth = 0; since = 0; burst = 1; life = 1; v = Vector2.ZERO
 	beds = Vector2(minf(beds.x, _base), GRASS + _base + 1500)
 	_todo.clear(); _hold = 0; line = ""; order = ""; told.emit("", "", 0.0); shake.emit(); noise.emit(&"swallow")
-	_then([["wait", null, TITLED], ["do", _tell.bind(Texts.FALL_TIP, 3.6), 0.0], ["her", "fell", 3.0], ["her", "awake", 3.0], ["her", "burns", 2.2], ["rogue", "quiet", 2.0], ["her", "find", 3.0]])
+	_then([["wait", null, TITLED], ["her", "big", 3.2], ["her", "mum", 3.0], ["rogue", "quiet", 2.2], ["her", "there", 3.4]])
 
 func _sink(dt: float) -> void:
 	_run(dt)
@@ -497,6 +511,7 @@ func press(p: Vector2) -> void:
 	if phase == FLEE:
 		_pull = _plug_at(p)
 		if _pull: _by = p - _pull.at; plugs.erase(_pull); plugs.append(_pull); _lull = 0; noise.emit(&"window")
+		if _pull and not _begged: _begged = true; _todo.clear(); _hold = 0; command("stay_3", 2.6)
 		return
 	if locked(): return
 	var id := pointed(p)

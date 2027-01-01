@@ -185,10 +185,13 @@ func desk() -> void:
 	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la faille s'y ouvre (etape %d)" % w.phase)
 	click.call(Desktop.RIFT.get_center())
 	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
-	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 3), "il jette ses fenetres sur la faille")
+	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 1), "il jette une fenetre sur la faille")
 	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
 	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0)
 	check(asleep and w._rift and main.realm.alert > .5, "la faille passee, ROGUE plonge derriere elle")
+	w.chase.t = 3.0; w._idle = w.pointer; var stuck: bool = w._lost_there(); w._idle = w.pointer + Vector2(200, 0)
+	check(stuck and not w._lost_there() and w._hinted.is_empty(), "les aides se taisent, sauf pour qui ne bouge pas")
+	check(["home", "work", "trash"].all(func(f: String) -> bool: return Texts.DESK.has("kept_" + f)), "au moment du choix, elle rappelle ou l'on a range la lettre de Mum")
 	main.away = true; var then: float = w.chase.t; _pump(main, 1); var still: bool = w.chase.t == then; main.away = false
 	main.facade.debug.emit(); main.show_map(); _pump(main, .2)
 	check(still and main.fight == null and main.world == w and main.hud._banner != Texts.NO_MAP[0], "fenetre quittee : elle attend ; DEBUG et TAB ne coupent pas la poursuite")
@@ -255,6 +258,12 @@ func chase() -> void:
 			if l.blazing() and not was: burns.append(l.eye.x)
 			was = l.blazing()
 		check(burns.size() == 2 - pity and (pity or absf(burns[1] - burns[0]) > 400), ["son second regard vient de l'autre cote", "reprise quatre fois : il ne regarde plus qu'une fois"][pity])
+	var heard := []                      # les trois ensemble : la vitre s'entend, le passage ouvert non
+	for x: float in [640, 1280]:
+		var d := Chase.new(); d.begin(Chase.ALL); d._raise([0, Chase.RED, 640, 100]); d._done = 99; d.panes[0].y = 500; d.at = Vector2(x + 160, 430); d.aim = d.at + Vector2(0, 400); d.dash()
+		for i in 90: d.frame(DT)
+		heard.append([d.broken, d.look > 0 and absf(d.eye.x - 800) < 1])
+	check(heard == [[1, true], [0, false]], "briser une fenetre attire son regard au-dessus du trou ; le passage ouvert, non %s" % [heard])
 	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.aim = Vector2(800, 800); q.dash()
 	for i in 20: q.frame(DT)
 	check(q.at.y < q.panes[0].y and q.broken == 0, "une fenetre du bureau ne se brise pas")

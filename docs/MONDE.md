@@ -52,7 +52,7 @@ On s'évade en descendant. Chaque profondeur est une vraie pièce de l'ordinateu
 Le joueur connaît la corbeille depuis la première minute. Il ne sait pas ce qu'il y a au fond. **ROGUE n'y regarde jamais : pour lui, c'est déjà effacé.**
 
 **Ce que ça lui apporte**
-- **Le lieu se remplit de ce qu'il a fait.** Les lettres qu'il a jetées au début, les programmes qu'il a arrêtés dans la forêt : ils sont là, autour du feu, et ils lui parlent. Le jeu retient déjà ces choix, rien ne s'en sert encore.
+- **Le lieu se remplit de ce qu'il a fait.** Les lettres qu'il a jetées au début, les programmes qu'il a arrêtés dans la forêt : ils sont là, autour du feu, et ils lui parlent. Le jeu retient déjà ces choix ; seule la lettre de Mum revient pour l'instant, au bureau.
 - On y parle avec MODE 4 au calme, on équipe ses add-ons à l'établi, on relit les traces sur l'étagère.
 - On y tombe par une trappe, on en repart par le Bus : c'est le raccourci entre les profondeurs.
 
