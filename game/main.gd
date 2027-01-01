@@ -138,7 +138,6 @@ func show_map() -> void:
 	if world is Desktop: hud.announce(Texts.NO_MAP[0], Texts.NO_MAP[1], 2.6); return
 	if world is Socket: hud.announce(Texts.NO_MAP_HERE[0], Texts.NO_MAP_HERE[1], 2.6); return
 	if world: hud.show_map(hud.open != &"map")
-	get_viewport().gui_release_focus()
 
 ## Plein écran : l'image remplit l'écran, le moniteur disparaît.
 func set_full(on: bool) -> void:

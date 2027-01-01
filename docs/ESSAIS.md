@@ -6,6 +6,24 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Retour de Moussa en jouant, commentaire audio, 1er janvier 2027 : de l'installation à la chute
+Plaisent : les crédits B&Mo et leur musique, le menu, la lettre qui sort de la corbeille, le tunnel de dossiers, l'image du grand œil.
+| Ce que dit Moussa | Cause | Suite |
+|---|---|---|
+| Son prénom, Entrée, et le jeu s'éteint | Bug : la touche POWER, cliquée, gardait le clavier | **Corrigé** |
+| Pas de plein écran avant le réveil | Il existait au menu, sans icône | **Corrigé** : l'icône est là dès le menu |
+| Installation statique ; toujours pas de vidéo de B&Mo | Conception | [P] Une publicité B&Mo de 1997 pendant l'installation |
+| Ramasser les lettres ennuie, tout est statique sur le bureau | Conception | [P] Trois lettres, trois petites scènes animées |
+| La corbeille est un tunnel, les autres dossiers non ; et la sortie est à droite | Conception | [P] On s'enfuit par la corbeille |
+| Le premier regard de ROGUE paraît aléatoire ; la lettre de Mum revient sans raison | Compréhension : c'était son premier oubli | [P] L'hésitation au-dessus de la corbeille le provoque, et l'oubli en découle |
+| « Restore » ne sert à rien et fait tout refaire | Conception | [P] Une courte scène, puis retour au choix |
+| Le grand œil et l'écran de chute sont statiques | Image | [P] L'œil vit : il cherche, cligne, s'approche |
+| Laisse, clic et ZQSD déplacent tous MODE 4 | Conception : trois commandes pour un geste | [P] ZQSD et Espace seulement. Annule le fil bleu [D] |
+| La chute n'a pas le même angle que le fond | Image : MODE 4 et les fenêtres sont à plat, le fond est vu de haut | [P] Tout dans la même perspective |
+| « Can » en bouclier : n'aime pas du tout | Décision de Moussa | À retirer |
+| Le fil coupé, la souris qui fonce, le flottement, Espace pour la prendre : rien compris | Conception | [P] Scène retirée. Épée et bouclier trouvés dans la clairière |
+| Les câbles disparaissent, puis une vue de haut qui aurait dû être la première | Conception : la caméra arrive au ras des arbres, remonte, puis replonge | [P] On sort du tunnel tout en haut, et on ne fait plus que descendre |
+
 ## Contrôle du testeur sur la traversée, 1er janvier 2027
 Cinq problèmes, tous corrigés avant la livraison.
 | Problème | Correction |

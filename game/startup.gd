@@ -16,6 +16,7 @@ const INK := Color("#160b10")
 const DARK := Color("#241620")
 const PAPER := Color("#e9e2da")
 const AMBER := Color("#ffc65a")
+const Hud := preload("res://hud.gd")
 const ORANGE := Color("#ec6a33")
 const GREY := Color("#b9aca6")
 const ROW := Rect2(440, 330, 720, 54)    # la première ligne du menu
@@ -101,16 +102,21 @@ func _primary() -> bool: return page not in [COPY, WAKE] and (page != DEAL or ag
 func _can_back() -> bool: return page in [HELLO, NAME, DEAL]
 
 func pointing() -> bool:
+	if _corner(): return true
 	match state:
 		OFF: return true
 		MENU: return rows().any(func(id: StringName) -> bool: return _row(rows().find(id)).has_point(_at))
 		SETUP: return _primary() and NEXT.has_point(_at) or _can_back() and BACK.has_point(_at) or page == DEAL and CHECK.has_point(_at)
 	return false
 
+## Sur l'icône du plein écran, à sa place dans tout le jeu.
+func _corner() -> bool: return state in [MENU, SETUP] and Hud.FULL.has_point(_at)
+
 func pointer(kind: String, p: Vector2) -> void:
 	_at = p
 	if state == MENU: for i in rows().size(): if _row(i).has_point(p) and kind != "out": _select(i)
 	if kind != "down": return
+	if _corner(): chosen.emit(&"full", 0); return
 	match state:
 		OFF: _light()
 		POST, LOGO: if t > .4 and saved: menu()      # la première fois, on les regarde
@@ -175,6 +181,7 @@ func _draw() -> void:
 		LOGO: _film()
 		MENU: _menu()
 		SETUP, GONE: _setup()
+	if state in [MENU, SETUP]: Hud.corners(self, ORANGE if _corner() else Color("#e8dfd3"), full)
 
 func _logo(p: Vector2, k: float) -> void:
 	draw_rect(Rect2(p, Vector2(40, 40) * k), ORANGE); draw_rect(Rect2(p + Vector2(8, 8) * k, Vector2(24, 15) * k), INK)

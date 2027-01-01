@@ -98,7 +98,7 @@ func build(picture: Texture2D) -> void:
 	volume = HSlider.new()
 	volume.size = Vector2(104, 44)
 	volume.position = Vector2(reset_key.position.x - 12 - 104, y)
-	volume.accessibility_name = Texts.VOLUME
+	volume.accessibility_name = Texts.VOLUME; volume.focus_mode = FOCUS_NONE
 	volume.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	var none := ImageTexture.create_from_image(Image.create_empty(5, 44, false, Image.FORMAT_RGBA8))
 	for n in ["grabber", "grabber_highlight", "grabber_disabled"]: volume.add_theme_icon_override(n, none)
@@ -119,7 +119,7 @@ func build(picture: Texture2D) -> void:
 func _key(label: String, x: float, does: Signal) -> Key:
 	var k := Key.new(label, FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 26)
 	k.position = Vector2(x, HOLLOW.end.y + 6)
-	k.accessibility_name = label
+	k.accessibility_name = label; k.focus_mode = FOCUS_NONE      # cliquée, elle garderait le clavier : Entrée la rappuierait
 	k.pressed.connect(does.emit)
 	add_child(k)
 	return k
@@ -141,13 +141,10 @@ func place(origin: Vector2, k: float, room: Vector2) -> void:
 
 func say(t: String) -> void: _spoken.text = t
 
-## En combat, les touches ne prennent plus le clavier : espace et les flèches servent à MODE 4.
 func set_fighting(on: bool) -> void:
 	fighting = on; _night = 0.0
 	debug_key.latched = on
 	_case.material.set_shader_parameter("spill", Vector3(1, .16, .10) if on else DAY)
-	get_viewport().gui_release_focus()
-	for c: Control in [world_key, debug_key, reset_key, power_key, volume]: c.focus_mode = FOCUS_NONE if on else FOCUS_ALL
 	screen.mouse_default_cursor_shape = CURSOR_CROSS if on else CURSOR_ARROW
 
 ## Avant le bureau : la lueur de l'écran (0, éteint), et le voyant (1, allumé), qui bat pour qu'on appuie.

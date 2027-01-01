@@ -79,7 +79,9 @@ func start() -> void:
 	click.call(row.call(&"volume") + Vector2(208, 0)); check(absf(main.facade.volume.value - 58) < 3, "le volume se regle : %d" % main.facade.volume.value)
 	key.call(KEY_UP); key.call(KEY_UP); key.call(KEY_ENTER); _pump(main, .2)
 	check(s.state == Startup.SETUP and s.page == Startup.HELLO, "New game : l'installation, au clavier")
-	key.call(KEY_ENTER); s._next(); check(s.page == Startup.NAME, "un double clic ne saute pas la page du nom")
+	for i in 2: var was: bool = main.facade.full; click.call(Vector2(1574, 18)); check(main.facade.full != was and s.page == Startup.HELLO, "le plein ecran se change pendant l'installation")
+	main.facade.power_key.grab_focus()      # comme apres un vrai clic sur POWER
+	var up := InputEventKey.new(); up.keycode = KEY_ENTER; key.call(KEY_ENTER); root.push_input(up); s._next(); check(s.state == Startup.SETUP, "Entree valide le nom, sans appuyer sur POWER"); check(s.page == Startup.NAME, "un double clic ne saute pas la page du nom")
 	for c in "Mia1": key.call(KEY_A, c)
 	key.call(KEY_BACKSPACE); for i in 20: key.call(KEY_M, "m")
 	check(s.typed.length() == Startup.LONGEST and s.typed.begins_with("Miam") and main.facade.volume.value > 0, "le nom s'ecrit, douze lettres au plus")

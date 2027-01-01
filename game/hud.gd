@@ -181,13 +181,17 @@ func _draw_bar() -> void:
 		_rect(MENU_X[hot] - 10, 3, _wide(Texts.MENU[hot], 22) + 20, 30, ORANGE * _tint)
 		_text(Texts.MENU[hot], MENU_X[hot], 19, 22, Color("#2a0d14"), TITLE)
 	var c := (ORANGE if FULL.has_point(_at) else Color("#e8dfd3")) * _tint
+	corners(self, c, full)
+	_draw_battery()
+
+## L'icône du plein écran : quatre coins, vers le dehors ou vers le dedans.
+static func corners(on: CanvasItem, c: Color, inward: bool) -> void:
 	var r := FULL.grow_individual(-6, -4, -6, -4)
-	for i in 4:                          # quatre coins, vers le dehors ou vers le dedans
+	for i in 4:
 		var d := Vector2(1 if i % 2 == 0 else -1, 1 if i < 2 else -1)
 		var p := r.get_center() - d * r.size / 2
-		if full: p += d * Vector2(6, 5); d = -d
-		draw_line(p, p + Vector2(d.x * 6, 0), c, 2); draw_line(p + Vector2(0, -d.y), p + Vector2(0, d.y * 5), c, 2)
-	_draw_battery()
+		if inward: p += d * Vector2(6, 5); d = -d
+		on.draw_line(p, p + Vector2(d.x * 6, 0), c, 2); on.draw_line(p + Vector2(0, -d.y), p + Vector2(0, d.y * 5), c, 2)
 
 ## La batterie d'un puzzle, ou la vie de MODE 4 en combat. La prochaine barre dépensée clignote.
 func _draw_battery() -> void:

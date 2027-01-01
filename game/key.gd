@@ -20,4 +20,3 @@ func _draw() -> void:
 	var y := 4.0 if down else 0.0
 	var w := FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string(FONT, Vector2((size.x - w) / 2, y + size.y / 2 + (FONT.get_ascent(14) - FONT.get_descent(14)) / 2), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#241d1a"))
-	if has_focus(true): draw_rect(Rect2(-5, y - 5, size.x + 10, size.y + 10), Color("#ffd9b8"), false, 2)
