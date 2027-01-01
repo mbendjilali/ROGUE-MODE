@@ -1,6 +1,6 @@
 # Plan : refaire l'ouverture, du bureau à la forêt
 
-1er janvier 2027. Écrit en directeur artistique et en scénariste, d'après le retour de Moussa et le [rapport du joueur exigeant](retour-test/joueur-exigeant-1.md). **Tout est [P]** tant que Moussa n'a pas tranché. Rien n'est codé.
+1er janvier 2027. Écrit en directeur artistique et en scénariste, d'après le retour de Moussa et le [rapport du joueur exigeant](retour-test/joueur-exigeant-1.md). **Les quatre idées sont [D]** depuis le 1er janvier 2027, ainsi que la fin de la chute : la forêt vue de très haut, les niveaux du dessous si possible, le titre et les crédits. Le reste est [P]. Le détail, plan par plan, est dans le [storyboard](STORYBOARD.md), **qui l'emporte en cas de différence**. Rien n'est codé.
 
 ## Ce qui ne va pas, en une phrase
 **Le jeu est bon quand il écrit, et retombe quand il donne la main.** Entre deux lieux, il change de fond d'écran au lieu de nous faire traverser quelque chose.
@@ -70,7 +70,7 @@ Le décor est validé [D] et ne bouge pas. Ce qui manque, ce sont des raisons de
 ## L'ordre
 | Lot | Contenu | Ce que Moussa juge |
 |---|---|---|
-| **0. Les images** | Quatre tableaux au style du jeu : la corbeille-gouffre, le fil dans la faille, les racines, la forêt vue d'en haut | Est-ce le bon voyage ? Aucun code avant son oui |
+| **0. Les images et le storyboard** [D] | Peints et écrits, à valider : quatre tableaux et quatorze plans | Est-ce le bon voyage ? Aucun code avant son oui |
 | **1. La traversée** | Faille, fil, trois lieux, bascule de caméra, atterrissage | « J'ai compris où je vais » |
 | **2. Les armes** | Curseur volé, morceau de fenêtre, clairière, première Sentinelle | « On m'a appris à me battre » |
 | **3. Le bureau** | Trois gestes, l'œil qu'on attire, le premier oubli | « Je ne m'ennuie plus » |
@@ -84,4 +84,4 @@ La traversée passe avant le bureau : c'est elle qui fixe les idées que le bure
 - **Son robot bloqué** devant Scheduler, et près de Recall : Moussa a passé Scheduler. À vérifier au lot 4, sans en faire un défaut aujourd'hui.
 
 ## Risque
-La bascule de caméra est le point le plus incertain : la forêt n'a encore jamais été affichée entière et animée. Un essai technique se fait au début du lot 1. S'il échoue, la forêt vue d'en haut sera une image peinte qui se fond dans la vraie.
+La bascule de caméra était le point le plus incertain. `tools/traversee/survol.gd` affiche la vraie forêt entière, en image fixe : reste à la mesurer en mouvement, au début du lot 1. Si c'est trop lent, la vue d'en haut sera une image qui se fond dans la vraie.

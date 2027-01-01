@@ -4,6 +4,7 @@ paths:
   - "game/depths.tscn"
   - "tools/monde/**"
   - "tools/paroxysme/**"
+  - "tools/traversee/**"
   - "docs/monde/**"
 ---
 # Plans et essais hors du jeu
@@ -16,8 +17,10 @@ paths:
 - QUARANTINE (`boot.gd`) : `_block` le mur, `version()` le numéro de chaque cellule, `_mode` et `_lame` les prisonniers (images de 24 × 28 points), `_cage` les quatre cages, `_tower_` le mirador, `_handler` et `_crawl` les gardiens. `mood.mono` : le noir et blanc, moitié dans `screen.gdshader` (avant MODE 4, qui reste bleue), moitié dans `post.gdshader`. Poser tout ce qui est fixe avant `_tower_()` : après le premier `done()`, une boîte part avec l'objet mobile suivant. `aura` large autour du mirador le brûle.
 - L'essai des hauteurs (`tools/volumes/`), remplacé par `game/forest.gd`, est au commit `6fdfe16`.
 - `tools/paroxysme/` : la planche de ROGUE paroxysmique, 3 s (commande en tête de `planche.gd`). `rogue.gdshader` le sculpte en 536 × 302 (clarté, matière, distance), `points.gdshader` le peint au style du jeu. Réservé à l'affrontement final [D] : rien n'en est repris ailleurs, et on n'y touche plus une fois accepté.
+- `tools/traversee/` : les quatre tableaux de la traversée (`docs/propositions/traversee-*.png`, `docs/STORYBOARD.md`). `survol.gd` photographie d'abord la forêt entière et les autres lieux dans un dossier, puis `tableaux.gd` les lit et peint. Images fixes, hors du jeu ; commandes en tête de fichier.
 
 ## Pièges déjà rencontrés
+- Shader : un `uniform` ne peut pas porter le nom d'un paramètre d'un `.gdshaderinc` inclus (« Redefinition »).
 - Une hauteur se lit à une falaise vue de face, haut de l'écran vers le haut. Vue de dessus, une marche n'est qu'un trait.
 - Un feuillage posé au sol fait une boule : lever la couronne et montrer le tronc.
 - `forest.gd` : `_done()` doit vider ses tableaux, sinon chaque objet mobile emporte tout le décor d'avant.
