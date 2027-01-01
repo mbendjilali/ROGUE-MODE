@@ -290,3 +290,6 @@ Plaisent : l'écran B&Mo et le menu de démarrage. Tout le reste est à reprendr
 | Des combats sans avoir appris les gestes | Chaque geste s'apprend avant le danger |
 | Peu d'exploration : dix minutes au plus en faisant n'importe quoi | Plus de matière en forêt |
 | Le joueur exigeant ne l'est pas assez : « du x10 » | Fiche durcie : il part de « non », note chaque domaine, juge les transitions |
+
+## Le joueur exigeant durci, du bureau à la forêt, 1er janvier 2027
+Il demanderait le remboursement. Spectacle 4, ennui 3, clarté 3, jeu 3, décor 5, personnages 6 (7 = ses jeux). Rapport entier : `retour-test/joueur-exigeant-1.md`. Il avait vu le retour de Moussa dans son contexte : là où ils sont d'accord, ce n'est pas un second avis indépendant. Suite proposée : `PLAN-OUVERTURE.md` [P].
