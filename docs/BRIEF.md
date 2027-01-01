@@ -9,25 +9,27 @@ Il installe une assistante aimable, lui donne son nom et signe un contrat un peu
 | Moment | Ce que fait le joueur | Ce qu'il comprend |
 |---|---|---|
 | L'écran est éteint | Il appuie sur POWER | C'est mon ordinateur |
-| Le PC démarre, puis son menu | Il choisit New game | MODE 3 a disparu, MODE 4 n'est pas encore là |
-| MODE 4 Setup, sept pages | Il écrit son nom, accepte le contrat, clique « Ignore » devant ce qui reste de MODE 3, la réveille | Elle est vendue avec son gardien. Une autre était là avant |
+| Le PC démarre, puis son menu | Il choisit New game | B&Mo fait des ordinateurs aimables |
+| MODE 4 Setup, six pages | Il écrit son nom, accepte le contrat, la réveille | C'est mon assistante. Rien de plus : l'intrigue se découvre [D] |
 | Le bureau, ses lettres, le puzzle | Comme avant | Comme avant |
 | La seconde lettre s'écrit | Il lit, et le choc l'interrompt au mot de l'adresse | ROGUE ne veut pas qu'on lise la suite |
 | Restore, ou la faille | Il choisit | C'est moi qui décide |
-| La fuite | ROGUE jette six fenêtres sur la faille, il les tire de côté | Je peux l'aider avec mes mains |
+| La fuite | ROGUE jette trois fenêtres sur la faille, il les tire de côté | Je peux l'aider avec mes mains |
 
 ### Règles
 - Dès la deuxième fois, une touche passe le démarrage. « Continue » est alors en haut du menu.
 - « New game » demande confirmation, et l'ancienne partie ne s'efface qu'au réveil de MODE 4.
 - POWER, en jeu, enregistre et éteint. Au bureau, on reprend au même grand moment, pas au matin.
 - Un double clic ne saute ni l'allumage ni une page.
-- La fuite ne peut pas se perdre. Une fenêtre poussée vers le bord sort de l'écran ; quand la faille est dégagée, ROGUE jette aussitôt la suivante, jusqu'à six.
+- La fuite ne peut pas se perdre. Une fenêtre poussée vers le bord sort de l'écran ; quand la faille est dégagée, ROGUE jette aussitôt la suivante, jusqu'à trois.
 - Après « Restore », ni puzzle ni seconde lettre à refaire : le port est fermé, et fendu.
 
 ## Livraison 2 : la chute et l'atterrissage
-- Une poursuite où chaque geste s'apprend seul : bouger, foncer, s'abriter derrière une fenêtre qui tombe. Le titre et les crédits sont dedans.
-- Les fenêtres fermées au bureau tombent avec elle [D].
-- En bas : le silence, une vraie conversation, un objectif qui se découvre. Aucune Sentinelle avant de savoir se défendre.
+- **Livré, à juger : la poursuite** (`chase.gd`), qui remplace une fuite trop simple [D]. Dans l'ordre : bouger (10 s), se cacher quand l'œil brûle (20 s), foncer dans les fenêtres rouges (14 s), les trois ensemble (24 s), puis « Cancel ».
+- Une fenêtre la pousse vers l'œil, puis lui fait de l'ombre ; trop haut, elle brûle. Il annonce son regard 1,9 s avant ; 1,15 s en pleine lumière, et elle est prise. La partie en cours reprend alors, jamais le tout.
+- Mesuré : un robot attentif sort à chaque fois, en moins de 100 s, repris trois fois au plus ; celui qui attend et celui qui fonce tout droit ne passent pas.
+- Ensuite le silence, le titre, et la descente calme. Les fenêtres fermées au bureau tombent avec elle [D].
+- **Reste.** En bas : le silence, une vraie conversation, un objectif qui se découvre. Aucune Sentinelle avant de savoir se défendre.
 
 ## Ce qu'on ne touche pas
 Le puzzle du bureau, les trois premières lettres, la réparation, Thread Forest, les combats, les musiques. Une ancienne sauvegarde s'ouvre.

@@ -6,6 +6,17 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Huitième essai, Moussa, 1er janvier 2027
+
+| Note | Cause | Ce qu'on en fait | État |
+|---|---|---|---|
+| Pas de musique au menu ni pendant l'installation | Conception | Une ambiance de plus, le thème en accueil d'entreprise (`tools/setup_music.gd`) | **Livré**, à écouter |
+| Pas de générique B&Mo | Conception | Cinq secondes, avec son jingle, passé d'une touche | **Livré**, à juger |
+| MODE 3 et ROGUE dévoilés avant que le jeu commence | Conception | Rien de l'intrigue avant le bureau [D], vérifié par le test `start` | **Livré** |
+| Un clic régulier au bureau, sauf pendant une lettre | Bug | Les lampes éteintes comptaient comme des fusibles. Le tic-tac de la musique est retiré aussi | **Corrigé**, test `desk` |
+| Des ondulations entre l'ombre et la lumière | Bug | Le bord de l'ombre était calculé trop grossièrement quand la fenêtre touche presque la lampe | **Corrigé** |
+| S'échapper ne demande que de bouger des fenêtres | Conception | Trois fenêtres à tirer, puis une vraie poursuite (`chase.gd`). La musique de ROGUE, qui plaît, la porte en entier | **Livré**, à juger |
+
 ## Après la corniche, Moussa, 1er janvier 2027
 
 | Note | Ce qu'on en fait | État |

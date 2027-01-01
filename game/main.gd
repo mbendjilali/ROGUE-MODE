@@ -479,6 +479,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_F11: set_full(not facade.full)
 		KEY_ESCAPE when facade.full: set_full(false)
 		KEY_SPACE when fight: fight.rush()
+		KEY_SPACE when world is Desktop: world.lunge()
 		KEY_E when fight: fight.unleash()
 		KEY_ENTER, KEY_KP_ENTER when world: if world.modal: _again()      # pas ESPACE : on le martèle pendant le combat, et tout serait effacé
 		KEY_ENTER, KEY_KP_ENTER when fight: if arena.ended(): fight.start()

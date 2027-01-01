@@ -2,7 +2,7 @@
 
 Jeu : voir `docs/DESIGN.md` (les repères [D] sont des décisions de Moussa, ne pas les changer sans lui demander). Ordre de travail : `docs/ROADMAP.md`.
 
-Le jeu a été refondu le 29 décembre 2026 : MIA est devenue MODE 4 (« elle »), l'antivirus ROGUE, l'entreprise B&Mo. Il s'ouvre sur un écran éteint et l'installation de MODE 4 (`startup.gd`), puis le bureau (`desktop.gd`), passe à la grande carte, Thread Forest (`world.gd`), dont la porte mène au colisée du Gatekeeper (`socket.gd`), et la touche DEBUG ouvre une arène de combat. Les anciens niveaux (bureau, nuit, forêt par écrans) et leur solveur ont été retirés : ils sont au repère git `anciens-niveaux`.
+Le jeu a été refondu le 29 décembre 2026 : MIA est devenue MODE 4 (« elle »), l'antivirus ROGUE, l'entreprise B&Mo. Il s'ouvre sur un écran éteint et l'installation de MODE 4 (`startup.gd`), puis le bureau (`desktop.gd`) et la poursuite dessous (`chase.gd`), passe à la grande carte, Thread Forest (`world.gd`), dont la porte mène au colisée du Gatekeeper (`socket.gd`), et la touche DEBUG ouvre une arène de combat. Les anciens niveaux (bureau, nuit, forêt par écrans) et leur solveur ont été retirés : ils sont au repère git `anciens-niveaux`.
 
 ## Travailler avec Moussa
 - Répondre en français, court et clair. Le texte du jeu, lui, est en anglais.
@@ -44,7 +44,7 @@ Un piège nouveau s'écrit dans la fiche de son sujet ; ici seulement s'il conce
 Le jeu est un projet Godot 4.8 dans `game/`. Aucun navigateur : c'est une décision de Moussa.
 - Jouer : `godot --path game`, ou double-clic sur `Jouer.bat`.
 - Après avoir ajouté un fichier ou un `class_name` : `godot --headless --path game --import`.
-- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `start`, `desk`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high`, `ledge` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
+- Tests : `godot --headless --path game -s tests/test.gd`, avec `-- rules`, `start`, `desk`, `chase`, `mess`, `screen`, `fight`, `knots`, `finds`, `eye`, `gate`, `life`, `high`, `ledge` ou `stress` pour n'en lancer qu'un. Les lancer tous en même temps : 20 s.
 - Ouverture jouée toute seule, de l'écran éteint à la forêt, avec une photo à chaque moment et tout ce qui s'affiche dans `recit.txt` : `godot --path game --audio-driver Dummy --windowed --position 9000,9000 -s "$PWD/tools/playthrough.gd" -- <dossier absolu>`, 30 s. Ajouter `restore` pour le joueur qui laisse réparer MODE 4 ; `--headless` pour le récit sans les photos.
 - Node n'est pas installé : celui de VS Code convient, `ELECTRON_RUN_AS_NODE=1 Code.exe tools/knots.js`.
 - Pour une capture sans bruit ni fenêtre par-dessus l'écran de Moussa : `--audio-driver Dummy --windowed --position 9000,9000`.

@@ -1,0 +1,28 @@
+class_name Diver
+## Un joueur attentif, pour la poursuite : il fonce dans la fenêtre rouge la plus proche, se met à l'ombre quand l'œil regarde,
+## et finit par « Cancel ». Rend vrai quand il fonce. Sert aux tests et à tools/playthrough.gd.
+
+static func play(c: Chase) -> bool:
+	c.keys = false
+	var below: Array = c.panes.filter(func(b: Chase.Pane) -> bool: return b.y > c.at.y and b.art >= Chase.RED)
+	below.sort_custom(func(a: Chase.Pane, b: Chase.Pane) -> bool: return a.y < b.y)
+	if below and not (c.look > 0 and c.panes.any(func(b: Chase.Pane) -> bool: return b.y < c.at.y and not c.burnt(b))):
+		var y: float = below[0].y
+		if below[0].art == Chase.GATE:
+			c.aim = Vector2(1170, maxf(300, y - 60))
+			if absf(c.at.x - 1170) > 60 or y - c.at.y > 200: return false
+			c.aim = Vector2(1170, y + 60); return true
+		var reds := below.filter(func(b: Chase.Pane) -> bool: return b.y < y + 10 and b.art == Chase.RED)
+		reds.sort_custom(func(a: Chase.Pane, b: Chase.Pane) -> bool: return absf(a.x + 160 - c.at.x) < absf(b.x + 160 - c.at.x))
+		var x: float = reds[0].x + 160
+		c.aim = Vector2(x, maxf(260, y - 70))
+		if absf(c.at.x - x) > 90 or y - c.at.y > 190: return false
+		c.aim = Vector2(c.at.x, y + 200); return true
+	var best := c.at; var cost := 1e9
+	for i in range(1, 32): for j in range(6, 17):
+		var p := Vector2(i * 50, j * 50)
+		if c.panes.any(func(b: Chase.Pane) -> bool: return Rect2(b.x, b.y - 60, b.w, b.h + 60).grow(24).has_point(p)): continue
+		var k := p.distance_to(c.at) + (0.0 if c.look == 0 or c.shaded(p) and c.shaded(p + Vector2(30, 0)) and c.shaded(p - Vector2(30, 0)) else 3000.0) + absf(p.y - 560) * .3
+		if k < cost: cost = k; best = p
+	c.aim = best
+	return false

@@ -1,7 +1,7 @@
 extends SceneTree
-## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
+## Tests du jeu, sans affichage : godot --headless --path game -s tests/test.gd [-- rules|start|desk|chase|mess|screen|fight|knots|finds|eye|gate|life|high|ledge|stress]
 ## rules : l'ombre, ligne par ligne et point par point. desk : le bureau du début, joué à la souris jusqu'à la forêt.
-## mess : le même, au hasard. start : l'écran éteint, le menu du jeu, l'installation.
+## chase : la poursuite, sans écran, jouée par des robots. mess : le même, au hasard. start : l'écran éteint, le menu du jeu, l'installation.
 ## screen : menus, plein écran, carte, nouvelle partie. fight : les règles du combat, puis souris et clavier dans l'arène.
 ## knots : les puzzles de la grande carte, joués à la souris avec la solution de threads.json. finds : traces, fusible,
 ## programmes, dossiers, patrouille. eye : l'appel, le clavier, l'œil, la poursuite. gate : la sortie, le mini-boss, la sauvegarde.
@@ -14,7 +14,7 @@ func _initialize() -> void: run.call_deferred()
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
-	var all := {rules = rules, start = start, desk = desk, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
+	var all := {rules = rules, start = start, desk = desk, chase = chase, mess = mess, screen = screen, fight = fight, knots = knots, finds = finds, eye = eye, gate = gate, life = life, high = high, ledge = ledge, stress = stress}
 	for k: String in all: if only.is_empty() or k in only: await all[k].call()
 	print("ECHEC" if failed else "TOUT EST BON")
 	quit(1 if failed else 0)
@@ -99,11 +99,11 @@ func start() -> void:
 	check(not s.on() and main.world is not Desktop and main.hud.visible, "Continue : la foret")
 	main.facade.debug.emit(); _pump(main, .5); main.facade.power.emit(); _pump(main, .5); check(main.fight == null and s.state == Startup.OFF, "POWER arrete aussi un combat")
 	key.call(KEY_ENTER); _pump(main, .5); key.call(KEY_ENTER); key.call(KEY_ENTER); _pump(main, 1.5); check(main.world != null and not s.on(), "et l'on revient")
-	for stage in 7:                      # éteinte pendant l'ouverture : elle reprend au même moment
+	for stage in 8:                      # éteinte pendant l'ouverture : elle reprend au même moment
 		main._kept.erase("desk"); main._kept.desk = {done = false, filed = {welcome = "work", mum = "home", returns = "trash", wet = "home"}, restored = 0, stage = stage}
 		main._before(s.menu); key.call(KEY_ENTER); _pump(main, 3.5)
 		var w: Desktop = main.world
-		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.FALL]][stage], "reprise %d : phase %d" % [stage, w.phase])
+		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.CHASE], [Desktop.FALL]][stage], "reprise %d : phase %d" % [stage, w.phase])
 		main._save_records(); check(int(main._kept.desk.stage) == stage and await _finish(main, w), "et l'ouverture se finit")
 	for k in 120:                        # n'importe quoi : jamais d'erreur, et l'on arrive toujours quelque part
 		if not s.on(): main._turn_off()
@@ -185,9 +185,18 @@ func desk() -> void:
 	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la faille s'y ouvre (etape %d)" % w.phase)
 	click.call(Desktop.RIFT.get_center())
 	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
-	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 6), "il jette ses fenetres sur la faille")
+	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 3), "il jette ses fenetres sur la faille")
 	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
-	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.FALL, 4.0)
+	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0)
+	check(asleep and w._rift and main.realm.alert > .5, "la faille passee, ROGUE plonge derriere elle")
+	var parts := {}; asleep = until.call(func() -> bool:
+		if w.phase == Desktop.CHASE:
+			parts[w.chase.part] = true
+			var dives := Diver.play(w.chase); _mouse(main, w.chase.aim)
+			if dives: _button(main, w.chase.aim, true); _button(main, w.chase.aim, false)
+		return w.phase == Desktop.FALL, 150.0) and parts.size() == 5 and w.chase.broken >= 3
+	_pump(main, .2); check(w.memo().stage == 7 and main.realm.alert < 1, "a la souris : elle se cache, brise ses fenetres, et Cancel marche enfin (%d brisees)" % w.chase.broken)
+	_pump(main, 1)
 	_mouse(main, Vector2(300, 500)); _pump(main, 4)
 	check(asleep and absf(w.at.x - 300) < 40 and w.sunk() > Desktop.GRASS, "puis elle tombe sous le bureau, et suit la souris")
 	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
@@ -202,6 +211,34 @@ func desk() -> void:
 	w.held = -1; var free := range(4).all(func(i: int) -> bool: return w.legal(i, w.wins[i].x + 10, w.wins[i].y) or w.legal(i, w.wins[i].x - 10, w.wins[i].y))
 	check(free, "les quatre fenetres se deplacent des le debut")
 	main.queue_free()
+
+## La poursuite : un joueur attentif passe d'où qu'il parte ; celui qui attend, ou qui fonce sans regarder, non.
+func chase() -> void:
+	for kind in 3:
+		var outs := 0; var most := 0.0; var falls := [0]; var at_part := []
+		for s in 3:
+			var c := Chase.new(); var t := 0.0
+			c.event.connect(func(e: StringName) -> void: falls[0] += int(e == &"caught"))
+			c.begin(0); c.at.x = [800, 300, 1300][s]
+			while not c.out and t < 120:
+				t += DT
+				match kind:
+					0: if Diver.play(c): c.dash()
+					1: c.aim = Vector2(c.at.x, 430)
+					2: c.aim = Vector2([800, 300, 1300][s], 860); if int(t * 60) % 20 == 0: c.dash()
+				c.frame(DT)
+			outs += int(c.out); most = maxf(most, t); at_part.append(c.part)
+		if kind == 0: check(outs == 3 and most < 100 and falls[0] <= 3, "l'attentif sort trois fois sur trois, en %d s au plus, repris %d fois" % [most, falls[0]])
+		else: check(outs == 0, "%s ne passe pas (parties %s)" % [["", "attendre", "foncer tout droit"][kind], at_part])
+	var g := Chase.new(); g.begin(Chase.CANCEL); g.panes.clear(); g._raise([0, Chase.GATE, 0, 92]); g._done = 99; g.panes[0].y = 500; g.at = Vector2(500, 440); g.dir = Vector2.DOWN; g.lunge = .2
+	for i in 20: g.frame(DT)
+	var held := not g.out and g.at.y < 500
+	g.at = Vector2(1170, 400); g.rest = 0; g.aim = Vector2(1170, 800); g.dash()
+	for i in 20: g.frame(DT)
+	check(held and g.out, "la grande fenetre : « Stop her » la repousse, « Cancel » cede")
+	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.aim = Vector2(800, 800); q.dash()
+	for i in 20: q.frame(DT)
+	check(q.at.y < q.panes[0].y and q.broken == 0, "une fenetre du bureau ne se brise pas")
 
 ## Le bureau encore, par quelqu'un qui n'écoute rien : d'où qu'il en soit, la scène doit toujours pouvoir se finir.
 func mess() -> void:
@@ -248,6 +285,7 @@ func _finish(main: Control, w: Desktop) -> bool:
 		if main.world != w: return true
 		if main.hud.open == &"read": _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1); continue
 		_pump(main, 1)
+		if w.phase == Desktop.CHASE: w._quiet()      # la poursuite a son propre test
 		if w.locked() or main.world != w: continue
 		match w.phase:
 			Desktop.WAY: _untie(main, 1, w._things.knots[0].solution)

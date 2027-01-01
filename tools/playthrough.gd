@@ -148,6 +148,17 @@ func _play() -> void:
 		if i == 3: await shot("fuite_2")
 		if w.over: break
 	await shot("part")
+	await until(phase(Desktop.CHASE), "la poursuite")
+	var seen := {}
+	while w.phase == Desktop.CHASE:
+		var c := w.chase; var dives := Diver.play(c); main._on_pointer("move", c.aim)
+		if dives: click(c.aim)
+		for it: Array in [["bouge", c.part == 0 and c.t > 6], ["annonce", c.part == 1 and c.look > 1.2], ["regard", c.part == 1 and c.look > 2.4], ["abri", c.part == 1 and c.t > 12 and c.look > 2.6], ["rouges", c.part == 2 and c.t > 2.4], ["brise", c.broken > 1], ["tout", c.part == 3 and c.t > 5],
+			["tout_2", c.part == 3 and c.look > 2.6 and c.t > 10], ["question", c.part == 4 and c.panes.any(func(b: Chase.Pane) -> bool: return b.art == Chase.GATE and b.y < 680)]]:
+			if it[1] and not seen.has(it[0]): seen[it[0]] = true; await shot("poursuite_" + it[0])
+		tick()
+		if int(c.t * 60) % 30 == 0: await process_frame
+	await wait(.3); await shot("silence"); await wait(2.6); await shot("titre"); await wait(1.5)
 	await until(phase(Desktop.FALL), "la descente")
 	for i in 6: await wait(1.0 if i == 0 else 3.6); await shot("descente_%d" % (i + 1))
 	await until(func() -> bool: return main.world is not Desktop, "la forêt"); await wait(1.4); await shot("foret"); await wait(5.0); await shot("foret_2"); await wait(6.0); await shot("foret_3")

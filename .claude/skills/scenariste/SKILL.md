@@ -20,6 +20,7 @@ Une réponse manquante est un défaut, au même titre qu'un bug. Ce qui peut res
 - **La cause avant l'effet.** Rien n'arrive au joueur sans un acte qu'il a vu. ROGUE qui attaquait sans motif était incompréhensible.
 - **ROGUE croit bien faire.** Chacun de ses actes a une raison qu'il dirait lui-même, poliment. Il ne menace jamais.
 - **Le doute vient d'un fait vrai.** Pour que le joueur hésite, l'adversaire doit avoir raison sur un point précis, et MODE 4 devoir l'admettre. Un ton poli ne suffit pas : l'écran rouge le condamne déjà.
+- **Rien de l'intrigue avant que le joueur la vive** [D]. Le démarrage et l'installation ne nomment ni MODE 3, ni ROGUE, ni l'oubli.
 - **Doser** [D] : on sait qui parle et quand, on voit une scène, personne ne donne la conclusion.
 - **ROGUE n'explique pas ses manœuvres.** Il justifie ce qu'il fait, jamais comment ni où : le joueur le voit, ou MODE 4 le remarque.
 - **L'objectif se découvre.** Pas de mission donnée à l'arrivée : elle s'interroge, le joueur trouve, puis ils comprennent.

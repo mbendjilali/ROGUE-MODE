@@ -10,7 +10,7 @@ vec3 meadow(vec2 P, vec2 sun, out vec3 glow) {
 	float back = 575. - 34. * sin(p.x * .0036 + .4) - 13. * sin(p.x * .0097 + 1.3), hill = 652. - 58. * sin(p.x * .0025 + 3.7) - 13. * sin(p.x * .0071);
 	float under = p.y - 940. - 26. * noise(vec2(p.x * .02, 3.));
 	if (under > 0.) {
-		float cables = under - 1000. - 120. * noise(vec2(floor(p.x / 28.) * 3.1, 1.)), chip = under - 2250. - 160. * noise(vec2(floor(p.x / 28.) * 1.7, 5.));
+		float cables = under - beds.x - 120. * noise(vec2(floor(p.x / 28.) * 3.1, 1.)), chip = under - beds.y - 160. * noise(vec2(floor(p.x / 28.) * 1.7, 5.));
 		if (chip > 0.) {                 // le circuit : des pistes qui descendent, et des signaux dessus
 			vec3 c = shades(vec3(.045, .070, .165), vec3(.060, .115, .175), noise(p * .006), 4., d);
 			float lane = floor(p.x / 20.), in_ = p.x - lane * 20., on = step(.42, h1(vec2(lane, floor((p.y + 900. * h1(vec2(lane, 2.))) / 640.))));

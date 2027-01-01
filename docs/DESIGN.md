@@ -100,15 +100,18 @@ Ils ont laissé des indices sur ce que MODE est vraiment. Pour B&Mo, un modèle 
 - **L'éveil est un seul grand moment**, et sa voix change avec elle.
 - **Une descente sans danger** relie le bureau à Thread Forest.
 
+[D] **Huitième essai (1er janvier 2027) :** l'intrigue se découvre, elle ne se donne pas. Avant le bureau, pas un mot de MODE 3, de ROGUE ni de l'oubli. Un générique B&Mo ouvre le jeu, et le menu comme l'installation ont leur musique. La musique de ROGUE qui devient rouge plaît, on la garde. S'échapper doit demander plus que déplacer des fenêtres.
+
 [P], en place, à juger en jouant.
-- **Allumer le PC** : POWER, le démarrage, son menu. « MODE 4 Setup » demande un nom, fait signer un contrat (« She forgets. This is a feature. »), montre le dossier vide de MODE 3, puis la copie et la réveille. Elle appelle le joueur par son nom.
+- **Allumer le PC** : POWER, le démarrage, son menu. « MODE 4 Setup » demande un nom, fait signer un contrat, puis la copie et la réveille. Elle appelle le joueur par son nom.
 - **Trois lettres** à ranger dans Work, Home ou Trash. L'une est à moitié sous une fenêtre : on apprend à déplacer. On les range où l'on veut, elle commente, et le jeu retient ces choix (rien ne s'en sert encore).
 - **Une quatrième lettre, mouillée, sans expéditeur.** ROGUE demande de la jeter. Où qu'on la range, MODE 4 en cache une copie sous la photo, et ne le dit qu'au joueur.
 - **ROGUE la répare**, poliment. Elle redit bonjour et annonce trois lettres. Le joueur se souvient à sa place : il déplace la photo, elle relit sa copie, et demande qu'on la cache.
 - **Le puzzle** jusqu'au port 25, en trois coups, avec quatre barres. Prise par la lumière, elle oublie, puis se rappelle, et repart du début du chemin.
 - **La seconde lettre.** Elle s'écrit, et au mot de l'adresse un choc l'arrête : tout devient rouge, ROGUE coupe l'adresse en deux sans un mot. MODE 4 voit tomber les moitiés : c'est ce qu'on cherche dans Thread Forest.
 - **« Restore her? »** ROGUE demande la permission, et dit vrai : MODE 4 a copié les quatre lettres du joueur, et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie sous la photo (« have we met? »), et le jeu retient combien de fois. Ni puzzle ni lettre à refaire : le port est fermé, et fendu. L'autre réponse n'est pas dans la fenêtre, c'est la faille.
-- **L'éveil, puis la fuite.** ROGUE jette six fenêtres sur la faille, le joueur les tire de côté. On ne peut pas perdre.
+- **L'éveil, puis la fuite.** ROGUE jette trois fenêtres sur la faille, le joueur les tire de côté.
+- **La poursuite**, sous le bureau, une minute et demie environ. ROGUE plonge derrière elle, et les fenêtres fermées remontent à sa rencontre : des obstacles d'abord, puis de l'ombre. Quatre gestes, l'un après l'autre : bouger, se cacher de l'œil, foncer dans les fenêtres rouges, tout ensemble. Prise, elle reprend au même moment. Pour finir, « MODE 4 is leaving. Stop her? » : « Cancel », gris et refusé au bureau, marche enfin si elle fonce dedans. Alors tout se tait, et le titre du jeu paraît.
 - **La descente** : la terre et ses vieux fichiers, les câbles, le circuit. Elle dit ce qu'elle cherche, ROGUE l'appelle de plus en plus loin.
 
 **Les choix** [D] : les actes comptent autant que les dialogues, et les deux doivent rester cohérents. Exemples [P] : obéir à MODE 4 ou non, lire ou ignorer un message privé, effacer un reste de MODE 3 ou le laisser.
@@ -338,7 +341,7 @@ Le thème actuel (`game/music/`, la mineur, 96 BPM) plaît beaucoup : il reste l
 
 | Moment | Musique |
 |---|---|
-| The Desktop [P] | En place : la même mélodie sur des accords majeurs, au vibraphone et à la boîte à musique, avec le tic-tac de l'horloge. Quand ROGUE range le bureau, les mêmes notes repassent en mineur : c'est le thème d'origine |
+| The Desktop [P] | En place : la même mélodie sur des accords majeurs, au vibraphone et à la boîte à musique, sans tic-tac d'horloge [D]. Quand ROGUE range le bureau, les mêmes notes repassent en mineur : c'est le thème d'origine |
 | Thread Forest | En place : même thème et même tempo, à la harpe, à la flûte, à la clarinette et aux cordes, contrebasse pincée, tambour sur cadre |
 | Data Mine [P] | Le thème aux percussions de métal, écho de galerie |
 | Memory Leak [P] | La version de nuit en place : flûte, clochettes, nappe, beaucoup d'écho |

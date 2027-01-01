@@ -5,7 +5,7 @@ class_name Desktop extends World
 ## Mêmes gestes et mêmes règles que la grande carte ; desktop.json décrit le terrain, _then() déroule la scène.
 ## L'œil de ROGUE est ici une lampe fixe, la première, et le soleil du fond d'écran : éteinte (off) tant qu'il est tranquille.
 
-enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FLEE, FALL }
+enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FLEE, CHASE, FALL }
 
 const NEVER := 1e9
 const TYPING := 17.0                     # lettres par seconde : la dernière s'écrit sous nos yeux
@@ -19,10 +19,11 @@ const FALLING := 21.0                    # la descente, en secondes
 const LULL := 18.0                      # rien n'avance depuis tant de secondes : on l'aide
 const DEEP := 5200.0                     # …et en pixels
 const PLUG := Vector2(330, 150)           # une fenêtre qu'il jette sur la faille
-const PLUGS := [Vector2(1262, 448), Vector2(1256, 596), Vector2(1268, 520), Vector2(1250, 470), Vector2(1264, 610), Vector2(1258, 530)]
+const PLUGS := [Vector2(1262, 448), Vector2(1256, 596), Vector2(1268, 520)]
 const PUSHED := 1340.0                   # au-delà, une fenêtre tirée à droite sort de l'écran
-const THROWN := [.5, 1.0, 1.5, 4.2, 6.6, 9.0]      # quand il les jette
+const THROWN := [.5, 1.0, 1.5]           # quand il les jette
 const GRASS := 640.0                     # elle commence juste sous l'herbe
+const TITLED := 5.6                      # le titre du jeu, seul, avant qu'elle reparle
 
 class Plug:
 	var at := Vector2.ZERO
@@ -36,7 +37,7 @@ class Mail:
 	var fall := 1.0                      # 1 : posée
 
 var phase := HELLO
-var stage := 0                           # où reprendre si l'on éteint : 0 les lettres, 1 oubliée, 2 le puzzle, 3 la lettre, 4 le choix, 5 la fuite, 6 la descente
+var stage := 0                           # où reprendre si l'on éteint : 0 les lettres, 1 oubliée, 2 le puzzle, 3 la lettre, 4 le choix, 5 la fuite, 6 la poursuite, 7 la descente
 var mails: Array[Mail] = []              # sur le bureau
 var carry := ""                          # la lettre qu'elle porte
 var filed := {}                          # lettre : dossier choisi par le joueur
@@ -63,6 +64,11 @@ var mend := 0.0                          # depuis le début de la réparation, o
 var near := 0.0                          # 1 : l'image s'est approchée d'elle
 var flare := 0.0                         # l'éclat de l'éveil
 var depth := 0.0                         # la descente, de 0 à 1
+var chase: Chase                         # la poursuite ; _round, où la reprendre ; beds, la profondeur où commencent les câbles, puis le circuit
+var beds := Vector2(1e6, 1e6)
+var since := 0.0                         # depuis qu'elle lui a échappé
+var _round := 0
+var _base := 0.0                         # la profondeur où la poursuite l'a laissée
 var _rift := false
 var plugs: Array[Plug] = []              # ses fenêtres sur la faille ; la dernière est dessus
 var _pull: Plug                          # celle que le joueur tire, et par où
@@ -88,7 +94,7 @@ func _init() -> void: super("res://desktop.json")
 func begin() -> void:
 	super()
 	for k: String in _things.folders: folders[k] = _v(_things.folders[k])
-	port = _v(_things.port); restored = 0; filed.clear(); waking = 0; depth = 0; _done = false; stage = 0
+	port = _v(_things.port); restored = 0; filed.clear(); waking = 0; depth = 0; _done = false; stage = 0; _round = 0
 	_morning()
 	for id: String in ["welcome", "mum", "returns"]: _drop(id, false)
 	_todo = [["wait", null, 1.1], ["her", "hello", 2.0], ["her", "letters", 2.4], ["do", func() -> void: phase = SORT, 0.0], ["her", "click", 9.0]]
@@ -106,10 +112,10 @@ func _morning() -> void:
 
 func total() -> int: return 0
 func mood() -> int: return 2 if phase >= AWAKE else 0 if phase >= TIDY else 3
-func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
+func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE, CHASE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
 
 ## Le joueur ne commande pas pendant que la scène se joue.
-func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, FALL] or over
+func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, CHASE, FALL] or over
 
 func news() -> int:
 	var now := Time.get_time_dict_from_system()
@@ -161,6 +167,7 @@ func _bare(p: Vector2) -> Vector2:
 
 func _tick(dt: float) -> void:
 	if phase == FALL: _sink(dt); return
+	if phase == CHASE: _chasing(dt); return
 	_run(dt)
 	_help(dt)
 	wild = move_toward(wild, _wild_to, dt * (2.8 if phase in [AWAKE, REPAIR] else .5))
@@ -410,27 +417,64 @@ func _plug_at(p: Vector2) -> Plug:
 
 # ---------- la descente ----------
 
-## Passée sous le bureau : elle tombe, sans danger, et dit ce qu'elle cherche.
+## Passée sous le bureau : elle tombe, et il plonge derrière elle. Les règles sont dans chase.gd.
 func _let_go() -> void:
-	phase = FALL; stage = 6; plugs.clear(); _pull = null; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1
-	_tell(Texts.FALL_TIP, 3.6)
+	phase = CHASE; stage = 6; plugs.clear(); _pull = null; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1; waking = 1
 	at = Vector2(800, 430); v = Vector2.ZERO; tail.fill(at); life = 1; hot = false
 	_todo.clear(); _hold = 0; line = ""; order = ""
-	_then([["wait", null, 1.0], ["her", "below", 2.8], ["rogue", "come", 3.0], ["her", "fell", 3.2], ["her", "awake", 3.2], ["her", "burns", 2.4], ["rogue", "quiet", 2.2], ["her", "find", 3.0]])
+	chase = Chase.new(); beds = Vector2(1e6, 1e6)
+	chase.noise.connect(func(n: StringName) -> void: noise.emit(n))
+	chase.event.connect(_chased)
+	chase.begin(_round)
+
+## Ce qui arrive pendant la poursuite : elle et lui le disent, la règle du moment s'affiche.
+func _chased(what: StringName) -> void:
+	match what:
+		&"part":
+			_round = chase.part; _todo.clear(); _hold = 0
+			if _round >= Chase.DASH and beds.x > 9e5: beds.x = sunk()
+			if _round < Chase.ALL: _tell([Texts.MOVE_TIP, Texts.HIDE_TIP, Texts.DASH_TIP][_round], 7.0)
+			_then([["wait", null, .7]])
+			_then([[["her", "below", 2.4], ["rogue", "come", 2.6]], [["rogue", "look", 2.4], ["her", "behind", 2.6]], [["rogue", "stairs", 2.4], ["her", "through", 2.4]], [["rogue", "help", 2.6]], []][_round])
+		&"caught": falls += 1; _todo.clear(); _hold = 0; line = ""; shake.emit(); command("got", 1.9)
+		&"broke": burst = .35; shake.emit(); if chase.broken == 1: say("broke", 1.8)
+		&"stop": _todo.clear(); _hold = 0; command("leaving", 8.0); _then([["wait", null, 1.6], ["her", "gray", 4.5]])
+		&"refused": shake.emit(); command("sure", 2.6)
+		&"out": _quiet()
+
+func _chasing(dt: float) -> void:
+	_run(dt)
+	born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2)
+	chase.steer = steer; chase.aim = pointer
+	chase.frame(dt)
+	if phase != CHASE: return
+	at = chase.at; v = chase.v; life = chase.life; _fall_tail(dt)
+
+## « Cancel » : tout se tait. Le titre, puis la descente, sans danger.
+func _quiet() -> void:
+	_base = chase.sunk; phase = FALL; stage = 7; depth = 0; since = 0; burst = 1; life = 1; v = Vector2.ZERO
+	beds = Vector2(minf(beds.x, _base), GRASS + _base + 1500)
+	_todo.clear(); _hold = 0; line = ""; order = ""; told.emit("", "", 0.0); shake.emit(); noise.emit(&"swallow")
+	_then([["wait", null, TITLED], ["do", _tell.bind(Texts.FALL_TIP, 3.6), 0.0], ["her", "fell", 3.0], ["her", "awake", 3.0], ["her", "burns", 2.2], ["rogue", "quiet", 2.0], ["her", "find", 3.0]])
 
 func _sink(dt: float) -> void:
 	_run(dt)
+	since += dt; _base += Chase.SINK * exp(-since * 1.4) * dt      # elle ralentit : l'élan de la poursuite s'éteint
 	depth = minf(1, depth + dt / FALLING); born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2)
 	var want := clampf(at.x + steer.x * 400 if steer.x else pointer.x, 220, 1380)
 	v.x = lerpf(v.x, clampf((want - at.x) * 2.2, -360, 360), 1 - exp(-dt * 5))
-	at.x += v.x * dt; at.y = 430 + 10 * sin(time * 1.7)
+	at.x += v.x * dt; at.y = lerpf(at.y, 430 + 10 * sin(time * 1.7), 1 - exp(-dt * 1.6))
+	_fall_tail(dt)
+	if depth >= 1 and not _done: _done = true; ended.emit()
+
+func _fall_tail(dt: float) -> void:
 	var p := at
 	for i in TAIL: tail[i] = tail[i].lerp(p, minf(1, dt * (40 if i == 0 else 15))); p = tail[i] - Vector2(0, 11)      # elle tombe : ce qui traîne est au-dessus
 	tail[0] = at
-	if depth >= 1 and not _done: _done = true; ended.emit()
 
 ## Le chemin parcouru, en pixels : la chute commence doucement.
-func sunk() -> float: return 0.0 if phase != FALL else GRASS + (DEEP - GRASS) * (depth * depth / .3 if depth < .15 else depth - .075) / .925
+func sunk() -> float: return 0.0 if phase < CHASE else GRASS + chase.sunk if phase == CHASE else _base + slid()
+func slid() -> float: return GRASS + (DEEP - GRASS) * (depth * depth / .3 if depth < .15 else depth - .075) / .925
 
 # ---------- le joueur ----------
 
@@ -448,6 +492,7 @@ func pointing(p: Vector2) -> bool: return pointed(p) != ""
 
 func press(p: Vector2) -> void:
 	hits += 1
+	if phase == CHASE: lunge(); return
 	if phase == FLEE:
 		_pull = _plug_at(p)
 		if _pull: _by = p - _pull.at; plugs.erase(_pull); plugs.append(_pull); _lull = 0; noise.emit(&"window")
@@ -464,12 +509,17 @@ func press(p: Vector2) -> void:
 	else: super(p)
 
 func move(p: Vector2, down: bool) -> void:
-	if p.y > 0: pointer = p
+	if p.y > 0:
+		if chase and p.distance_to(pointer) > 3: chase.keys = false      # la main a repris la souris
+		pointer = p
 	if phase == FLEE:
 		if _pull: _pull.at = (p - _by).clamp(Vector2(-250, 40), Vector2(1520, 850))
 		return
 	if locked() or phase == CHOICE: hover = -1; return
 	super(p, down)
+
+## Elle fonce : ESPACE, ou un clic.
+func lunge() -> void: if phase == CHASE: chase.dash()
 
 func release() -> void:
 	if _pull: _pull = null; noise.emit(&"drop_window"); return
@@ -488,7 +538,7 @@ func reset() -> void:
 
 func leave() -> void: super(); target = Vector2.INF
 
-func memo() -> Dictionary: return {done = _done, filed = filed.duplicate(), restored = restored, stage = stage}
+func memo() -> Dictionary: return {done = _done, filed = filed.duplicate(), restored = restored, stage = stage, part = _round}
 
 ## On a éteint pendant l'ouverture : la scène reprend à son dernier grand moment, pas au matin.
 func recall(d: Dictionary) -> void:
@@ -517,4 +567,5 @@ func recall(d: Dictionary) -> void:
 			if restored == 0: typed = 999; blocked = 0; halves = 9      # la lettre est là, son adresse n'y est plus
 			_then([["wait", null, 1.4], ["do", _ask, 0.0]])
 		5: wild = 1; _wild_to = 1; exit = RIFT; _rift = true; _block_way()
-		6: _let_go()
+		6: _round = clampi(int(d.get("part", 0)), 0, Chase.CANCEL); _let_go()
+		7: _let_go(); chase.sunk = 9000; _quiet()

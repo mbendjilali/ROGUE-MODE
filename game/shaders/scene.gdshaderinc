@@ -50,6 +50,8 @@ uniform vec4 prop[PROPS];               // arbres et composants : x, y, rayon, h
 uniform float prop_is[PROPS];           // -1 : un arbre à fils, qui ondule
 uniform float indoor = 0.;              // 1 : le bureau du début, son papier peint et sa lumière chaude
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
+uniform float hunt = 0.;                // la poursuite : sous le bureau, son œil éclaire encore
+uniform vec2 beds = vec2(1000., 2250.);  // à quelle profondeur commencent les câbles, puis le circuit
 uniform float fall = 0.;                // le bureau : la descente dessous, en pixels
 uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
 uniform sampler2D relief : filter_nearest, repeat_disable;     // Thread Forest : le décor en volume, déjà éclairé (forest.gd)
@@ -259,7 +261,7 @@ void fragment() {
 	}
 	c += warm * .30 * exp(-pow((sd - 1.) / 2.2, 2.)) * step(36., P.y);
 	if (indoor > .5) {                   // le bureau : le soleil, et des ombres bleues. Quand il brûle, tout vire à l'ambre ; à l'alerte, au rouge
-		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall);
+		float edge_ = smoothstep(-2. - 13. * clamp(1. - 1. / (1. + tall * .1), 0., 1.) * d / 900., 3., sd), deep = smoothstep(800., 1900., fall) * (1. - hunt);
 		vec3 day_ = mix(vec3(1., .97, .90) * (.70 + .10 * at), mix(vec3(1., .60, .27), vec3(1., .84, .52), at) * (.62 + .42 * at), scorch);
 		L = mix(mix(day_, mix(vec3(.74, .04, .055), vec3(1.10, .19, .09), at * at) * (.42 + .84 * at), evil) * light[0].w * edge_ * (1. - deep), vec3(.80, .74, .70), bar);
 		alb = mix(alb, vec3(dot(alb, vec3(.34, .46, .20))) * vec3(1.1, .92, .88), .85 * evil * (1. - bar));
