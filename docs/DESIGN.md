@@ -95,10 +95,11 @@ Ce que Moussa a fixé :
 - **Le joueur choisit** : il clique vraiment sur « Restore », ou il l'aide à fuir.
 - **Une prairie sous un ciel bleu**, à la manière des vieux fonds d'écran, dessin original. Le soleil est l'œil de ROGUE.
 - **L'éveil est un seul grand moment**, et sa voix change avec elle. La musique de ROGUE qui devient rouge plaît, on la garde.
-- **La forêt est sous le bureau** : on l'aperçoit au fond de la corbeille avant d'y tomber.
-- **Un seul plan, sans coupure**, du bureau à la clairière : la caméra bascule et regarde vers le bas.
-- **Un fil bleu** relie MODE 4 au curseur ; ROGUE le coupe ; dès lors elle bouge seule, avec ZQSD.
-- **Ses armes sont volées à ROGUE, devant nous** : l'épée est son curseur ambre, le bouclier un morceau de « Stop her? / Cancel ».
+- **La forêt est sous le bureau**, et on s'y enfuit **par la corbeille**. On ne la voit qu'en sortant du puits.
+- **Un seul mouvement, toujours vers le bas**, du bureau à la clairière. La caméra ne remonte jamais. MODE 4 et les fenêtres sont vues sous le même angle que le puits.
+- **Une seule commande pour la déplacer** : ZQSD, et Espace pour foncer. Ni fil bleu, ni laisse : la souris ne la bouge plus.
+- **Ses armes se trouvent là où elles servent** : l'épée plantée dans les ronces, le bouclier devant le scanner. Plus de morceau de « Cancel », plus de curseur volé.
+- **Le grand œil vit** : il cherche, cligne, s'approche.
 - **Au bout de la chute**, la forêt vue de très haut, les autres niveaux dessous, le titre et les crédits : on comprend qu'on entre DANS le logiciel.
 - **Les crédits** : « Software by B&Mo Corp. » se dérègle et s'efface, puis « made by bemo ». On joue sur le doute entre le logiciel de l'entreprise et notre jeu.
 - **Les fenêtres fermées au bureau tombent avec elle**, et la forêt est pleine de ces épaves.
@@ -116,14 +117,13 @@ Le déroulé [P], sauf ce qui est fixé plus haut :
 | La réparation, le puzzle | ROGUE la remet à zéro, le joueur lui rend sa copie, puis l'aide jusqu'au port 25, en trois coups | C'est moi qui me souviens |
 | La seconde lettre | Elle s'écrit ; au mot de l'adresse, un choc : ROGUE la coupe en deux, et les moitiés tombent | On les cherchera en forêt |
 | « Restore her? » | ROGUE dit vrai : elle a copié les quatre lettres et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie (« have we met? »). L'autre réponse est la faille | C'est moi qui décide |
-| L'éveil, la fuite | Elle s'enflamme. ROGUE jette une fenêtre sur la faille, le joueur la tire | Je l'aide de mes mains |
-| Derrière l'écran | Le bureau vu par derrière, l'œil collé à la déchirure. Elle s'accroche au curseur | Elle me suit parce qu'elle me tient |
+| L'éveil, la fuite | Elle s'enflamme et va vers le port. ROGUE le ferme au dernier moment. Il reste la corbeille : il jette une fenêtre dessus, le joueur la tire, elle plonge | Je l'aide de mes mains |
+| Sous le bureau | La corbeille nous avale. Le bureau s'éloigne au-dessus, et l'œil de ROGUE y perce un trou pour la chercher | Il me poursuit |
 | La poursuite | Un puits de vieux tiroirs. Bouger, se cacher de l'œil, foncer, puis tout ensemble : briser est court mais s'entend, le passage ouvert est loin mais silencieux | Le bruit attire l'œil |
 | Les vieux bonjours [D] | Les fenêtres rouges sont d'anciens essais : « MODE 4, test 31 », avec sa première phrase, mot pour mot. « i said that this morning. » Personne n'explique | Ce matin n'était pas le premier |
-| « Cancel » | Gris et refusé au bureau, il cède si elle fonce dedans. Il lui en reste un morceau | Elle a un bouclier |
-| Sous les racines d'init | « Let me free your hand. » ROGUE coupe le fil, puis son curseur revient la chercher, et elle le lui prend | Elle bouge seule, et elle a une épée |
-| La machine, le titre | La forêt est une fenêtre, avec sa barre de titre ; UPTIME et la mine sont dessous. Les moitiés de l'adresse tombent à leur vraie place. D'abord le silence, puis ROGUE/MODE, entre les arbres : elle passe par la barre | Où je suis, et où chercher |
-| La clairière | Elle atterrit, pose une question, le joueur répond. L'épée tranche les ronces, le bouclier passe le scanner, puis une Sentinelle, seule | Je sais me battre |
+| La dernière fenêtre | Une grande question barre le puits. Elle fonce dedans, et ROGUE la perd de vue | Foncer brise |
+| La chute, le titre | On sort du puits tout en haut : la forêt entière, jusqu'à l'horizon, posée comme une fenêtre sur UPTIME et la mine. Les moitiés de l'adresse tombent à leur vraie place. Puis ROGUE/MODE, les crédits, et on plonge dans la clairière | Où je suis, et où chercher |
+| La clairière | Elle atterrit, pose une question, le joueur répond. Elle trouve l'épée dans les ronces et les tranche, trouve le bouclier et passe le scanner, puis une Sentinelle, seule | Je sais me battre |
 
 **La question que le joueur emporte en forêt [D] :** combien de fois l'a-t-on déjà réveillée ? La réponse est au fond, avec les versions enfermées.
 

@@ -526,7 +526,7 @@ func meet(q: Patrol) -> void:
 ## Le bouclier, hors d'un combat.
 func brace(up: bool, toward: Vector2, dt: float) -> void:
 	if at.distance_to(toward) > 8: aim = at.direction_to(toward)
-	var was := guarding; guarding = up and not aloft and not over and not dragging and wait <= 0
+	var was := guarding; guarding = up and (threshold == null or threshold.shielded() and threshold.lifting < 0) and not aloft and not over and not dragging and wait <= 0
 	guard_for = guard_for + dt if guarding else 0.0
 
 
@@ -758,6 +758,7 @@ func _tick(dt: float) -> void:
 	_patrol(dt)
 	for q in patrols: _walk(q, dt)
 	_fade(dt)
+	if threshold and threshold.taking(self, dt): _drag(dt); return
 	if wait > 0: wait -= dt; born = minf(1, born + dt * 2); _drag(dt); return
 	born = minf(1, born + dt * 2)
 	_look(dt)

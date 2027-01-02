@@ -31,6 +31,11 @@ var _trees: Array[Vector4] = []            # x, y, hauteur du sol, hauteur où s
 var _named: Array = []                     # les programmes : [Program, son volume, arrêté]
 var _ropes: Array = []                     # les cordes : [Rope, son volume, roulée]
 var _molds := {}                           # les modèles d'arbres
+var _plain := {}                           # modèle -> le même en quatre fois moins de facettes, pour les copies de la forêt vues de très haut
+var _sides := 24
+var _light := {}                           # ces modèles simples
+var _trunks := []                          # [arbre, modèle fin]
+var _far_off := false
 var reapers: Array = []
 var panes: Array = []                      # les fenêtres des soudeurs : [soudeur, son volume]
 var mails: Array = []                      # ce qui court sur les fils tendus : [objet, d'où, vers où, son heure]
@@ -100,7 +105,7 @@ func _done() -> MeshInstance3D:
 func lay(w: World) -> void:
 	world = w; _r.seed = 8
 	for n in root.get_children(): root.remove_child(n); n.queue_free()
-	_trees = []; _named = []; _ropes = []; reapers = []; mails = []; young = []; panes = []; door = null
+	_trees = []; _trunks = []; _far_off = false; _named = []; _ropes = []; reapers = []; mails = []; young = []; panes = []; door = null
 	paper.set_shader_parameter("world_size", w.size)
 	paper.set_shader_parameter("wild", _woods()); _soil(); _hole(); _init_tree(); _colosseum(); _door(w.ground(w.exit.get_center()))
 	for r: Array in w.ramps: _is = Vector4(7, 0, 0, 0); _of = Vector2.ZERO; _tint = 0; _cascade(r[0], r[1]); _done()
@@ -359,6 +364,31 @@ func _shelter(b: Logic.Win) -> void:
 ## Au sud d'une lampe, un arbre haut cacherait la lumière qui brûle.
 func _veils(c: Vector2) -> bool: return world.lamps.any(func(l: World.Lamp) -> bool: return absf(c.x - l.at.x) < l.r + 60 and c.y > l.at.y - 40 and c.y < l.at.y + l.r + 260)
 
+## La même forêt, allégée, pour la prolonger au loin.
+func copy(bare := false) -> Node3D:
+	far_off(true); var o: Node3D = root.duplicate(); far_off(false)
+	if bare: for m: Node in o.get_children(): if m is MeshInstance3D and not m.mesh in _light and m.mesh.get_aabb().get_longest_axis_size() < 500: o.remove_child(m); m.free()
+	return o
+
+## Les coins de la carte où rien ne pousse, parce que personne n'y va : d'en haut, ils se voient. Seulement loin de home.
+func fill(home: Vector2) -> Node3D:
+	var o := Node3D.new(); var g := RandomNumberGenerator.new(); g.seed = 5; var keys := _molds.keys(); var full := {}
+	for w in world.woods: for i in 9: full[Vector2i(floori(w.x / 110) + i % 3, floori(w.y / 110) + i / 3)] = true
+	for y in range(-420, 6200, 170): for x in range(-900, 10500, 170):
+		var c := Vector2(x, y) + Vector2(g.randf_range(-60, 60), g.randf_range(-60, 60)); var turn := g.randi()
+		if c.distance_to(home) < 1800 or full.has(Vector2i(floori(c.x / 110) + 1, floori(c.y / 110) + 1)) or _veils(c): continue
+		if range(9).any(func(i: int) -> bool: var p := c + (Vector2.from_angle(i * TAU / 8) * 190 if i < 8 else Vector2.ZERO); return Rect2(Vector2.ZERO, world.size).has_point(p) and _walked(p) or _in_hole(p)): continue
+		var near := keys.filter(func(k: Vector4i) -> bool: return k.y == Ground.tint_of(c)); if near.is_empty(): continue
+		var m := MeshInstance3D.new(); m.mesh = _plain[_molds[near[turn % near.size()]]]; m.material_override = paper; m.extra_cull_margin = 40; m.position = Vector3(c.x, -c.y, world.ground(c)); m.scale = Vector3.ONE * g.randf_range(.9, 1.3); o.add_child(m)
+	return o
+
+## De très haut, la vraie forêt prend aussi ses arbres simples. Ne rien appeler d'autre pour l'en sortir : crossing.leave() le fait.
+func far_off(on: bool) -> void:
+	if on == _far_off: return
+	_far_off = on
+	if _trunks.is_empty(): for m: Node in root.get_children(): if m is MeshInstance3D and _plain.has(m.mesh): _trunks.append([m, m.mesh])
+	for t: Array in _trunks: t[0].mesh = _plain[t[1]] if on else t[1]
+
 ## La forêt épaisse. Au sud d'un chemin, les arbres restent bas : ils ne cachent pas la marche.
 func _thicket() -> void:
 	const NOM := 70.0
@@ -368,10 +398,13 @@ func _thicket() -> void:
 			if _walked(c - Vector2(0, h)) or _walked(c - Vector2(50, h)) or _walked(c - Vector2(-50, h)): room = h; break
 		var tint := Ground.tint_of(c); var kind := FIR if (i * 7 + tint) % 5 < 3 else WIDE; var tall := 0 if room < 130 or _veils(c) else 1 if room < 250 else 2; var key := Vector4i(kind, tint, tall, i % 2)
 		if not _molds.has(key):
-			_foot = 0; _r.seed = hash(key)
-			if kind == FIR: _tree(Vector2.ZERO, 0, 34, FIR, 24, 96, [130, 210, 290][tall], tint)
-			else: _tree(Vector2.ZERO, 0, 32, WIDE, [56, 120, 180][tall], 92, [56, 70, 80][tall], tint)
-			var o := _done(); _molds[key] = o.mesh; root.remove_child(o); o.free()
+			var made: Array[Mesh] = []
+			for n: int in [24, 7]:
+				_foot = 0; _r.seed = hash(key); _sides = n
+				if kind == FIR: _tree(Vector2.ZERO, 0, 34, FIR, 24, 96, [130, 210, 290][tall], tint)
+				else: _tree(Vector2.ZERO, 0, 32, WIDE, [56, 120, 180][tall], 92, [56, 70, 80][tall], tint)
+				var o := _done(); made.append(o.mesh); root.remove_child(o); o.free()
+			_sides = 24; _molds[key] = made[0]; _plain[made[0]] = made[1]; _light[made[1]] = true
 		var m := MeshInstance3D.new(); m.mesh = _molds[key]; m.material_override = paper; m.extra_cull_margin = 40; var k := w.z / NOM; var high: float = ([24 + [130, 210, 290][tall], 0, 0] if kind == FIR else [[56, 120, 180][tall] + [56, 70, 80][tall] * 1.5, 0, 0])[0]; m.position = Vector3(c.x, -c.y, z)
 		m.scale = Vector3(k, k, minf(clampf(k, .9, 1.05), (World.CANOPY - 60 - z) / high if _below(c) else 9.0)); root.add_child(m)
 		_trees.append(Vector4(c.x, c.y, z, z + ([80, 125, 165][tall] if kind == FIR else [44, 106, 166][tall])))
@@ -531,8 +564,8 @@ func work(time: float) -> void:
 ## Un arbre à threads, entier : des fils sortent de terre, se tressent en tronc, montent, et retombent. r : son pied, celui de la règle ;
 ## stem : la hauteur du tronc ; wide, tall : son feuillage.
 func _tree(c: Vector2, z: float, r: float, kind: int, stem: float, wide: float, tall: float, tint: int) -> void:
-	const M := 9; var dead := tint == DEAD; var high := 150.0 if dead else stem + 24; var thin := .40 if r < 60 else .55
-	for j in M:
+	var M := 9 if _sides == 24 else 3; var dead := tint == DEAD; var high := 150.0 if dead else stem + 24; var thin := .40 if r < 60 else .55
+	for j in M if _sides == 24 or dead else 0:      # d'en haut, le tronc est caché
 		var u := j / float(M); var w := (j + 1) / float(M)
 		_ring(c, 2, z, r * (thin + (1.04 - thin) * pow(1 - u, 4.0)), z + high * u, u, r * (thin + (1.04 - thin) * pow(1 - w, 4.0)), z + high * w, w, tint)
 	if dead:                                 # quelques fils gris pendent encore, et une fenêtre qui ne répond plus
@@ -541,7 +574,7 @@ func _tree(c: Vector2, z: float, r: float, kind: int, stem: float, wide: float, 
 		_pane(c + Vector2(0, 26 + r * .5), z + 92, Leaves.PANELS.size() - 1); return
 	if kind == WIDE:
 		for q: Array in [[1.0, -26.0, .34], [.90, 2.0, .52]]: _ring(c, 5, z, wide * q[0], z + stem + q[1], 0, wide * .80, z + stem + tall * q[2] + 8, 1, tint + .3)      # les fils retombent tout autour
-		_crown(c, z + stem, z, wide * .86, tall * .9, Leaves.crown_at(tint), 88, 9, .34)      # le sombre entre les fenêtres
+		_crown(c, z + stem, z, wide * .86, tall * .9, Leaves.crown_at(tint), 88, 9 if _sides == 24 else 4, .34)      # le sombre entre les fenêtres
 		_leaves(c, z + stem, wide, tall, tint, z)
 		if _r.randf() < .5: _pane(c + Vector2(0, wide + 9), z + stem - 34, _r.randi() % (Leaves.PANELS.size() - 1))
 		return
@@ -638,7 +671,7 @@ func _ledge() -> void:
 
 ## Un anneau de paroi, d'un cercle à l'autre.
 func _ring(c: Vector2, kind: float, z: float, r0: float, z0: float, k0: float, r1: float, z1: float, k1: float, tint: float) -> void:
-	_is = Vector4(kind, 0, z, r0); _of = c; _tint = tint; const N := 24
+	_is = Vector4(kind, 0, z, r0); _of = c; _tint = tint; var N := _sides
 	for k in N:
 		var d := Vector2.from_angle(k * TAU / N); var e := Vector2.from_angle((k + 1) * TAU / N); var m := (d + e).normalized()
 		quad([Vector3(c.x + d.x * r1, c.y + d.y * r1, z1), Vector3(c.x + e.x * r1, c.y + e.y * r1, z1), Vector3(c.x + e.x * r0, c.y + e.y * r0, z0), Vector3(c.x + d.x * r0, c.y + d.y * r0, z0)], Vector3(m.x, m.y, 0), [c, c, c, c], [k1, k1, k0, k0])
@@ -647,7 +680,7 @@ func _crown(c: Vector2, z: float, base: float, r: float, high: float, from: Vect
 	_is = Vector4(4, 0, base, r); _of = c; _tint = 0
 	for i in n:
 		var k := lerpf(low, 1, i / float(n - 1)); var wide := lerpf(.84, 1.0, minf(k / .22, 1)) * sqrt(maxf(0, 1 - .86 * pow(maxf(0, k - .22) / .78, 2)))
-		disc(c, r * wide, z + high * k, from, read * .90, k)
+		disc(c, r * wide, z + high * k, from, read * .90, k, 28 if _sides == 24 else 10)
 
 ## La paroi d'une marche : là où le sol n'est pas à la même hauteur des deux côtés du trait.
 func _face(a: Vector2, b: Vector2) -> void:

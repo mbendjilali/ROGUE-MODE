@@ -22,6 +22,7 @@ var _look := Vector2.RIGHT
 var _mark := 0.0                         # depuis le dernier appel
 var _last := Vector2.INF
 var _told := {}                          # fenêtres dont elle a déjà parlé
+const PLANTED := PI / 2 + .35            # l'épée, la pointe en bas
 var arrival: Arrival                     # ses premiers pas dans la forêt
 var _says := ""
 var _says_t := 0.0
@@ -211,7 +212,13 @@ func send_world(m: ShaderMaterial, still: bool) -> void:
 
 ## L'œil, dessiné par post.gdshader. flick : son éclat.
 func send_eye(m: ShaderMaterial, flick: float) -> void:
-	for k: Array in [["lamp", eye_at() - cam + (lift(eye_at()) if fight else beside(eye_at()))], ["evil", alert], ["iris", 1 - alert], ["flick", _eye_shown * flick], ["gaze", Vector2.from_angle(eye_dir()) * _eye_shown]]: m.set_shader_parameter(k[0], k[1])
+	for k: Array in [["lamp", eye_at() - cam + (lift(eye_at()) if fight else beside(eye_at()))], ["evil", alert], ["iris", 1 - alert], ["flick", _eye_shown * flick], ["gaze", Vector2.from_angle(eye_dir()) * _eye_shown], ["zoom", _nearer()]]: m.set_shader_parameter(k[0], k[1])
+
+## L'image s'approche d'elle quand elle trouve l'épée, puis le bouclier.
+func _nearer() -> Vector3:
+	var t := world.threshold; if t == null or t.lifting < 0: return Vector3(800, 450, 1)
+	var k := 1 + .9 * smoothstep(0, .5, t.lifting) * (1 - smoothstep(Threshold.TAKE - .5, Threshold.TAKE, t.lifting)); var half := Vector2(800, 450) / k
+	var mid := (world.at - cam + lift(world.at) + Vector2(0, -50)).clamp(half, Vector2(1600, 900) - half); return Vector3(mid.x, mid.y, k)
 
 ## Le « glitched process » qu'elle a pris, de 0 à 1.
 func power() -> float: return world.process() / (World.PROCESS * world.programs.size())
@@ -246,10 +253,11 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	foe.resize(8); foe_is.resize(8); size.resize(8)
 	var c := world.at + world.aim * Fight.SHIELD_AT - cam; var edge := PackedVector3Array()
 	if world.guarding and world.threshold and world.threshold.stage < 2: edge = Fight.shadow_of(world.threshold.lamp - cam, Fight._corners(c, Fight.SHIELD, world.aim.angle()), Fight.SHIELD_T)
-	var ns := edge.size() / 6; edge.resize(108)
+	var ns := edge.size() / 6; edge.resize(108); var held := Vector4(c.x, c.y, world.aim.angle(), 1.0 if world.guarding else 0.0); var up := clampf(world.guard_for / .07, 0, 1)
+	if world.threshold and (not world.threshold.shielded() or world.threshold.lifting >= 0 and world.threshold.stage == 1): held = _fallen(world.threshold); up = 1
 	var values := {box = box, info = info, nb = n, ns = ns, edge = edge, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
-		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = Vector4(c.x, c.y, world.aim.angle(), 1.0 if world.guarding else 0.0), shield_size = Fight.SHIELD, shield_worn = 0.0, shield_up = clampf(world.guard_for / .07, 0, 1), beam = Vector3(0, 10, 1), body = body, look = _look,
-		danger = maxf(1 - world.life, world.worry() * .35), alive = world.born, gone = world.gone,
+		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = held, shield_size = Fight.SHIELD, shield_worn = 0.0, shield_up = up, beam = Vector3(0, 10, 1), body = body, look = _look,
+		danger = maxf(1 - world.life, world.worry() * .35), alive = 0.0 if world.over and world.gone == 0 else world.born, gone = world.gone,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
 	m.set_shader_parameter("process", power())
@@ -282,17 +290,35 @@ func _draw() -> void:
 	_flat(); _path()
 	_on(world.at); _carry()
 	if world.worry() > .02: _doubting()
+	elif world.threshold and world.threshold.lifting >= 0: pass      # elle regarde ce qu'elle tient
 	elif arrival and arrival.line: _talk()
 	elif _says_t > 0: _bubble(world.at + Vector2(0, -58), [_says], clampf(minf(_says_t * 3, (4.2 - _says_t) * 6), 0, 1))
 	_flat()
 
 func _me() -> Vector2: return fight.at if fight else world.at
 
+## Le bouclier : couché devant le scanner, puis levé au-dessus d'elle.
+func _fallen(t: Threshold) -> Vector4:
+	var k := ease(clampf((t.lifting - .25) / .4, 0, 1), .3) if t.stage == 1 else 0.0; var p := t.shield.lerp(world.at + Vector2(0, -100), k) - cam
+	return Vector4(p.x, p.y, lerpf(-PI / 2 - .5, -PI / 2, k), 1)
+
+## Ce qu'elle vient de trouver rayonne au-dessus d'elle.
+func _found(t: Threshold) -> void:
+	var k := smoothstep(.55, .75, t.lifting) * (1 - smoothstep(Threshold.TAKE - .4, Threshold.TAKE, t.lifting)); var o := world.at + Vector2(0, -108)
+	for i in 12:
+		var d := Vector2.from_angle(i * TAU / 12 + _t * .5); var far := 66 + 10 * sin(_t * 5 + i * 2)
+		for j in 5: draw_rect(Rect2(((o + d * (far + j * 12)) / 3).round() * 3, Vector2(6 - j / 2 * 3, 6 - j / 2 * 3)), Color(Color("#dff4ff") if i % 2 else BLUE, k * (1 - j * .18)))
+
 ## L'épée, à son côté ; devant elle dès qu'elle tranche, sur le côté du bouclier quand elle le lève.
 func _carry() -> void:
 	if arrival and arrival.height() > 0: draw_set_transform(Strikes.base - Vector2(0, arrival.height()))
-	var a := world.aim.angle(); var me := world.at
-	if _cut < CUT: _crescent(Fight.REACH * 1.42, .40, _cut, 1); Strikes.blade(self, me + Vector2.from_angle(a + lerpf(-1.25, 1.25, clampf(_cut / .07, 0, 1))) * 100, a, 0, Color.WHITE)
+	var a := world.aim.angle(); var me := world.at; var t := world.threshold
+	if t and t.lifting >= 0: _found(t)
+	if t and not t.armed(): pass
+	elif t and t.lifting >= 0 and t.stage == 0:      # elle tire l'épée des ronces, et la lève
+		var k := ease(clampf((t.lifting - .35) / .35, 0, 1), .3); var shake := Vector2(3 * signf(sin(_t * 60)), 0) if t.lifting < .35 else Vector2.ZERO
+		var p := (t.sword + shake).lerp(me + Vector2(0, -112), k); Strikes.blade(self, p, lerpf(PLANTED, -PI / 2, k), 2, Color.WHITE); if k >= 1: Strikes.glint(self, p, -PI / 2, t.lifting - .8)
+	elif _cut < CUT: _crescent(Fight.REACH * 1.42, .40, _cut, 1); Strikes.blade(self, me + Vector2.from_angle(a + lerpf(-1.25, 1.25, clampf(_cut / .07, 0, 1))) * 100, a, 0, Color.WHITE)
 	elif world.guarding: Strikes.blade(self, me + world.aim * 50 + world.aim.orthogonal() * 66, a, 0, Color.WHITE)
 	elif not world.over: Strikes.blade(self, me + Vector2(40 if _look.x >= 0 else -40, 8 + 2 * sin(_t * 2.2)), -PI / 2 + (.5 if _look.x >= 0 else -.5), 0, Color.WHITE)
 	draw_set_transform(Strikes.base)
@@ -302,12 +328,12 @@ func on_slash(p: Vector2) -> void:
 	_cut = 0; _cut_angle = world.at.direction_to(p).angle(); _cut_side = 1; _since_cut = 0
 	for i in 5: on_spark(p + Vector2(0, (i - 2) * 40), Vector2.RIGHT, 1 if i % 2 else 2, 9)
 
-## La sortie de la clairière : les ronces, le scanner, et le fil coupé que la Sentinelle examine.
+## La sortie de la clairière : l'épée plantée dans les ronces, et le scanner.
 func _doorstep(t: Threshold) -> void:
 	var a := Vector2(t.thorns[0], t.thorns[1]); var b := Vector2(t.thorns[2], t.thorns[3])
 	if _near(a, 300) and (t.stage == 0 or _since_cut < .7): _flat(); _thorns(a, b, 0.0 if t.stage == 0 else _since_cut / .7)
+	if not t.armed() and _near(t.sword, 200): _on(t.sword); Strikes.blade(self, t.sword, PLANTED, 2, Color.WHITE); Strikes.glint(self, t.sword, PLANTED, fmod(_t, 1.6))
 	if _near(t.lamp, 200): _on(t.lamp); _scanner(t)
-	if t.stage < 3 and _near(t.scout.way[0], 900): _loose_thread(t.scout.way[0] + Vector2(66, 20))
 
 ## Des câbles tordus d'un bord à l'autre, hérissés. gone : tranchés, les deux moitiés se rétractent.
 func _thorns(a: Vector2, b: Vector2, gone: float) -> void:
@@ -331,14 +357,6 @@ func _scanner(t: Threshold) -> void:
 	draw_rect(Rect2(p - Vector2(27, 21), Vector2(54, 42)), Color("#120a12")); draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 36)), Color("#b97a57")); draw_rect(Rect2(p - Vector2(24, 18), Vector2(48, 9)), Color("#ff8024") if on else Color("#6b5548"))
 	var y := 3 * roundf(3 * sin(_t * 3)) if on else 0.0
 	draw_rect(Rect2(p + Vector2(-21, -6), Vector2(21, 21)), Color("#120a12")); draw_rect(Rect2(p + Vector2(-18, 3 + y - 4.5), Vector2(15, 6)), Color("#fff0c0") if on else Color("#3a4a5a"))
-
-## Le fil bleu du joueur, coupé, qui pend du feuillage : elle l'a suivi jusqu'ici.
-func _loose_thread(p: Vector2) -> void:
-	_flat(); var foot := p + lift(p); var last := foot
-	for i in range(1, 30):
-		var q := foot + Vector2(sin(i * .5 + _t * .9) * (3 + i * .25), -i * 26)
-		draw_line(last, q, Color("#0d1626"), 9); draw_line(last, q, Color(BLUE, 1 - i / 34.0), 3); last = q
-	for i in 3: draw_rect(Rect2(foot + Vector2(-9 + i * 8, 2 + (i % 2) * 5), Vector2(6, 3)), Color("#dfe9ff") if int(_t * 7 + i) % 4 == 0 else BLUE)
 
 ## À la cime : ce qui s'y trouve, et en bas les patrouilles, qu'on regarde passer.
 func _draw_above() -> void:

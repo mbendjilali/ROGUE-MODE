@@ -1,31 +1,28 @@
 class_name Desktop extends World
 ## Le bureau, tout au début. MODE 4 est une orbe : elle range les lettres. L'une n'a pas d'expéditeur, elle en garde une copie,
 ## et ROGUE la répare : sa lumière lui fait tout oublier. Le joueur, lui, se souvient. Il lui rend sa copie, la cache le temps
-## d'un puzzle, puis choisit : la laisser réparer, ou l'aider à fuir. Alors elle s'éveille, et tombe sous le bureau.
+## d'un puzzle, puis choisit : la laisser réparer, ou l'aider à fuir. Alors elle s'éveille, et saute dans la corbeille.
 ## Mêmes gestes et mêmes règles que la grande carte ; desktop.json décrit le terrain, _then() déroule la scène.
 ## L'œil de ROGUE est ici une lampe fixe, la première, et le soleil du fond d'écran : éteinte (off) tant qu'il est tranquille.
 
-enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FLEE, BEHIND, CHASE, CUT, FALL }
+enum { HELLO, SORT, STRANGE, REPAIR, LOST, TIDY, WAY, LETTER, BLOCKED, CHOICE, AWAKE, FLEE, BEHIND, CHASE, FALL }
 
 const NEVER := 1e9
 const TYPING := 17.0                     # lettres par seconde : la dernière s'écrit sous nos yeux
-const RIFT := Rect2(1470, 465, 130, 270)  # la faille qui s'ouvre au port
+const HOLE := Vector2(60, 386)            # le trou de la corbeille : la sortie
+const AJAR := .25                        # entrouverte, elle l'attend
 const ENVELOPE := Vector2(56, 38)
 const BOX := Rect2(440, 470, 520, 210)   # « Restore her? »
 const RESTORE := Rect2(464, 622, 224, 40)
 const CANCEL := Rect2(712, 622, 224, 40)
 const ORBE := .38                        # ce qu'elle a déjà d'elle-même avant l'éveil : ses bords s'effritent
 const LULL := 18.0                      # rien n'avance depuis tant de secondes : on l'aide
-const PLUG := Vector2(330, 150)           # la fenêtre qu'il jette sur la faille
-const PLUG_AT := Vector2(1262, 520)
-const PUSHED := 1340.0                   # au-delà, une fenêtre tirée à droite sort de l'écran
+const PLUG := Vector2(330, 150)           # la fenêtre qu'il jette sur la corbeille
+const PLUG_AT := Vector2(14, 308)
 const ASIDE := 430.0                     # la souris est assez loin de la photo : l'œil regarde ailleurs
 const COPYING := 3.4                     # le temps d'écrire sa copie
-const OUT := 4.5                         # elle sort du puits, et voit les racines
-const SNIP := 7.0                        # ROGUE coupe le fil
-const ROOM := Rect2(200, 190, 1200, 560) # où elle peut aller, entre les racines
-const REACH := 190.0                     # assez près pour attraper le curseur
-enum { NONE, AIMS, CHARGES, PLANTED, TAKEN }      # le curseur de ROGUE
+const FOUND := 4.0                       # dans le puits : l'œil l'a trouvée, puis il passe par le trou
+const BREAKS := 4.9
 
 class Plug:
 	var at := Vector2.ZERO
@@ -39,7 +36,7 @@ class Mail:
 	var fall := 1.0                      # 1 : posée
 
 var phase := HELLO
-var stage := 0                           # où reprendre si l'on éteint : 0 les lettres, 1 oubliée, 2 le puzzle, 3 la lettre, 4 le choix, 5 la fuite, 6 la poursuite, 7 la chute, 8 le fil coupé
+var stage := 0                           # où reprendre si l'on éteint : 0 les lettres, 1 oubliée, 2 le puzzle, 3 la lettre, 4 le choix, 5 la fuite, 6 la poursuite, 7 la chute
 var mails: Array[Mail] = []              # sur le bureau
 var carry := ""                          # la lettre qu'elle porte
 var filed := {}                          # lettre : dossier choisi par le joueur
@@ -61,7 +58,6 @@ var order_t := 0.0
 var typed := 0.0                         # lettres déjà écrites de la seconde lettre
 var blocked := -1.0                      # depuis que ROGUE a tout bloqué
 var halves := -1.0                       # depuis qu'il a coupé l'adresse
-var opened := 0.0                        # la faille
 var mend := 0.0                          # depuis le début de la réparation, ou de l'éveil
 var near := 0.0                          # 1 : l'image s'est approchée d'elle
 var flare := 0.0                         # l'éclat de l'éveil
@@ -72,31 +68,19 @@ var glance := -1.0                       # depuis que l'œil l'a regardée
 var copied := -1.0                       # sa copie : 1, écrite
 var chase: Chase                         # la poursuite ; _round, où la reprendre
 var since := 0.0                         # depuis le début du moment en cours, passé derrière l'écran
-var behind := 0.0                        # 1 : on regarde le bureau par derrière
-var tied := -1.0                         # depuis qu'elle tient le curseur du joueur ; -1, rien ne les lie
-var cut := -1.0                          # depuis que ROGUE a coupé le fil
-var shield := 0.0                        # le morceau de « Cancel » : 1, à elle
-var sword := 0.0                         # le curseur volé : 0 ambre, 1 bleu
-var blade := Vector2.ZERO                # où il est, vers où il vise, ce qu'il fait, depuis quand
-var blade_to := Vector2.ZERO
-var blade_is := NONE
-var blade_t := 0.0
+var behind := 0.0                        # 1 : on regarde encore en arrière, vers le trou
 var hurry := false                       # une touche tenue : la chute passe plus vite
 var land := Vector2(800, 430)            # où elle arrive à l'écran, dans la forêt
-var _start := Vector2.ZERO
-var _passes := 0
-var _alone := 0.0                       # depuis qu'elle bouge seule
-var _dash := 0.0
 var _round := 0
 var _bin_to := 0.0
-var _rift := false
-var plugs: Array[Plug] = []              # ses fenêtres sur la faille ; la dernière est dessus
+var offered := false                     # « Restore » s'allume, et la corbeille s'ouvre
+var plugs: Array[Plug] = []              # ses fenêtres sur la corbeille ; la dernière est dessus
 var _pull: Plug                          # celle que le joueur tire, et par où
 var _by := Vector2.ZERO
 var _begged := false                     # il a demandé qu'on lâche sa fenêtre
 var _hinted := {}                        # parties de la poursuite déjà expliquées
-var _idle := Vector2.ZERO                # la souris, au début de la partie
-var _cleared := 0.0                         # depuis que la faille est dégagée
+var _cleared := 0.0                      # depuis que la corbeille est dégagée
+var _steered := false                    # il a touché au clavier, dans le puits
 var _after := Callable()                 # ce qui suit la réparation
 var _todo: Array = []                    # la scène : [quoi, valeur, durée]
 var _hold := 0.0
@@ -124,10 +108,10 @@ func begin() -> void:
 ## Le bureau bien rangé d'un début de journée.
 func _morning() -> void:
 	phase = HELLO; mails.clear(); carry = ""; wild = 0; _wild_to = 0; heat = 0; hits = 41; strange = 0
-	line = ""; order = ""; typed = 0; blocked = -1; halves = -1; opened = 0; _rift = false; near = 0; flare = 0; plugs.clear(); _pull = null
+	line = ""; order = ""; typed = 0; blocked = -1; halves = -1; offered = false; near = 0; flare = 0; plugs.clear(); _pull = null
 	bin = 0; _bin_to = 0; thrown = -1; glance = -1; copied = -1
-	depth = 0; since = 0; behind = 0; tied = -1; cut = -1; shield = 0; sword = 0; blade_is = NONE; hurry = false
-	exit = Rect2(1700, 0, 10, 10)        # hors de l'écran : une faille d'hier interdirait encore d'y poser une fenêtre
+	depth = 0; since = 0; behind = 0; hurry = false
+	exit = Rect2(1700, 0, 10, 10)        # hors de l'écran : ici, rien ne sort par là
 	_slide = -1; _asked = false; _told_under = false; _lull = 0; _hold = 0; _until = Callable(); _todo.clear()
 	for l in lamps: l.off = NEVER; _shine(l)
 	var z := zones[1]
@@ -136,10 +120,10 @@ func _morning() -> void:
 
 func total() -> int: return 0
 func mood() -> int: return 2 if phase >= AWAKE else 0 if phase >= TIDY else 3
-func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE, BEHIND, CHASE] or phase == CUT and (cut < 0 or blade_is in [AIMS, CHARGES, PLANTED]) else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
+func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE, BEHIND, CHASE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
 
 ## Le joueur ne commande pas pendant que la scène se joue.
-func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, BEHIND, CHASE, CUT, FALL] or over or glance >= 0
+func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, BEHIND, CHASE, FALL] or over or glance >= 0
 
 func news() -> int:
 	var now := Time.get_time_dict_from_system()
@@ -192,9 +176,8 @@ func _bare(p: Vector2) -> Vector2:
 func _tick(dt: float) -> void:
 	match phase:
 		FALL: _sink(dt); return
-		CUT: _cutting(dt); return
 		CHASE: _chasing(dt); return
-		BEHIND: _holding(dt); return
+		BEHIND: _peering(dt); return
 	_run(dt)
 	_help(dt)
 	wild = move_toward(wild, _wild_to, dt * (2.8 if phase in [AWAKE, REPAIR] else .5))
@@ -216,10 +199,9 @@ func _tick(dt: float) -> void:
 	if phase >= LETTER: heat = maxf(0, heat - dt / 1.2)      # il lit, lui aussi : sa lumière redevient celle du soleil
 	if blocked >= 0: blocked += dt
 	if halves >= 0: halves += dt
-	if _rift: opened = minf(1, opened + dt * 1.4)
 	if over:
 		burst = maxf(0, burst - dt * 2.2)
-		gone = minf(1, gone + dt * 1.4); at = at.lerp(RIFT.get_center() + Vector2(20, 0), minf(1, dt * 6)); _drag(dt)
+		gone = minf(1, gone + dt * .9); at = at.lerp(HOLE, minf(1, dt * 6)); _drag(dt)
 		if gone >= 1: _behind()
 		return
 	if phase == REPAIR: _mending(dt); return
@@ -240,7 +222,7 @@ func _help(dt: float) -> void:
 			else: say("click", 5)
 		LOST: say("idle", 4); _tell(Texts.PHOTO_TIP, 8)
 		WAY: say("way" if zones[1].moves else "wide", 6); _tell(Texts.WAY_TIP, 7)
-		CHOICE: say("under_desk", 5); _tell(Texts.RIFT_TIP, 9)
+		CHOICE: say("trash_way", 5); _tell(Texts.RIFT_TIP, 9)
 
 ## Au début, la petite lampe n'est pas encore là : elle n'arrête pas les fenêtres.
 func _firm(l: Lamp) -> bool: return l == lamps[0] or heat > 0
@@ -418,12 +400,14 @@ func _type(dt: float) -> void:
 
 # ---------- le choix ----------
 
-## « Restore her? » Le bouton marche vraiment. L'autre réponse n'est pas dans la fenêtre : c'est la faille. Les deux
+## « Restore her? » Le bouton marche vraiment. L'autre réponse n'est pas dans la fenêtre : c'est la corbeille, qui s'ouvre. Les deux
 ## s'ouvrent en même temps, quand elle a parlé : un clic déjà parti ne doit pas répondre à la place du joueur.
 func _ask() -> void:
-	phase = CHOICE; stage = 4; exit = RIFT; noise.emit(&"window"); call_to(_bare(Vector2(1230, 790)), true)
+	phase = CHOICE; stage = 4; noise.emit(&"window"); call_to(_bare(Vector2(330, 760)), true)
 	_then([["wait", null, .8], ["her", "please" if restored == 0 else "please_again", 2.6], ["her", "kept_all", 3.0], ["her", "kept_" + str(filed.get("mum", "home")), 3.0],
-		["do", func() -> void: _rift = true; burst = 1; noise.emit(&"open"), .4], ["her", "under_desk", 4.0]])
+		["do", func() -> void: _offer(); burst = 1; noise.emit(&"open"), .4], ["her", "trash_way", 4.0]])
+
+func _offer() -> void: offered = true; _bin_to = AJAR
 
 ## Le joueur l'a laissé réparer. Le bureau est comme neuf, elle aussi ; mais sa copie est toujours sous la photo.
 func _again() -> void:
@@ -444,27 +428,25 @@ func _waking(dt: float) -> void:
 
 # ---------- la fuite ----------
 
-## Il jette une fenêtre sur la faille ; le joueur la tire, comme toutes les autres, et elle tombe. On ne peut pas perdre.
+## Il jette une fenêtre sur la corbeille ; le joueur la tire, comme toutes les autres, et elle plonge. On ne peut pas perdre.
 func _block_way() -> void:
-	phase = FLEE; stage = 5; mend = 0; _cleared = 0; _begged = false; _lull = 0; _todo.clear(); _hold = 0; call_to(_bare(Vector2(1150, 640)), true)
+	phase = FLEE; stage = 5; mend = 0; _cleared = 0; _begged = false; _lull = 0; _todo.clear(); _hold = 0; call_to(_bare(Vector2(330, 620)), true)
 	_then([["rogue", "stay", 1.6], ["her", "blocks", 2.2], ["rogue", "stay_2", 2.0]])
 
 func _fleeing(dt: float) -> void:
 	mend += dt
 	if mend >= .5 and mend - dt < .5: var n := Plug.new(); n.at = PLUG_AT; n.text = Texts.PLUG; plugs.append(n); noise.emit(&"window")
 	for p in plugs:
-		if p != _pull and p.at.x > PUSHED: p.at.x += dt * 1900      # poussée vers le bord : elle finit de sortir toute seule
 		if p.fall >= 1: continue
 		p.fall = minf(1, p.fall + dt / .32)
 		if p.fall >= 1: noise.emit(&"thud"); shake.emit()
-	plugs = plugs.filter(func(p: Plug) -> bool: return p.at.x < 1620)
 	super._tick(dt)
 	_lull += dt
 	if _lull > 7: _lull = 0; say("pull", 4); _tell(Texts.PLUG_TIP, 6)
-	_cleared = _cleared + dt if mend > .5 and not plugs.any(_over_rift) else 0.0
+	_cleared = _cleared + dt if mend > .5 and not plugs.any(_over_hole) else 0.0
 	if _cleared > .25: _pull = null; leave()
 
-func _over_rift(p: Plug) -> bool: return Rect2(p.at, PLUG).intersects(RIFT.grow_individual(-24, -40, 0, -40))
+func _over_hole(p: Plug) -> bool: return Rect2(p.at, PLUG).intersects(Rect2(0, HOLE.y - 110, HOLE.x + 110, 220))
 func _plug_at(p: Vector2) -> Plug:
 	for i in range(plugs.size() - 1, -1, -1): if Rect2(plugs[i].at, PLUG).has_point(p): return plugs[i]
 	return null
@@ -473,49 +455,36 @@ func _plug_at(p: Vector2) -> Plug:
 
 ## Elle est passée : la poursuite (chase.gd) l'attend. from : la partie où on la reprend.
 func _under(from: int) -> void:
-	plugs.clear(); _pull = null; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1; waking = 1
+	plugs.clear(); _pull = null; over = false; gone = 0; born = 0; burst = .4; blocked = -1; near = 0; flare = 0; wild = 1; _wild_to = 1; waking = 1; bin = 0; _bin_to = 0; _steered = false
 	at = Vector2(800, 430); v = Vector2.ZERO; tail.fill(at); life = 1; hot = false
-	_todo.clear(); _hold = 0; line = ""; order = ""; since = 0; tied = 0
-	chase = Chase.new(); _round = from
+	_todo.clear(); _hold = 0; line = ""; order = ""; since = 0
+	chase = Chase.new(); _round = from; chase.sunk = Crossing.START
 	chase.noise.connect(func(n: StringName) -> void: noise.emit(n))
 	chase.event.connect(_chased)
 	_hinted.clear()
 
-## Le bureau, vu par derrière. Elle flotte ; le joueur lui tend son curseur, et elle s'y accroche.
+## Dans le puits, le temps d'un regard en arrière : au-dessus, le trou de la corbeille ; l'œil s'y colle, la cherche, la trouve.
 func _behind() -> void:
-	_under(0); phase = BEHIND; stage = 6; behind = 1; tied = -1; mend = 0; _lull = 0; at = Vector2(1180, 330); tail.fill(at)
-	_then([["wait", null, 1.5], ["her", "hand", 3.0], ["rogue", "come", 2.4]])
+	_under(0); phase = BEHIND; stage = 6; behind = 1; at = Vector2(800, 420); tail.fill(at); noise.emit(&"swallow")
+	_then([["wait", null, 2.3], ["rogue", "come", 2.0], ["her", "hush", 1.2]])
 
-func _holding(dt: float) -> void:
+func _peering(dt: float) -> void:
 	_run(dt)
-	since += dt; born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2)
-	if tied >= 0:
-		tied += dt; _pulled(dt)
-		if tied > .5: behind = maxf(0, behind - dt / 2.2)
-		if tied > 1.7: _let_go()
-		return
-	at = at.lerp(Vector2(860, 500) + Vector2(26 * sin(time * .9), 18 * sin(time * 1.7)), 1 - exp(-dt * 1.5)); v = Vector2.ZERO; _fall_tail(dt)
-	mend = mend + dt if since > 1.2 and pointer.distance_to(at) < 80 else 0.0
-	if mend > .2: _tie(); return
-	_lull += dt
-	if _lull > 6: _lull = -3; _tell(Texts.HAND_TIP, 6)
-
-func _tie() -> void:
-	tied = 0; burst = .3; _todo.clear(); _hold = 0; told.emit("", "", 0.0); noise.emit(&"ready"); say("hold", 2.4)
-
-## Au bout du fil : elle suit la souris.
-func _pulled(dt: float) -> void:
-	v = v.lerp(((pointer.clamp(ROOM.position, ROOM.end) - at) * 4).limit_length(520), 1 - exp(-dt * 7)); at += v * dt; _fall_tail(dt)
+	var was := since
+	since += dt; chase.sunk += Chase.SINK * dt * maxf(lerpf(1.6, .12, smoothstep(.3, 1.6, since)), smoothstep(BREAKS, BREAKS + .7, since)); born = minf(1, born + dt * 1.2); burst = maxf(0, burst - dt * 2.2)
+	at = at.lerp(Vector2(610, 590) + Vector2(22 * sin(time * 1.3), 14 * sin(time * 2.1)), 1 - exp(-dt * 1.8)); v = Vector2.ZERO; _fall_tail(dt)
+	if was < FOUND and since >= FOUND: burst = .5; noise.emit(&"alarm"); shake.emit()
+	if was < BREAKS and since >= BREAKS: shake.emit(); noise.emit(&"smash")
+	if since > BREAKS + .7: _dive()
 
 ## Elle tombe, et il plonge derrière elle.
-func _let_go() -> void: phase = CHASE; stage = 6; since = 0; chase.begin(_round)
+func _dive() -> void: phase = CHASE; chase.at = at; stage = 6; since = 0; chase.begin(_round)
 
 ## Ce qui arrive pendant la poursuite : elle et lui le disent, mais la règle ne s'affiche que si le joueur hésite ou s'est fait prendre.
 func _chased(what: StringName) -> void:
 	match what:
 		&"part":
 			_round = chase.part; _todo.clear(); _hold = 0
-			_idle = pointer
 			if chase.tries: _hint()
 			_then([["wait", null, .7]])
 			_then([[["her", "below", 2.4]], [["rogue", "look", 2.4]], [], [["rogue", "help_last" if filed.get("returns") == "trash" else "help", 3.0]], []][_round])
@@ -525,12 +494,12 @@ func _chased(what: StringName) -> void:
 		&"broke": burst = .35; shake.emit(); if chase.broken == 1: say("this_morning", 2.6)
 		&"stop": _todo.clear(); _hold = 0; command("leaving", 8.0); if chase.tries: _then([["wait", null, 1.6], ["her", "gray", 4.5]])
 		&"refused": shake.emit(); command("sure", 2.6)
-		&"out": _piece()
+		&"out": _fall(); burst = 1; shake.emit()
 
-## Il hésite : la souris n'a pas bougé, la lumière la mange, ou elle n'a encore rien brisé.
+## Il hésite : il n'a touché à rien, la lumière la mange, ou elle n'a encore rien brisé.
 func _lost_there() -> bool:
 	match chase.part:
-		Chase.MOVE: return chase.t > 2.5 and not chase.keys and pointer.distance_to(_idle) < 30
+		Chase.MOVE: return chase.t > 1.0 and not _steered
 		Chase.HIDE: return chase.lit > 0 and chase.life < .75
 		Chase.DASH: return chase.t > 2.4 and chase.broken == 0
 	return false
@@ -541,81 +510,19 @@ func _hint() -> void:
 
 func _chasing(dt: float) -> void:
 	_run(dt)
-	born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2); behind = maxf(0, behind - dt / 2.2)
-	chase.steer = steer; chase.aim = pointer
+	born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2); behind = maxf(0, behind - dt / 1.5)
+	if steer: _steered = true
+	chase.steer = steer
 	chase.frame(dt)
 	if phase != CHASE: return
 	if not _hinted.has(chase.part) and _lost_there(): _hint()
 	at = chase.at; v = chase.v; life = chase.life; _fall_tail(dt)
 
-# ---------- le fil coupé ----------
-
-## « Cancel » a éclaté : un morceau lui reste dans la main. Le puits débouche sous les racines, et ROGUE la « libère ».
-func _piece() -> void:
-	_cut_scene(); burst = 1; shake.emit(); noise.emit(&"item")
-	_then([["wait", null, .5], ["rogue", "cancel", 2.0], ["her", "piece", 2.6], ["wait", null, .5], ["rogue", "free", 9.0]])
-
-func _cut_scene() -> void:
-	phase = CUT; stage = 8; since = 0; cut = -1; tied = 9; shield = .01; sword = 0; blade_is = NONE; _passes = 0; _alone = 0; _dash = 0; life = 1; _lull = 0
-	_todo.clear(); _hold = 0; line = ""; order = ""; told.emit("", "", 0.0)
-
-func _cutting(dt: float) -> void:
-	_run(dt)
-	since += dt; born = minf(1, born + dt * 2); burst = maxf(0, burst - dt * 2.2); shield = minf(1, shield + dt / 1.2)
-	if cut < 0:
-		_pulled(dt)
-		if since > SNIP: cut = 0; tied = -1; _lull = 0; _todo.clear(); _hold = 0; line = ""; v = Vector2(0, 90); shake.emit(); noise.emit(&"slash_heavy"); noise.emit(&"swallow")
-		return
-	cut += dt; _dash = maxf(0, _dash - dt)
-	if cut < .9: steer = Vector2.ZERO    # on voit d'abord le fil tomber
-	if steer:
-		if _alone == 0: _todo.clear(); _hold = 0; say("can_i", 1.5); told.emit("", "", 0.0)
-		if _alone < 1.5 and _alone + dt >= 1.5: say("i_can", 2.0)
-		_alone += dt
-	elif _alone == 0:
-		_lull += dt
-		if _lull > 3: _lull = -5; _tell(Texts.KEYS_TIP, 7)
-	if _dash <= 0: v = v.lerp(steer * 400 + Vector2(0, 14 * sin(time * 2)), 1 - exp(-dt * 7))
-	at = (at + v * dt).clamp(ROOM.position, ROOM.end); _fall_tail(dt)
-	if _alone > 2.2: _hunted(dt)
-
-## Son curseur revient la chercher : il vise, il file, il la manque. Touchée, elle est poussée, rien de plus. Au second
-## passage il se plante dans une racine, et elle peut l'attraper.
-func _hunted(dt: float) -> void:
-	blade_t += dt
-	match blade_is:
-		NONE: _aim(Vector2(1500, 240) if at.x < 800 else Vector2(100, 240))
-		AIMS:
-			if blade_t < .6: blade_to = at
-			if blade_t >= 1.0: _start = blade; blade_to += (blade_to - blade).normalized() * 330; blade_is = CHARGES; blade_t = 0; noise.emit(&"slash")
-		CHARGES:
-			var was := blade
-			blade = _start.lerp(blade_to, minf(1, blade_t / .36))
-			if _dash <= 0 and Geometry2D.get_closest_point_to_segment(at, was, blade).distance_to(at) < 46: _dash = .22; v = (blade_to - _start).normalized().orthogonal() * 620; burst = .4; shake.emit(); noise.emit(&"thud")
-			if blade_t < .36: return
-			_passes += 1
-			if _passes < 2: _aim(blade)
-			else: blade_is = PLANTED; blade_t = 0; blade = blade.clamp(ROOM.position, ROOM.end); _lull = 0; noise.emit(&"thud")
-		PLANTED:
-			if at.distance_to(blade) < REACH and _dash > 0: _grab(); return
-			_lull += dt
-			if _lull > 2.6: _lull = -4; _tell(Texts.GRAB_TIP, 6)
-		TAKEN:
-			blade = at
-			sword = clampf((blade_t - 1.0) / 1.4, 0, 1)
-			if blade_t > 6.2: _fall()
-
-func _aim(from: Vector2) -> void: blade = from; blade_is = AIMS; blade_t = 0; noise.emit(&"spot")
-
-func _grab() -> void:
-	blade_is = TAKEN; blade_t = 0; burst = .7; shake.emit(); noise.emit(&"ready"); told.emit("", "", 0.0); _todo.clear(); _hold = 0; line = ""
-	_then([["rogue", "mine", 2.6], ["her", "maybe", 3.0]])
-
 # ---------- la chute ----------
 
 ## Au-dessus de tout, puis dedans : crossing.gd tient la caméra. Personne ne parle avant que le titre soit passé.
 func _fall() -> void:
-	phase = FALL; stage = 7; since = 0; depth = 0; cut = maxf(cut, 9); tied = -1; shield = 1; sword = 1; blade_is = TAKEN; life = 1; _lull = 0; told.emit("", "", 0.0)
+	phase = FALL; stage = 7; since = 0; depth = 0; behind = 0; life = 1; _lull = 0; told.emit("", "", 0.0)
 	_todo.clear(); _hold = 0; line = ""; order = ""; noise.emit(&"swallow")
 
 func _sink(dt: float) -> void:
@@ -639,7 +546,7 @@ func _fall_tail(dt: float) -> void:
 
 func pointed(p: Vector2) -> String:
 	if phase == FLEE: return "plug" if _pull or _plug_at(p) else ""
-	if phase == CHOICE: return "restore" if _rift and RESTORE.has_point(p) else "cancel" if CANCEL.has_point(p) else "rift" if _rift and RIFT.grow(20).has_point(p) else ""
+	if phase == CHOICE: return "restore" if offered and RESTORE.has_point(p) else "cancel" if CANCEL.has_point(p) else "bin" if offered and p.distance_to(HOLE) < 160 else ""
 	if phase >= AWAKE: return ""
 	if carry: for k: String in folders: if Rect2(folders[k] - Vector2(28, 28), Vector2(56, 56)).has_point(p) and pick(p) < 0: return k      # contre un dossier, le clic range : il ne rouvre pas la lettre
 	if phase == SORT and carry and Rect2(at - Vector2(34, 76), Vector2(68, 106)).has_point(p): return "her"
@@ -651,8 +558,6 @@ func pointing(p: Vector2) -> bool: return pointed(p) != ""
 
 func press(p: Vector2) -> void:
 	hits += 1
-	if phase == CHASE: lunge(); return
-	if phase == BEHIND: if tied < 0 and since > 1.2 and p.distance_to(at) < 130: _tie()
 	if phase == FLEE:
 		_pull = _plug_at(p)
 		if _pull: _by = p - _pull.at; plugs.erase(_pull); plugs.append(_pull); _lull = 0; noise.emit(&"window")
@@ -662,30 +567,23 @@ func press(p: Vector2) -> void:
 	var id := pointed(p)
 	if phase == CHOICE:
 		match id:
-			"restore": restored += 1; _todo.clear(); order = ""; blocked = -1; _rift = false; told.emit("", "", 0.0); _repair(_again)
+			"restore": restored += 1; _todo.clear(); order = ""; blocked = -1; offered = false; _bin_to = 0; told.emit("", "", 0.0); _repair(_again)
 			"cancel": command("cancel", 2.6); shake.emit(); noise.emit(&"locked")
-			"rift": _awaken()
+			"bin": _awaken()
 	elif id == "her": read.emit(carry)  # relire la lettre qu'elle porte
 	elif folders.has(id): call_to(folders[id])      # sur le nom aussi
 	else: super(p)
 
 func move(p: Vector2, down: bool) -> void:
-	if p.y > 0:
-		if phase == CHASE and p.distance_to(pointer) > 3: chase.keys = false      # la main a repris la souris
-		pointer = p
+	if p.y > 0: pointer = p
 	if phase == FLEE:
-		if _pull: _pull.at = (p - _by).clamp(Vector2(-250, 40), Vector2(1520, 850))
+		if _pull: _pull.at = (p - _by).clamp(Vector2(-320, 40), Vector2(1520, 850))
 		return
 	if locked() or phase == CHOICE: hover = -1; return
 	super(p, down)
 
-## Elle fonce : ESPACE, ou un clic tant que le fil la tient. Près du curseur de ROGUE, elle fonce dessus.
-func lunge() -> void:
-	if phase == CHASE: chase.dash()
-	if phase != CUT or cut < .9 or _dash > 0 or blade_is == TAKEN: return
-	var to := blade - at
-	_dash = .24; noise.emit(&"rush")
-	v = (to if blade_is == PLANTED and to.length() < REACH * 1.6 else steer if steer else v if v.length() > 60 else Vector2.DOWN).normalized() * 900
+## Elle fonce : ESPACE.
+func lunge() -> void: if phase == CHASE: chase.dash()
 
 func release() -> void:
 	if _pull: _pull = null; noise.emit(&"drop_window"); return
@@ -732,10 +630,9 @@ func recall(d: Dictionary) -> void:
 			phase = BLOCKED
 			if restored == 0: typed = 999; blocked = 0; halves = 9      # la lettre est là, son adresse n'y est plus
 			_then([["wait", null, 1.4], ["do", _ask, 0.0]])
-		5: wild = 1; _wild_to = 1; exit = RIFT; _rift = true; _block_way()
+		5: wild = 1; _wild_to = 1; offered = true; bin = AJAR; _bin_to = AJAR; _block_way()
 		6:
 			var part := clampi(int(d.get("part", 0)), 0, Chase.CANCEL)
-			if part: _under(part); _let_go()
+			if part: _under(part); _dive()
 			else: _behind()
-		7: _under(0); _fall()
-		8: _under(0); _cut_scene(); since = OUT; shield = 1; _then([["rogue", "free", 9.0]])
+		7, 8: _under(0); _fall()           # 8 : une partie d'avant, au fil coupé

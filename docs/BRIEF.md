@@ -1,33 +1,33 @@
-# Brief : le premier quart d'heure
+# Brief : la chute, puis le bureau
 
-Étape 3 de la feuille de route, 1er janvier 2027. **Programmé, à juger par Moussa**, de l'écran éteint à l'arrivée dans la forêt. Le déroulé, scène par scène, est dans `DESIGN.md`, section 3.
+Étape 3 de la feuille de route, d'après le commentaire audio de Moussa du 1er janvier 2027. Plan accepté en entier [D]. Le déroulé, scène par scène, est dans `DESIGN.md`, section 3.
 
 ## Ce que le joueur doit vivre
-Il installe une assistante aimable et lui donne son nom. Quelqu'un d'autre décide pour elle, devant lui. Il la fait sortir, de ses mains. Il passe derrière l'écran, tombe avec elle, et découvre que la forêt n'est qu'une fenêtre, posée sur d'autres mondes. Quand elle touche le sol, elle sait bouger seule, et elle a pris ses armes à ROGUE.
+Il ouvre la corbeille pour la sauver, elle y plonge, et il tombe avec elle, sans jamais remonter : le puits, la forêt entière vue de très haut, le titre, la clairière. À chaque seconde il sait où est le haut, qui la cherche, et ce qu'il commande.
 
-## À chaque étape, sans rien lire d'autre que l'écran
-| | Où suis-je ? | Qui agit ? | Quelle menace, pourquoi maintenant ? | Que faire ? |
-|---|---|---|---|---|
-| Le bureau | Chez moi | Moi, puis l'œil | L'œil, parce qu'une lettre est venue d'en bas | Ranger, occuper l'œil |
-| Derrière l'écran, le puits | Sous le bureau | ROGUE cherche, elle fuit | ROGUE, parce qu'elle part | Descendre, se cacher, foncer |
-| Les racines d'init | Au-dessus de la forêt | ROGUE coupe, elle vole | Il veut me « libérer » | ZQSD, puis Espace |
-| La machine, le titre | Au-dessus de tout | Elle tombe | Aucune : c'est le repos | Regarder, se diriger |
-| La clairière | L'ouest de la forêt | Elle, puis la Sentinelle | La Sentinelle, parce que la chute s'est entendue | Trancher, s'abriter, se battre |
+## A. La chute : programmée, à juger
+| | Où suis-je ? | Quelle menace ? | Que faire ? |
+|---|---|---|---|
+| Le bureau rouge | Chez moi | ROGUE ferme le port | Dégager la corbeille |
+| Le puits | Dans la corbeille | L'œil, par le trou du bureau | ZQSD, se cacher, Espace pour foncer |
+| La chute, le titre | Au-dessus de tout | Aucune : c'est le repos | Regarder |
+| La clairière | L'ouest de la forêt | Les ronces, le scanner, puis une Sentinelle | Prendre l'épée, trancher ; prendre le bouclier, s'abriter |
 
-## Règles
-- Dès la deuxième fois, une touche passe le démarrage. « New game » demande confirmation, et l'ancienne partie ne s'efface qu'au réveil de MODE 4.
-- POWER, en jeu, enregistre et éteint. Au bureau, on reprend au dernier grand moment, pas au matin.
-- Après « Restore », ni puzzle ni seconde lettre à refaire.
-- La fuite, le fil coupé, le vol de l'épée et la grande chute ne peuvent pas se perdre.
-- **La poursuite** se joue en quatre parties, puis « Cancel ». Prise, elle reprend la partie en cours, jamais le tout ; après quatre reprises, il regarde moins. Mesuré avant la traversée, à un quart de seconde de retard : environ 5 reprises pour qui brise tout, 2 pour qui prend les passages ouverts. Parfait, on n'est jamais pris.
-- **Le scanner de la clairière** : sans bouclier, elle y fond et revient juste avant. ROGUE dort encore, rien d'autre ne la menace.
-- **Le premier combat** : une seule Sentinelle, qui frappe vraiment, sans l'œil de ROGUE. Ensuite, les combats sont ceux d'avant.
+- La fuite, la chute et les deux trouvailles ne peuvent pas se perdre.
+- Prise dans le puits, elle reprend la partie en cours, jamais le tout. Après quatre reprises, il regarde moins.
+- Chaque arme a sa scène : rien d'autre ne bouge, l'image s'approche, puis une aide.
+
+## B. Le bureau, moins statique : à faire ensuite
+1. **Une publicité B&Mo de 1997** pendant l'installation, à la place de la barre. Elle se passe d'une touche. Rien de MODE 3, de ROGUE ni de l'oubli.
+2. **Chaque lettre rangée déclenche une petite scène animée.**
+3. **MODE 4 hésite** au-dessus de la corbeille avant de jeter `your_return.eml`, puis obéit. C'est ce qui attire l'œil de ROGUE. L'oubli vient juste après : elle retend la lettre de Mum.
+4. **« Restore » devient une courte scène**, qui ramène au choix sans rien refaire.
 
 ## Ce qu'on ne touche pas
-Le puzzle du bureau et ceux de la forêt, la réparation, la forêt, les combats, les musiques. Une ancienne sauvegarde s'ouvre.
+Les puzzles, la forêt, les combats, les musiques, l'écran B&Mo, le menu. Une ancienne sauvegarde s'ouvre. Dès la deuxième fois, une touche passe le démarrage.
 
 ## Réussi si
 - Moussa dit où il est, d'où il vient et pourquoi, à chaque étape, sans qu'on le lui explique.
-- Il ne s'ennuie pas au bureau, et il a envie de voir ce qu'il y a dessous.
-- Au premier combat, il sait déjà trancher et s'abriter.
+- Plus rien ne lui paraît à l'envers, à plat ou immobile pendant la chute.
+- Il ne s'ennuie pas au bureau.
 - Le joueur pressé, qui clique partout, arrive en forêt sans se bloquer.

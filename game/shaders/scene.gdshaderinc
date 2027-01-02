@@ -14,8 +14,8 @@ uniform float burst;
 uniform float process = 0.;             // 0 à 1 : les ressources qu'elle a prises. Ses flammes grandissent, ses pixels dérapent
 uniform float wild = 1.;                // 0 : l'orbe des débuts, 1 : éveillée
 uniform int nb;
-uniform vec4 box[8];                    // fenêtres : x, y, largeur, hauteur
-uniform vec4 info[8];                   // hauteur t (0 : l'ombre pour l'œil est dans edge ; -1 : pas d'ombre), emplacement dans l'atlas, survol, abîmée
+uniform vec4 box[16];                    // fenêtres : x, y, largeur, hauteur
+uniform vec4 info[16];                   // hauteur t (0 : l'ombre pour l'œil est dans edge ; -1 : pas d'ombre), emplacement dans l'atlas, survol, abîmée
 uniform sampler2D atlas : filter_linear, repeat_disable;
 uniform sampler2D desk : filter_linear, repeat_disable;
 uniform vec2 body[7];
@@ -52,6 +52,7 @@ uniform float indoor = 0.;              // 1 : le bureau du début, son papier p
 uniform float scorch = 0.;                // le bureau : 0, un beau soleil ; 1, sa lumière brûle
 uniform float under = 0.;                // 1 : elle est passée sous le bureau ; on voit ce que filme crossing.gd
 uniform sampler2D below : filter_nearest, repeat_disable;      // son image, deux points par point gardé
+uniform mat3 lay;                       // dans le puits : d'un point de l'écran à un point du jeu (crossing.sheet, inversée)
 uniform float hunt = 0.;                // la poursuite : dans le puits, l'œil brûle
 uniform vec3 ambient = vec3(.30, .37, .58);      // ce qu'on voit sans lumière : bleu nuit dans la forêt, cuivre dans le colisée
 uniform sampler2D relief : filter_nearest, repeat_disable;     // Thread Forest : le décor en volume, déjà éclairé (forest.gd)
@@ -199,6 +200,9 @@ void fragment() {
 	alb = mix(alb, dk.rgb / max(dk.a, .001), dk.a);
 	n *= 1. - dk.a;
 	float bar = step(P.y, 36.);
+#if defined(WORLD) && !defined(FOREST)
+	if (under > .5) { vec3 q = lay * vec3(P, 1.); P = q.xy / q.z; }      // elle et les fenêtres sont debout dans le puits, sous le même angle que ses murs
+#endif
 
 	// lumière et ombres
 #ifdef FOREST
@@ -352,6 +356,9 @@ void fragment() {
 				k = mix(vec3(.012, .006, .018), ch < .33 ? vec3(.85, .10, .30) : (ch < .66 ? vec3(.10, .55, .75) : vec3(.55, .20, .85)), step(.80, h1(floor(f / vec2(9.)) + floor(time * 9.))) * .8);
 			}
 			k += vec3(1., .42, .18) * .6 * info[i].z * exp(-pow((q + 1.4) / 1.8, 2.));
+#ifdef WORLD
+			if (under > .5) k = mix(k, vec3(.03, .035, .10), .92 * smoothstep(880., 1480., P.y));      // de loin, la brume du puits
+#endif
 			c = mix(c, k, smoothstep(.8, -.6, q));
 		}
 	}

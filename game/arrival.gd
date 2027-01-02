@@ -48,7 +48,7 @@ func frame(dt: float) -> void:
 	t += dt; line_t += dt
 	if not _landed:
 		world.wait = .2
-		if t >= LAND: _landed = true; world.burst = .7; world.noise.emit(&"thud"); world.shake.emit()
+		if t >= LAND: _landed = true; world.burst = .25; world.noise.emit(&"thud"); world.shake.emit()
 		return
 	if not _named and t >= NAMED: _named = true; cue.emit(Texts.THREADS, "", 3.0)
 	if line and not choices and line_t > SHOWN: line = ""

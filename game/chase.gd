@@ -28,6 +28,8 @@ const SIZES := [Vector2(320, 214), Vector2(270, 180), Vector2(200, 196), Vector2
 const RED := 4                           # une fenêtre de ROGUE : la seule qui se brise
 const GATE := 5                          # la dernière, large comme l'écran : on ne heurte que sa rangée de boutons
 const ROW := 96.0
+const DEPTH := 600.0                     # une fenêtre surgit de plus bas que l'écran, vite, puis ralentit : on la voit venir de loin
+const RUSH := 500.0
 const ASKED := 640.0                     # elle ne cède qu'une fois à l'écran : on a vu la question
 const STOP_X := Vector2(200, 860)        # « Stop her » et « Cancel », d'un bord à l'autre
 const CANCEL_X := Vector2(1010, 1330)
@@ -60,14 +62,13 @@ class Pane extends Logic.Win:
 	var v := 0.0
 	var ash := 0.0                       # 1 : consumée
 	var hit := 0.0                       # un coup qui ne la brise pas
+	var top := 900.0                     # d'ici, elle monte à sa vitesse
 
 var part := MOVE
 var t := 0.0                             # depuis le début de la partie
 var at := Vector2(800, 430)
 var v := Vector2.ZERO
-var aim := Vector2(800, 430)             # la souris
 var steer := Vector2.ZERO                # les touches
-var keys := false                        # les touches ont parlé en dernier
 var eye := Vector2(800, -160)
 var panes: Array[Pane] = []
 var look := 0.0                          # 0 : il cherche ; jusqu'à `warn` il annonce, puis il brûle
@@ -91,7 +92,7 @@ var _looked := 0
 
 func begin(p: int) -> void:
 	tries = tries + 1 if p == part and t > 0 else 0
-	part = p; t = 0; side = 0; twice = false; warn = WARN; panes.clear(); look = 0; life = 1; lunge = 0; rest = 0; caught = 0; _done = 0; _looked = 0; lit = 0
+	part = p; t = -DEPTH / RUSH; side = 0; twice = false; warn = WARN; panes.clear(); look = 0; life = 1; lunge = 0; rest = 0; caught = 0; _done = 0; _looked = 0; lit = 0
 	event.emit(&"part")
 
 func blazing() -> bool: return look > warn
@@ -102,24 +103,22 @@ func shaded(p: Vector2) -> bool: return panes.any(func(b: Pane) -> bool: return 
 
 func dash() -> void:
 	if lunge > 0 or rest > 0 or caught > 0 or out: return
-	var to := steer if steer else aim - at if not keys else Vector2.DOWN
-	dir = to.normalized() if to.length() > 24 or steer else Vector2.DOWN
+	dir = steer.normalized() if steer else Vector2.DOWN
 	lunge = LUNGE_T; rest = LUNGE_T + AGAIN; noise.emit(&"rush")
 
 func frame(dt: float) -> void:
 	if out: return
-	if steer: keys = true
 	if caught > 0:
 		caught -= dt; glare = lerpf(glare, 1.5, minf(1, dt * 9)); at = at.lerp(eye + Vector2(0, 150), minf(1, dt * 2.5)); v = Vector2.ZERO
 		if caught <= 0: at = Vector2(800, 430); begin(part)
 		return
 	t += dt; sunk += SINK * dt; rest = maxf(0, rest - dt); lunge = maxf(0, lunge - dt)
 	var all: Array = RISE[part]
-	while _done < all.size() and t >= all[_done][0]: _raise(all[_done]); _done += 1
+	while _done < all.size() and t >= all[_done][0] - DEPTH / RUSH: _raise(all[_done]); _done += 1
 	_gaze(dt)
 	for b in panes:
 		if b.art == GATE: b.v = 340.0 if b.y > ASKED else 52.0      # elle monte vite, puis laisse lire
-		b.y -= b.v * dt; b.hit = maxf(0, b.hit - dt * 4)
+		b.y -= (RUSH if b.y > b.top else b.v) * dt; b.hit = maxf(0, b.hit - dt * 4)
 		if burnt(b) and b.art != GATE: b.ash += dt / .5
 	panes = panes.filter(func(b: Pane) -> bool: return b.ash < 1)
 	_fall(dt)
@@ -132,10 +131,10 @@ func frame(dt: float) -> void:
 	if t > LAST[part] and look == 0 and side == 0: begin(part + 1)
 
 func _raise(a: Array) -> void:
-	var b := Pane.new(); b.art = a[1]; b.x = a[2]; b.y = 900; b.v = a[3]; b.t = World.FAR
+	var b := Pane.new(); b.art = a[1]; b.x = a[2]; b.v = a[3]; b.t = World.FAR
 	var s: Vector2 = Vector2(1600, ROW) if b.art == GATE else SIZES[b.art]; b.w = s.x; b.h = s.y
-	if b.art == GATE: b.y = 1060; event.emit(&"stop")      # au-dessus de ses boutons, son titre et sa question
-	panes.append(b)
+	if b.art == GATE: b.top = 1060; event.emit(&"stop")      # au-dessus de ses boutons, son titre et sa question
+	b.y = b.top + DEPTH; panes.append(b)
 	if b.art >= RED and (_done == 0 or RISE[part][_done - 1][0] != a[0]): noise.emit(&"window")
 
 ## Il la cherche de gauche à droite ; dès qu'il annonce son regard, il ne bouge plus.
@@ -159,8 +158,7 @@ func _gaze(dt: float) -> void:
 func _fall(dt: float) -> void:
 	if lunge > 0: v = dir * LUNGE
 	else:
-		var want := steer.normalized() * SPEED if keys else ((aim - at) * 6).limit_length(SPEED)
-		v = v.lerp(want, 1 - exp(-dt * 10))
+		v = v.lerp(steer.normalized() * SPEED, 1 - exp(-dt * 10))
 	for i in 4:
 		var was := at.y; at += v * dt / 4; at.y = maxf(at.y, minf(was, CEIL)); _meet()      # en quatre pas : en fonçant, elle traverserait un bord
 	at = at.clamp(Vector2(R, 60), Vector2(1600 - R, 862))

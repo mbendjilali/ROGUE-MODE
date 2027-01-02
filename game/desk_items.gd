@@ -18,7 +18,7 @@ static func _name(on: CanvasItem, p: Vector2, k: float, t: String, c: Color, siz
 static func all(on: CanvasItem, w: Desktop, k: float) -> void:
 	var hot := w.pointed(w.pointer)
 	for id: String in w.folders: folder(on, w.folders[id], k, id, hot == id, w.filed.values().count(id))
-	slot(on, w.port, k, w.phase >= Desktop.WAY)
+	slot(on, w.port, k, w.phase >= Desktop.WAY, w.phase >= Desktop.BLOCKED)
 	for m in w.mails: if m.fall >= 1: envelope(on, m.at, k, m.id, hot == m.id)
 
 ## Un dossier, ou la corbeille. n : ce qu'elle y a rangé.
@@ -49,8 +49,9 @@ static func envelope(on: CanvasItem, p: Vector2, k: float, id: String, hot := fa
 		"copy": for r: Rect2 in [Rect2(-23, 5, 26, 3), Rect2(-23, 11, 18, 3)]: _box(on, p, g, r, Color("#0f66fa"))      # son écriture
 		_: for r: Rect2 in [Rect2(-22, 19, 4, 10), Rect2(-6, 19, 4, 6), Rect2(12, 19, 4, 13), Rect2(20, 19, 4, 7)]: _box(on, p, g, r, Color("#5fb0c0"))      # elle goutte
 
-## Le port : une fente dans le bord du bureau, par où le courrier arrive. on_ : la seconde lettre attend dedans.
-static func slot(on: CanvasItem, p: Vector2, k: float, on_: bool) -> void:
+## Le port : une fente dans le bord du bureau, par où le courrier arrive. on_ : la seconde lettre attend dedans. shut : ROGUE a baissé le volet.
+static func slot(on: CanvasItem, p: Vector2, k: float, on_: bool, shut: bool) -> void:
 	for r: Array in [[Rect2(-16, -46, 44, 92), DARK], [Rect2(-12, -42, 40, 84), Color("#6a6258")], [Rect2(-4, -32, 32, 64), DARK]]: _box(on, p, k, r[0], r[1])
-	_box(on, p, k, Rect2(-10, 35, 5, 5), Color("#7dffd8") if on_ else Color("#8d877c"))
+	if shut: for i in 7: _box(on, p, k, Rect2(-8, -36 + i * 10, 36, 8), Color("#b3241c") if i % 2 else Color("#7a1712"))
+	_box(on, p, k, Rect2(-10, 35, 5, 5), Color("#ff4a34") if shut else Color("#7dffd8") if on_ else Color("#8d877c"))
 	_name(on, p + Vector2(-8, -54), k, Texts.PORT, PAPER, 20)

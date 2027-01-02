@@ -101,11 +101,11 @@ func start() -> void:
 	check(not s.on() and main.world is not Desktop and main.hud.visible, "Continue : la foret")
 	main.facade.debug.emit(); _pump(main, .5); main.facade.power.emit(); _pump(main, .5); check(main.fight == null and s.state == Startup.OFF, "POWER arrete aussi un combat")
 	key.call(KEY_ENTER); _pump(main, .5); key.call(KEY_ENTER); key.call(KEY_ENTER); _pump(main, 1.5); check(main.world != null and not s.on(), "et l'on revient")
-	for stage in 9:                      # éteinte pendant l'ouverture : elle reprend au même moment
+	for stage in 8:                      # éteinte pendant l'ouverture : elle reprend au même moment
 		main._kept.erase("desk"); main._kept.desk = {done = false, filed = {welcome = "work", mum = "home", returns = "trash", wet = "home"}, restored = 0, stage = stage}
 		main._before(s.menu); key.call(KEY_ENTER); _pump(main, 3.5)
 		var w: Desktop = main.world
-		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.BEHIND], [Desktop.FALL], [Desktop.CUT]][stage], "reprise %d : phase %d" % [stage, w.phase])
+		check(w.phase in [[Desktop.SORT, Desktop.STRANGE], [Desktop.LOST], [Desktop.TIDY], [Desktop.LETTER], [Desktop.CHOICE], [Desktop.FLEE], [Desktop.BEHIND], [Desktop.FALL]][stage], "reprise %d : phase %d" % [stage, w.phase])
 		main._save_records(); check(int(main._kept.desk.stage) == stage and await _finish(main, w), "et l'ouverture se finit")
 	for k in 120:                        # n'importe quoi : jamais d'erreur, et l'on arrive toujours quelque part
 		if not s.on(): main._turn_off()
@@ -185,33 +185,29 @@ func desk() -> void:
 	check(until.call(func() -> bool: return w.phase == Desktop.CHOICE, 30.0) and w.wild < 1 and main.realm.alert == 1 and w.halves > 0, "ROGUE coupe l'adresse en deux, sans un mot, puis demande s'il doit la reparer")
 	click.call(Desktop.RESTORE.get_center()); check(w.phase == Desktop.CHOICE and w.restored == 0, "un clic trop rapide ne repond pas a la place du joueur")
 	click.call(Desktop.CANCEL.get_center()); _pump(main, .3); check(w.phase == Desktop.CHOICE and w.order == Texts.ORDERS.cancel, "Cancel ne marche pas")
-	until.call(func() -> bool: return w.opened >= 1)
+	until.call(func() -> bool: return w.offered)
 	click.call(Desktop.RESTORE.get_center())
 	check(until.call(func() -> bool: return w.phase == Desktop.LOST) and w.restored == 1 and w.wild < .3 and w.filed.size() == 4 and w._hidden(w.mails[0].at), "Restore marche : tout est comme avant, sauf sa copie, sous la photo")
 	_pump(main, 3); find.call(Vector2(760, 480)); until.call(reading); _pump(main, 2.5); click.call(Vector2(800, 850))
-	check(until.call(func() -> bool: return w._rift and w.opened >= 1, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la faille s'y ouvre (etape %d)" % w.phase)
-	click.call(Desktop.RIFT.get_center())
-	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la faille : elle s'eveille, et seulement la")
-	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 1), "il jette une fenetre sur la faille")
+	check(until.call(func() -> bool: return w.offered, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la corbeille s'ouvre (etape %d)" % w.phase)
+	click.call(Desktop.HOLE)
+	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la corbeille : elle s'eveille, et seulement la")
+	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 1), "il jette une fenetre sur la corbeille")
 	_pump(main, 20); check(w.phase == Desktop.FLEE and not w.over, "sans le joueur, elle ne passe pas")
 	var asleep: bool = _clear(main, w) and until.call(func() -> bool: return w.phase == Desktop.BEHIND, 4.0)
-	_mouse(main, Vector2(300, 800)); _pump(main, 20)
-	check(asleep and w.phase == Desktop.BEHIND and w.tied < 0, "derriere l'ecran, elle attend la main du joueur, sans danger")
-	_mouse(main, w.at); check(until.call(func() -> bool: return w.phase == Desktop.CHASE, 4.0) and w._rift and main.realm.alert > .5, "la souris sur elle : elle s'y accroche, et ROGUE plonge derriere elle")
-	w.chase.t = 3.0; w._idle = w.pointer; var stuck: bool = w._lost_there(); w._idle = w.pointer + Vector2(200, 0)
+	check(asleep and until.call(func() -> bool: return w.phase == Desktop.CHASE, 8.0) and main.realm.alert > .5, "dans la corbeille : l'oeil s'y colle, la trouve, et plonge derriere elle")
+	var hung := w.at; _mouse(main, Vector2(300, 800)); click.call(Vector2(300, 800)); _pump(main, .5)
+	check(w.at.distance_to(hung) < 5 and w.chase.broken == 0, "la souris ne la bouge pas")
+	w.chase.t = 3.0; var stuck: bool = w._lost_there(); Diver.keys(Vector2.LEFT); _pump(main, .1); Diver.keys(Vector2.ZERO)
 	check(stuck and not w._lost_there() and w._hinted.is_empty(), "les aides se taisent, sauf pour qui ne bouge pas")
 	check(["home", "work", "trash"].all(func(f: String) -> bool: return Texts.DESK.has("kept_" + f)), "au moment du choix, elle rappelle ou l'on a range la lettre de Mum")
 	main.away = true; var then: float = w.chase.t; _pump(main, 1); var still: bool = w.chase.t == then; main.away = false
 	main.facade.debug.emit(); main.show_map(); _pump(main, .2)
 	check(still and main.fight == null and main.world == w and main.hud._banner != Texts.NO_MAP[0], "fenetre quittee : elle attend ; DEBUG et TAB ne coupent pas la poursuite")
 	var parts := {}; asleep = until.call(func() -> bool:
-		if w.phase == Desktop.CHASE: parts[w.chase.part] = true; Diver.under(main, w)
-		return w.phase == Desktop.CUT, 150.0) and parts.size() == 5 and w.chase.broken >= 3
-	check(asleep and w.memo().stage == 8 and w.shield > 0, "a la souris : elle se cache, brise ses fenetres, et Cancel cede ; il lui en reste un morceau (%d brisees)" % w.chase.broken)
-	var tied: bool = w.tied >= 0 and until.call(func() -> bool: return w.cut > 1, 12.0); var hung := w.at
-	_mouse(main, Vector2(300, 250)); click.call(Vector2(300, 250)); w.lunge(); _pump(main, .5); hung = w.at; _pump(main, 5)      # ESPACE ne fait pas taire l'aide
-	check(tied and w.at.distance_to(hung) < 60 and w.blade_is == Desktop.NONE and main.hud._banner == Texts.KEYS_TIP[0] and not "%" in main.hud._under, "le fil coupe, la souris ne la bouge plus ; rien n'arrive tant qu'elle n'a pas bouge seule")
-	check(until.call(func() -> bool: Diver.under(main, w); return w.phase == Desktop.FALL, 60.0) and w.sword == 1 and w.life == 1, "elle bouge au clavier, prend le curseur de ROGUE, et il devient bleu")
+		if w.phase == Desktop.CHASE: parts[w.chase.part] = true; Diver.under(w)
+		return w.phase == Desktop.FALL, 150.0) and parts.size() == 5 and w.chase.broken >= 3
+	check(asleep and w.memo().stage == 7 and w.life == 1, "au clavier : elle se cache, brise ses fenetres, et Cancel cede (%d brisees)" % w.chase.broken)
 	Diver.keys(Vector2.LEFT); _pump(main, 5); var left := w.at.x; Diver.keys(Vector2.ZERO)
 	check(left < 500, "elle se dirige dans la chute")
 	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
@@ -239,8 +235,8 @@ func chase() -> void:
 				t += DT
 				match kind:
 					0: if Diver.play(c): c.dash()
-					1: c.aim = Vector2(c.at.x, 430)
-					2: c.aim = Vector2([800, 300, 1300][s], 860); if int(t * 60) % 20 == 0: c.dash()
+					1: c.steer = Vector2.ZERO
+					2: c.steer = Vector2.DOWN; if int(t * 60) % 20 == 0: c.dash()
 				c.frame(DT)
 			outs += int(c.out); most = maxf(most, t); at_part.append(c.part)
 		if kind == 0: check(outs == 3 and most < 100 and falls[0] <= 3, "l'attentif sort trois fois sur trois, en %d s au plus, repris %d fois" % [most, falls[0]])
@@ -248,14 +244,14 @@ func chase() -> void:
 	var g := Chase.new(); g.begin(Chase.CANCEL); g.panes.clear(); g._raise([0, Chase.GATE, 0, 92]); g._done = 99; g.panes[0].y = 500; g.at = Vector2(500, 440); g.dir = Vector2.DOWN; g.lunge = .2
 	for i in 20: g.frame(DT)
 	var held := not g.out and g.at.y < 500
-	g.at = Vector2(1170, 400); g.rest = 0; g.aim = Vector2(1170, 800); g.dash()
+	g.at = Vector2(1170, 400); g.rest = 0; g.dash()
 	for i in 20: g.frame(DT)
 	check(held and g.out, "la grande fenetre : « Stop her » la repousse, « Cancel » cede")
 	var up := Chase.new(); var took := [0]; up.event.connect(func(e: StringName) -> void: took[0] += int(e == &"caught"))
-	up.begin(Chase.DASH); up._done = 99; up.aim = Vector2(800, 90)
+	up.begin(Chase.DASH); up._done = 99; up.steer = Vector2.UP
 	for i in 180: up.frame(DT); if i % 40 == 0: up.dash()
-	check(took[0] == 0, "la souris en haut : elle ne se jette pas dans l'oeil")
-	g = Chase.new(); g.begin(Chase.CANCEL); g.panes.clear(); g._raise([0, Chase.GATE, 0, 92]); g._done = 99; g.panes[0].y = 800; g.at = Vector2(1170, 760); g.aim = Vector2(1170, 890)
+	check(took[0] == 0, "vers le haut : elle ne se jette pas dans l'oeil")
+	g = Chase.new(); g.begin(Chase.CANCEL); g.panes.clear(); g._raise([0, Chase.GATE, 0, 92]); g._done = 99; g.panes[0].y = 800; g.at = Vector2(1170, 760)
 	var said := [0]; g.event.connect(func(e: StringName) -> void: said[0] += int(e == &"refused")); g.dash()
 	for i in 10: g.frame(DT)
 	check(not g.out and said[0] == 0 and g.rest < .1, "trop tot sur Cancel : rien n'est refuse, on peut recommencer")
@@ -269,11 +265,11 @@ func chase() -> void:
 		check(burns.size() == 2 - pity and (pity or absf(burns[1] - burns[0]) > 400), ["son second regard vient de l'autre cote", "reprise quatre fois : il ne regarde plus qu'une fois"][pity])
 	var heard := []                      # les trois ensemble : la vitre s'entend, le passage ouvert non
 	for x: float in [640, 1280]:
-		var d := Chase.new(); d.begin(Chase.ALL); d._raise([0, Chase.RED, 640, 100]); d._done = 99; d.panes[0].y = 500; d.at = Vector2(x + 160, 430); d.aim = d.at + Vector2(0, 400); d.dash()
+		var d := Chase.new(); d.begin(Chase.ALL); d._raise([0, Chase.RED, 640, 100]); d._done = 99; d.panes[0].y = 500; d.at = Vector2(x + 160, 430); d.dash()
 		for i in 90: d.frame(DT)
 		heard.append([d.broken, d.look > 0 and absf(d.eye.x - 800) < 1])
 	check(heard == [[1, true], [0, false]], "briser une fenetre attire son regard au-dessus du trou ; le passage ouvert, non %s" % [heard])
-	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.aim = Vector2(800, 800); q.dash()
+	var q := Chase.new(); q.begin(Chase.MOVE); q.at = Vector2(800, 430); q._raise([0, 0, 640, 100]); q._done = 99; q.panes[0].y = 460; q.dash()
 	for i in 20: q.frame(DT)
 	check(q.at.y < q.panes[0].y and q.broken == 0, "une fenetre du bureau ne se brise pas")
 
@@ -287,7 +283,7 @@ func mess() -> void:
 		main.start_desk(); w = main.world
 		for i in [20, 60, 100, 140][turn]:
 			if main.world != w: break
-			var some: Array = w.folders.values() + w._things.letters.values().map(func(a: Array) -> Vector2: return w._v(a)) + [w.port, Desktop.RIFT.get_center(), Desktop.CANCEL.get_center(), w._photo()] + w.mails.map(func(m: Desktop.Mail) -> Vector2: return m.at) + ([Desktop.RESTORE.get_center()] if randf() < .2 else [])
+			var some: Array = w.folders.values() + w._things.letters.values().map(func(a: Array) -> Vector2: return w._v(a)) + [w.port, Desktop.HOLE, Desktop.CANCEL.get_center(), w._photo()] + w.mails.map(func(m: Desktop.Mail) -> Vector2: return m.at) + ([Desktop.RESTORE.get_center()] if randf() < .2 else [])
 			var p: Vector2 = some.pick_random() if randf() < .75 else Vector2(randf_range(5, 1595), randf_range(40, 890))
 			if randf() < .75: click.call(p)
 			else:
@@ -301,11 +297,11 @@ func mess() -> void:
 	check(bad == 0 and done == 4, "apres des gestes au hasard, la scene se finit toujours : %d fois sur 4 (arretes aux etapes %s)" % [done, last])
 	main.queue_free()
 
-## La fuite : tire les fenêtres de ROGUE loin de la faille.
+## La fuite : tire les fenêtres de ROGUE loin de la corbeille.
 func _clear(main: Control, w: Desktop) -> bool:
 	for i in 24:
 		_pump(main, .4)
-		for p: Desktop.Plug in w.plugs.filter(w._over_rift):
+		for p: Desktop.Plug in w.plugs.filter(w._over_hole):
 			if p.fall < 1: continue
 			var hand: Vector2 = Vector2(1590, 890).min(p.at + Desktop.PLUG - Vector2(20, 20)); while w._plug_at(hand) != p and hand.x > p.at.x: hand -= Vector2(40, 15)
 			if w._plug_at(hand) != p: continue
@@ -322,13 +318,12 @@ func _finish(main: Control, w: Desktop) -> bool:
 		if main.world != w: return true
 		if main.hud.open == &"read": _pump(main, 2.5); click.call(Vector2(800, 850)); _pump(main, .1); continue
 		_pump(main, 1)
-		if w.phase == Desktop.CHASE: w._piece()      # la poursuite a son propre test
-		for j in 300: if w.phase in [Desktop.BEHIND, Desktop.CUT]: Diver.under(main, w); main._process(DT)
+		if w.phase == Desktop.CHASE: w._fall()      # la poursuite a son propre test
 		if w.locked() or main.world != w: continue
 		match w.phase:
 			Desktop.WAY: _untie(main, 1, w._things.knots[0].solution)
 			Desktop.FLEE: _clear(main, w)
-			Desktop.CHOICE: if w.opened >= 1: click.call(Desktop.RIFT.get_center())
+			Desktop.CHOICE: if w.offered: click.call(Desktop.HOLE)
 			_:
 				if w.carry: click.call(w.folders[["work", "home", "trash"].filter(func(k: String) -> bool: return w.pick(w.folders[k]) < 0)[0]]); _pump(main, 3)
 				elif w.mails:
@@ -712,17 +707,28 @@ func _dark(w: World, from: Vector2) -> PackedByteArray:
 
 ## La sortie de la clairiere : les ronces, le scanner, la premiere Sentinelle.
 func door() -> void:
-	var main := await _forest(true, false); var w: World = main.world; var t := w.threshold; var said := []; var v: Node2D = main.realm
+	var main := await _forest(true, false); var w: World = main.world; var wood: SubViewport = main.get_node("Forest")
+	var plain := func() -> int: return wood.root.get_children().filter(func(m: Node) -> bool: return m is MeshInstance3D and wood._light.has(m.mesh)).size()
+	wood.far_off(true); var some: int = plain.call(); wood.lay(w); var none: int = plain.call(); wood.far_off(true)
+	check(some > 500 and none == 0 and plain.call() == some, "de tres haut, arbres simples, meme quand la foret a ete refaite"); wood.far_off(false); check(plain.call() == 0, "et les vrais au retour")
+	var t := w.threshold; var said := []; var v: Node2D = main.realm
 	w.uttered.connect(func(s: String) -> void: said.append(s))
 	var g: PackedByteArray = _dark(w, t.back); check(not g[w.cell(Vector2(1900, 4240))] and not g[w.cell(w.saves[1])], "les ronces ferment la clairiere, le scanner barre la suite")
 	w._arrive(Vector2(1900, 4240)); w.wait = 0; v.follow(0, Vector2.ZERO, true); var spot := _spot(main, Vector2(2010, 4240))
 	check(v.cam.x + 1600 > 2100, "on les voit en s'approchant")
 	w.steer = Vector2.RIGHT; for i in 60: w.frame(.02)
 	check(w.at.x < 1990 and t.stage == 0, "on n'y passe pas")
+	w.begin(); t = w.threshold; said.clear(); v.follow(0, Vector2.ZERO, true)
 	w.steer = Vector2.ZERO; w._arrive(Vector2(1700, 4240)); w.wait = 0; v.follow(0, Vector2.ZERO, true); spot = _spot(main, Vector2(2010, 4240))
 	_mouse(main, spot); _button(main, spot, true); _button(main, spot, false)
-	check(_until(main, 6, func() -> bool: return t.stage == 1) and said == [Texts.IT_CUTS], "un clic de loin : elle y va, et tranche")
+	check(not t.armed() and _until(main, 6, func() -> bool: return t.lifting >= 0) and t.stage == 0, "un clic de loin : elle y va, et prend l'epee")
+	w.steer = Vector2.LEFT; var stood := w.at; check(_until(main, 4, func() -> bool: return t.lifting < 0) and w.at.distance_to(stood) < 12 and said == [Texts.FOUND_IT[0]], "rien d'autre ne bouge"); w.steer = Vector2.ZERO
+	spot = _spot(main, Vector2(2010, 4240)); _mouse(main, spot); _button(main, spot, true); _button(main, spot, false)
+	check(_until(main, 3, func() -> bool: return t.stage == 1) and said[-1] == Texts.IT_CUTS, "un second clic : elle tranche")
 	g = _dark(w, t.back); check(g[w.cell(Vector2(1900, 4240))] and not g[w.cell(w.saves[1])], "les ronces ouvertes, le scanner barre toujours")
+	w._arrive(Vector2(1900, 4240)); w.wait = 0; w.brace(true, t.lamp, .02); check(not w.guarding, "pas de bouclier avant de l'avoir trouve")
+	w.steer = Vector2.RIGHT; for i in 300: w.frame(.02)
+	check(t.shielded() and t.lifting < 0 and said[-1] == Texts.FOUND_IT[1] and w.life == 1, "tout droit : elle trouve le bouclier avant la lumiere")
 	w._arrive(t.back); w.wait = 0; w.steer = Vector2(1, .1); for i in 100: w.frame(.02)
 	check(t.stage == 1 and not t.lit(w, w.at) and w.life == 1, "a decouvert, elle n'entre pas dans sa lumiere")
 	for i in 20: w.brace(true, w.at + Vector2.LEFT * 90, .02); w.frame(.02)

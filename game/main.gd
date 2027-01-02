@@ -28,6 +28,7 @@ var _last_pointer := Vector2.ZERO
 var _point := Vector2(-1, -1)            # dernière place de la souris dans l'écran
 var _down := false                       # bouton gauche tenu après un appel : elle suit la souris
 var _painted := []                       # ce que montrent les fenêtres
+var _shown := false                       # la photo du bureau est prise, pour le voir de dessous
 var _veil := 0.0                         # passage d'un lieu à l'autre : 0 à 1, le noir couvre l'écran ; 1 à 2, il se retire
 var _next := Callable()                  # …et ce qui se passe dans le noir
 var _flat: ShaderMaterial
@@ -255,7 +256,7 @@ func _prepare(w: World, v: Node2D) -> void:
 ## Le bureau s'achève dans la forêt ; la forêt, sur un dialogue.
 func _on_ended() -> void:
 	_tips.clear(); hud.announce("", "")
-	if world is Desktop: _kept.desk = world.memo(); start_world(); power = 1      # sans coupure : la chute finit sur la première image de la forêt
+	if world is Desktop: _kept.desk = world.memo(); start_world(); world.burst = 0; power = 1      # sans coupure : la chute finit sur la première image de la forêt
 	else: world.burst = 1; _painted = []
 	_save_records()
 
@@ -306,7 +307,7 @@ func _stop_fight() -> void:
 	facade.set_fighting(false)
 
 ## La poursuite ne se coupe pas, et attend quand la fenêtre du jeu est quittée.
-func _chasing() -> bool: return world is Desktop and world.phase in [Desktop.BEHIND, Desktop.CHASE, Desktop.CUT]
+func _chasing() -> bool: return world is Desktop and world.phase in [Desktop.BEHIND, Desktop.CHASE]
 
 ## L'arène de DEBUG.
 func start_fight() -> void:
@@ -433,13 +434,14 @@ func play_world(dt: float) -> void:
 	_send(post, {time = 0.0 if calm else time, burst = torn})
 	realm.send_eye(post, _flicker(time) * (realm.heart(calm) if fight else 1.0))
 
-## Le décor de dessous ne se calcule que lorsqu'on le voit. Le fil coupé, la souris n'est plus à personne : son curseur s'efface.
+## Le décor de dessous ne se calcule que lorsqu'on le voit. On y descend au clavier : le curseur s'efface.
 func _under_desk() -> void:
 	var w := world as Desktop; var deep := w.phase >= Desktop.BEHIND
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if deep and w.phase != Desktop.CHASE and not hud.open and not away else Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if deep and not hud.open and not away else Input.MOUSE_MODE_VISIBLE
 	hud.night = .7 * smoothstep(.7, 1, w.depth)
 	if crossing == null: return
-	if w.phase == Desktop.BEHIND and w.since == 0 and w.tied < 0: crossing.restart(); var i := view.get_texture().get_image(); i.generate_mipmaps(); crossing.picture(ImageTexture.create_from_image(i))
+	if w.over and w.gone == 0: crossing.restart(); _shown = false
+	elif w.over and not _shown: _shown = true; var i := view.get_texture().get_image(); i.generate_mipmaps(); crossing.picture(ImageTexture.create_from_image(i))
 	if w.phase == Desktop.FALL and w.since > 0: w.land = $Forest.up($View/World.world.at)
 	$Forest.render_target_update_mode = SubViewport.UPDATE_ALWAYS if deep or w.bin > 0 else SubViewport.UPDATE_DISABLED
 
