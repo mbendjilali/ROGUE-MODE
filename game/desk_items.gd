@@ -18,7 +18,7 @@ static func _name(on: CanvasItem, p: Vector2, k: float, t: String, c: Color, siz
 static func all(on: CanvasItem, w: Desktop, k: float) -> void:
 	var hot := w.pointed(w.pointer)
 	for id: String in w.folders: folder(on, w.folders[id], k, id, hot == id, w.filed.values().count(id))
-	slot(on, w.port, k, w.phase >= Desktop.WAY, w.phase >= Desktop.BLOCKED)
+	slot(on, w.port, k, w.phase >= Desktop.WAY, w.phase >= Desktop.BLOCKED or w.stage >= 4)
 	for m in w.mails: if m.fall >= 1: envelope(on, m.at, k, m.id, hot == m.id)
 
 ## Un dossier, ou la corbeille. n : ce qu'elle y a rangé.

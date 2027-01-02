@@ -32,8 +32,9 @@ func step(dt: float) -> void:
 	_gaze += clampf(angle_difference(_gaze, (w.watching() - eye_at()).angle()), -5 * dt, 5 * dt)
 	var me := w.at
 	var want := w.v if w.v.length() > 20 else eye_at() - me if w.phase in [Desktop.TIDY, Desktop.REPAIR, Desktop.BLOCKED] else w.pointer - me
+	if w.unsure >= 0: want = Vector2(0, -1) if w.unsure < 1.5 else w.pointer - me if w.unsure < 2.9 else w.folders[w._before] - me      # la lettre, nous, puis le dossier
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
-	if w.near > 0: _mid = me.lerp(eye_at(), .42 if w.phase == Desktop.REPAIR else 0.0) if w.near < .02 or w.phase in [Desktop.REPAIR, Desktop.AWAKE] else _mid
+	if w.near > 0: _mid = me.lerp(eye_at(), .42 if w.phase == Desktop.REPAIR else 0.0) if w.near < .02 or w.unsure >= 0 or w.phase in [Desktop.REPAIR, Desktop.AWAKE] else _mid
 	_dusk = move_toward(_dusk, .24 if w.phase == Desktop.AWAKE else 1.0, dt * 1.5)
 	if w.phase == Desktop.CHASE and w.chase.broken != _smashed: _smashed = w.chase.broken; _shatter(_at(w.at), w.chase.dir)
 	if w.phase != Desktop.BEHIND: _burst_in = false
@@ -60,7 +61,7 @@ func eye_dir() -> float: return _gaze
 func power() -> float: return desk().flare
 
 ## De combien l'image s'approche : de tout près pour l'éveil, d'elle et du soleil ensemble pour la réparation.
-func _close() -> float: return lerpf(1, 2.5 if desk().phase == Desktop.AWAKE else 1.65, smoothstep(0, 1, desk().near))
+func _close() -> float: return lerpf(1, 2.5 if desk().phase == Desktop.AWAKE else 1.65 if desk().phase == Desktop.REPAIR else 1.9, smoothstep(0, 1, desk().near))
 
 func send_world(m: ShaderMaterial, still: bool) -> void:
 	_send_calm(m, still)
@@ -134,7 +135,9 @@ func _draw() -> void:
 	for m in w.mails: if m.fall < 1: DeskItems.envelope(self, m.from.lerp(m.at, ease(m.fall, .5)) - Vector2(0, 260 * sin(m.fall * PI)), 1, m.id, false, 1 + .5 * sin(m.fall * PI))
 	if w.phase == Desktop.WAY: _waiting(w.zones[1].goal)
 	if w.over: return
-	if w.carry: DeskItems.envelope(self, w.at + Vector2(0, -50 + 3 * sin(_t * 5)), 1, w.carry, false, .8)
+	if w.act: LetterScenes.draw(self, w)
+	if w.unsure >= 0: LetterScenes.unsure(self, w.at + Vector2(0, -50), w.unsure)
+	if w.carry: DeskItems.envelope(self, w.at + Vector2(sin(_t * 47) * 1.5 if w.unsure > .3 and w.unsure < Desktop.YIELDS else 0.0, -50 + 3 * sin(_t * 5)), 1, w.carry, false, .8)
 	_path()
 	if w.typed > 0 and w.phase in [Desktop.LETTER, Desktop.BLOCKED, Desktop.CHOICE]: _last_letter()
 	if w.blocked >= 0: _popups(w.blocked)

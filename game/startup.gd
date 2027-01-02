@@ -34,7 +34,10 @@ const LAND := [.45, .95, 1.25]           # le carré tombe, rebondit, se pose
 const SLIDE := 2.75                      # il se pousse pour laisser sortir les lettres
 const LETTER := .24                      # une lettre
 const CHORD := 4.15                      # l'accord, et le clin d'œil
-const EACH := .85                        # un fichier copié
+const BIG := Rect2(290, 74, 1020, 706)   # la même, pendant la publicité
+const FILM := Rect2(320, 124, 960, 540)
+const WIDEN := .3
+const PASS := .8                         # avant, une touche ne la passe pas : elle était pour le contrat
 const DESK := Vector2(300, 600)          # où elle se pose : sa place au matin (desktop.json)
 const PX := 7.0                          # un point d'elle, dans la fenêtre
 
@@ -51,6 +54,7 @@ var _sure := false                       # effacer une partie demande un second 
 var _at := Vector2(-1, -1)
 var _ticks := 0
 var _back: ImageTexture
+var _ad: Advert
 
 func on() -> bool: return state != GONE
 
@@ -85,9 +89,8 @@ func advance(dt: float) -> void:
 		_sing(t - dt)
 		if t > SHOW: menu()
 	elif state == SETUP and page == COPY:
-		var n := int(t / EACH)
-		if n > _ticks: _ticks = n; if n <= Texts.COPYING.size(): noise.emit(&"tick")
-		if t > EACH * (Texts.COPYING.size() + .8): _turn(READY); noise.emit(&"save")
+		while _ticks < Advert.CUES.size() and t >= Advert.CUES[_ticks][0]: noise.emit(Advert.CUES[_ticks][1]); _ticks += 1
+		if t > Advert.LONG: _copied()
 	elif state == SETUP and page == WAKE and t > 2.1:
 		state = GONE; ended.emit(typed.strip_edges())
 	queue_redraw()
@@ -102,7 +105,7 @@ func _primary() -> bool: return page not in [COPY, WAKE] and (page != DEAL or ag
 func _can_back() -> bool: return page in [HELLO, NAME, DEAL]
 
 func pointing() -> bool:
-	if _corner(): return true
+	if _corner() or state == SETUP and page == COPY: return true
 	match state:
 		OFF: return true
 		MENU: return rows().any(func(id: StringName) -> bool: return _row(rows().find(id)).has_point(_at))
@@ -125,7 +128,8 @@ func pointer(kind: String, p: Vector2) -> void:
 			if rows()[sel] == &"volume": chosen.emit(&"volume", clampf((p.x - _bar().position.x) / _bar().size.x, 0, 1))
 			else: _choose()
 		SETUP:
-			if _primary() and NEXT.has_point(p): _next()
+			if page == COPY: _pass()
+			elif _primary() and NEXT.has_point(p): _next()
 			elif _can_back() and BACK.has_point(p): _previous()
 			elif page == DEAL and CHECK.has_point(p): _agree()
 
@@ -137,6 +141,9 @@ func _choose() -> void:
 	if id == &"volume": return
 	if id == &"new" and saved and not _sure: _sure = true; noise.emit(&"locked"); return
 	noise.emit(&"window"); chosen.emit(id, 0.0)
+
+func _copied() -> void: _turn(READY); noise.emit(&"save")
+func _pass() -> void: if t > PASS: _copied()
 
 func _agree() -> void: agreed = not agreed; noise.emit(&"tick")
 
@@ -162,7 +169,8 @@ func key(e: InputEventKey) -> void:
 			elif e.keycode in [KEY_LEFT, KEY_RIGHT] and rows()[sel] == &"volume": chosen.emit(&"volume", clampf(volume + (.1 if e.keycode == KEY_RIGHT else -.1), 0, 1)); noise.emit(&"tick")
 			elif enter: _choose()
 		SETUP:
-			if enter and _primary(): _next()
+			if page == COPY: _pass()
+			elif enter and _primary(): _next()
 			elif e.keycode == KEY_ESCAPE and _can_back(): _previous()
 			elif page == DEAL and e.keycode == KEY_SPACE: _agree()
 			elif page == NAME and e.keycode == KEY_BACKSPACE: typed = typed.left(-1)
@@ -259,15 +267,19 @@ func _setup() -> void:
 		draw_set_transform(Vector2(0, BOX.get_center().y * (1 - fold)), 0, Vector2(1, fold))
 		_window(); draw_set_transform(Vector2.ZERO)
 	var heart := SIDE.get_center()
-	if page in [COPY, READY]: _orb(heart, PX, clampf(t / (EACH * 6), 0, 1) if page == COPY else 1.0, 0.0 if page == COPY and t < EACH * 4 else .18, Vector2.ZERO)
+	if page == READY: _orb(heart, PX, 1, .18, Vector2.ZERO)
 	elif waking:
 		var k := clampf((t - .9) / .9, 0, 1) if state != GONE else 1.0
 		var p := heart.lerp(DESK, k) - Vector2(0, 260 * sin(k * PI))
 		_orb(p.round(), lerpf(PX, 3, k), 1, clampf((t - .25) * 6, .18, 1), (_at - p).limit_length(1) if _at.x >= 0 else Vector2.ZERO)
 
 func _window() -> void:
-	draw_rect(Rect2(BOX.position + Vector2(12, 14), BOX.size), Color(0, 0, 0, .4)); draw_rect(BOX.grow(4), INK); draw_rect(BOX, PAPER)
-	draw_rect(Rect2(BOX.position, Vector2(BOX.size.x, 36)), Color("#5a2440")); _say(Texts.SETUP_TITLE, BOX.position + Vector2(16, 27), Color("#ffd2b0"), 28, TITLE)
+	var wide := ease(clampf(t / WIDEN, 0, 1), .4); wide = wide if page == COPY else 1 - wide if page == READY else 0.0
+	var box := Rect2(BOX.position.lerp(BIG.position, wide).round(), BOX.size.lerp(BIG.size, wide).round())
+	draw_rect(Rect2(box.position + Vector2(12, 14), box.size), Color(0, 0, 0, .4)); draw_rect(box.grow(4), INK); draw_rect(box, PAPER)
+	draw_rect(Rect2(box.position, Vector2(box.size.x, 36)), Color("#5a2440")); _say(Texts.SETUP_TITLE, box.position + Vector2(16, 27), Color("#ffd2b0"), 28, TITLE)
+	if page == COPY: if wide >= 1: _advert(); return
+	if wide > 0 and page == READY: return
 	draw_rect(SIDE.grow(3), INK); draw_rect(SIDE, Color("#2a1526"))
 	_picture()
 	var p := Vector2(664, 282)
@@ -285,19 +297,38 @@ func _window() -> void:
 			draw_rect(b.grow(3), ORANGE if CHECK.has_point(_at) or not agreed and t > 3 and int(t * 2) % 2 == 0 else INK); draw_rect(b, Color.WHITE)
 			if agreed: draw_polyline([b.position + Vector2(5, 14), b.position + Vector2(12, 22), b.position + Vector2(24, 5)], DARK, 5)
 			_say(Texts.AGREE, b.position + Vector2(42, 23), DARK, 28)
-		COPY, READY:
-			var n := Texts.COPYING.size()
-			var done := clampf(t / (EACH * n), 0, 1) if page == COPY else 1.0
-			if page == COPY:
-				for i in mini(n, int(t / EACH) + 1):
-					var f: Array = Texts.COPYING[i]; var over := t > EACH * (i + 1)
-					_say(f[0], Vector2(p.x, 330 + i * 31), DARK, 28)
-					if over: _say(f[1] if f[1] else Texts.COPIED, Vector2(p.x + 230, 330 + i * 31), Color("#7a6c66"), 28)
-			var bar := Rect2(664, 574, 562, 26)
-			draw_rect(bar.grow(3), INK); draw_rect(bar, Color.WHITE)
-			for i in int(done * 28): draw_rect(Rect2(bar.position + Vector2(3 + i * 20, 3), Vector2(16, 20)), ORANGE)
-	if page not in [COPY, WAKE]: _button(NEXT, Texts.SETUP[page][2], _primary())
+	if page != WAKE: _button(NEXT, Texts.SETUP[page][2], _primary())
 	if _can_back(): _button(BACK, Texts.BACK, true)
+
+## La publicité, sous-titrée, avec les défauts d'une cassette ; dessous, ce qu'on copie pendant ce temps.
+func _advert() -> void:
+	if _ad == null: _ad = Advert.new()
+	_ad.frame(t)
+	draw_rect(FILM.grow(4), INK); draw_texture_rect(_ad.tex, FILM, false)
+	var o := FILM.position; var end := t - Advert.CUTS[5]
+	if page == COPY and t > Advert.CUTS[4] and end < 0:
+		var d := 0
+		while d < 4 and t - Advert.CUTS[4] >= [1.2, 2.2, 3.0, 3.6][d]: d += 1
+		var leaf := Rect2(o + Vector2(440, 40), Vector2(116, 104))      # le calendrier, et sa phrase, toujours la même
+		draw_rect(leaf.grow(4), INK); draw_rect(leaf, PAPER); draw_rect(Rect2(leaf.position, Vector2(116, 28)), Color("#d8402c")); _mid(Texts.AD_DAYS[d], Rect2(leaf.position + Vector2(0, 30), Vector2(116, 72)), DARK, 60)
+		var bubble := Rect2(o + Vector2(600, 150), Vector2(280, 60))
+		draw_rect(bubble.grow(4), INK); draw_rect(bubble, Color.WHITE); draw_rect(Rect2(bubble.position + Vector2(92, 60), Vector2(16, 12)), INK); draw_rect(Rect2(bubble.position + Vector2(96, 56), Vector2(8, 12)), Color.WHITE); _mid(Texts.AD_HELLO, bubble, Color("#0b3fc4"), 40)
+	if end > 2.9:
+		var k := clampf((end - 2.9) / .3, 0, 1); draw_rect(Rect2(o + Vector2(0, 36), Vector2(FILM.size.x, 190 * k)), Color(INK, .86))
+		if k >= 1: _logo(o + Vector2(312, 62), 2.1); _say(Texts.SLOGAN, o + Vector2((960 - MONO.get_string_size(Texts.SLOGAN, HORIZONTAL_ALIGNMENT_LEFT, -1, 36).x) / 2, 200), AMBER, 36)
+	for s: Array in Texts.AD:
+		if t < s[0] or t > s[1]: continue
+		var wide := TITLE.get_string_size(s[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 60).x; var p := o + Vector2((FILM.size.x - wide) / 2, 510)
+		draw_rect(Rect2(p + Vector2(-20, -46), Vector2(wide + 40, 60)), Color(INK, .82)); _say(s[2], p, Color("#fff3cf"), 60, TITLE)
+	for y in range(0, 540, 8): draw_rect(Rect2(o + Vector2(0, y), Vector2(960, 4)), Color(0, 0, 0, .10))
+	var roll := fposmod(t * 70, 900.0); if roll < 524: draw_rect(Rect2(o + Vector2(0, roll), Vector2(960, 12)), Color(1, 1, 1, .09))
+	var n := Texts.COPYING.size(); var done := clampf(t / (Advert.LONG - 1), 0, 1); var i := mini(n - 1, int(done * n)); var f: Array = Texts.COPYING[i]
+	_say(f[0], Vector2(320, 704), DARK, 28)
+	if done * n - i > .45: _say(f[1] if f[1] else Texts.COPIED, Vector2(490, 704), Color("#7a6c66"), 28)
+	if t > PASS: _say(Texts.AD_SKIP, Vector2(1280 - MONO.get_string_size(Texts.AD_SKIP, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x, 704), Color("#a8401c"), 28)
+	var bar := Rect2(320, 726, 960, 26)
+	draw_rect(bar.grow(3), INK); draw_rect(bar, Color.WHITE)
+	for j in int(done * 48): draw_rect(Rect2(bar.position + Vector2(2 + j * 20, 3), Vector2(16, 20)), ORANGE)
 
 func _button(r: Rect2, s: String, alive: bool) -> void:
 	draw_rect(r.grow(3), INK if alive else Color("#b8b0a8")); draw_rect(r, AMBER if alive and r.has_point(_at) else Color("#f6f1ea") if alive else Color("#d8d1c9"))

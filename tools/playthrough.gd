@@ -67,7 +67,11 @@ func letter(photo := "") -> void:
 
 func file(id: String, folder: String) -> void:
 	await until(func() -> bool: return not w.locked(), "la main au joueur")
-	click(w.folders[folder]); await until(func() -> bool: return w.filed.has(id), "ranger " + id); await wait(2.4)
+	click(w.folders[folder])
+	if id == "returns": await until(func() -> bool: return w.unsure > 1.2, "elle hésite"); await shot("hesite"); await wait(1.1); await shot("hesite_2")
+	await until(func() -> bool: return w.filed.has(id), "ranger " + id)
+	if w.act: await wait(.2); await shot(id + "_vole"); await wait(1.2); await shot(id + "_scene"); await wait(.7); await shot(id + "_scene_2"); await wait(.3)
+	else: await wait(2.4)
 
 func _end(code: int) -> void:
 	var f := FileAccess.open(out.path_join("recit.txt"), FileAccess.WRITE)
@@ -88,8 +92,9 @@ func _install() -> void:
 	for p in Startup.WAKE:
 		if s.page == Startup.NAME: for c in "Sam": var e := InputEventKey.new(); e.unicode = c.unicode_at(0); s.key(e)
 		if s.page == Startup.DEAL: await wait(1); click(Startup.CHECK.get_center())
-		note("[installation] %s / %s" % [Texts.SETUP[s.page][0], " ".join(Texts.SETUP[s.page][1])]); await wait(4.2 if s.page == Startup.COPY else .4); await shot("installation_%d" % p)
-		if s.page == Startup.COPY: await until(func() -> bool: return s.page == Startup.READY, "l'installation")
+		note("[installation] %s / %s" % [Texts.SETUP[s.page][0], " ".join(Texts.SETUP[s.page][1])]); await wait(.4); await shot("installation_%d" % p)
+		if s.page == Startup.COPY: for a: Array in Texts.AD: note("[publicité] " + a[2])
+		if s.page == Startup.COPY: await wait(20); await shot("publicite"); await until(func() -> bool: return s.page == Startup.READY, "l'installation")
 		else: click(Startup.NEXT.get_center())
 	await wait(1.25); await shot("elle_sort"); await wait(1.05); await shot("bureau_apparait")
 
@@ -190,10 +195,7 @@ func _play() -> void:
 	await until(func() -> bool: return w.offered, "la corbeille"); await wait(1.0); await shot("corbeille_ouverte")
 	if "restore" in args:
 		click(Desktop.RESTORE.get_center()); note("(le joueur clique Restore)"); await wait(1.5); await shot("reparee")
-		await until(phase(Desktop.LOST), "tout est comme avant"); await wait(6.0); await shot("comme_avant"); await wait(6.0); await shot("sauf_la_photo")
-		await drag(window("hall"), Vector2(1250, 560)); await wait(.4)
-		if not reading(): click(w.mails[0].at)
-		await letter(); await wait(2.0); await shot("encore")
+		await until(func() -> bool: return w.carry == "copy", "elle trouve sa copie"); await wait(1.2); await shot("sa_main")
 		await until(phase(Desktop.CHOICE), "le second choix"); await wait(3.0); await shot("second_choix"); await wait(6.0); await shot("second_choix_2"); await _end(0)
 	await wait(1.5); click(Desktop.HOLE); note("(le joueur clique la corbeille)")
 	for t: Array in [[.7, "eveil_1"], [.3, "eveil_2"], [.4, "eveil_3"], [1.0, "eveil_4"]]: await wait(t[0]); await shot(t[1])

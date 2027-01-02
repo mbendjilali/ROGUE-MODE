@@ -23,6 +23,10 @@ const ASIDE := 430.0                     # la souris est assez loin de la photo 
 const COPYING := 3.4                     # le temps d'écrire sa copie
 const FOUND := 4.0                       # dans le puits : l'œil l'a trouvée, puis il passe par le trou
 const BREAKS := 4.9
+const SCENE := 3.4                       # la petite scène d'une lettre rangée
+const HIDES := 2.2                       # jeté, le cœur de Mum met ce temps à la rejoindre
+const UNSURE := 4.4                       # elle hésite avant de ranger your_return.eml
+const YIELDS := 3.5                      # puis elle obéit
 
 class Plug:
 	var at := Vector2.ZERO
@@ -64,6 +68,9 @@ var flare := 0.0                         # l'éclat de l'éveil
 var depth := 0.0                         # la chute, de 0 à 1
 var bin := 0.0                           # la corbeille : 1, grande ouverte
 var thrown := -1.0                       # depuis qu'une lettre y tombe
+var act := {}                            # la scène de la lettre qu'on vient de ranger : id, k (le dossier), t
+var unsure := -1.0                        # depuis qu'elle hésite, et devant quel dossier
+var _before := ""
 var glance := -1.0                       # depuis que l'œil l'a regardée
 var copied := -1.0                       # sa copie : 1, écrite
 var chase: Chase                         # la poursuite ; _round, où la reprendre
@@ -109,7 +116,7 @@ func begin() -> void:
 func _morning() -> void:
 	phase = HELLO; mails.clear(); carry = ""; wild = 0; _wild_to = 0; heat = 0; hits = 41; strange = 0
 	line = ""; order = ""; typed = 0; blocked = -1; halves = -1; offered = false; near = 0; flare = 0; plugs.clear(); _pull = null
-	bin = 0; _bin_to = 0; thrown = -1; glance = -1; copied = -1
+	bin = 0; _bin_to = 0; thrown = -1; glance = -1; copied = -1; act = {}; unsure = -1
 	depth = 0; since = 0; behind = 0; hurry = false
 	exit = Rect2(1700, 0, 10, 10)        # hors de l'écran : ici, rien ne sort par là
 	_slide = -1; _asked = false; _told_under = false; _lull = 0; _hold = 0; _until = Callable(); _todo.clear()
@@ -123,7 +130,7 @@ func mood() -> int: return 2 if phase >= AWAKE else 0 if phase >= TIDY else 3
 func threat() -> float: return 2.3 if phase in [BLOCKED, CHOICE, AWAKE, FLEE, BEHIND, CHASE] else .5 if phase in [REPAIR, TIDY, WAY, LETTER] else 0.0
 
 ## Le joueur ne commande pas pendant que la scène se joue.
-func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, BEHIND, CHASE, FALL] or over or glance >= 0
+func locked() -> bool: return phase in [STRANGE, REPAIR, TIDY, LETTER, BLOCKED, AWAKE, BEHIND, CHASE, FALL] or over or glance >= 0 or unsure >= 0
 
 func news() -> int:
 	var now := Time.get_time_dict_from_system()
@@ -132,7 +139,7 @@ func news() -> int:
 ## Les fenêtres disent où on en est.
 func file(i: int) -> Array:
 	match wins[i].kind:
-		"inbox": return [2, Texts.T_INBOX, Texts.inbox(filed, carry == "wet" or mails.any(func(m: Mail) -> bool: return m.id == "wet"), phase >= WAY)]
+		"inbox": return [2, Texts.T_INBOX, Texts.inbox(filed, carry == "wet" or mails.any(func(m: Mail) -> bool: return m.id == "wet"), phase >= WAY or stage >= 3)]
 		"guard": return [1, Texts.T_REPORT, Texts.report(hits, filed.size(), strange)]
 	return super(i)
 
@@ -181,7 +188,7 @@ func _tick(dt: float) -> void:
 	_run(dt)
 	_help(dt)
 	wild = move_toward(wild, _wild_to, dt * (2.8 if phase in [AWAKE, REPAIR] else .5))
-	near = move_toward(near, 1.0 if phase == REPAIR and mend < 2.5 or phase == AWAKE and mend < 3.9 else 0.0, dt * 1.7)
+	near = move_toward(near, 1.0 if phase == REPAIR and mend < 2.5 or phase == AWAKE and mend < 3.9 or unsure >= 0 and unsure < YIELDS else 0.0, dt * 1.7)
 	flare = maxf(0, flare - dt * .55)
 	if waking > 0: waking = minf(1, waking + dt / 1.2)
 	for m in mails:
@@ -192,6 +199,8 @@ func _tick(dt: float) -> void:
 	if thrown >= 0:
 		thrown += dt
 		if thrown > 2.6: thrown = -1; _bin_to = 0
+	if act: _acting(dt)
+	if unsure >= 0: _doubting(dt)
 	if glance >= 0: glance = glance + dt if glance < 1.7 else -1.0
 	if copied >= 0 and copied < 1: _copying(dt)
 	if _slide >= 0: _tidy(dt)
@@ -243,8 +252,11 @@ func _touch() -> void:
 			if line == "": say("under")
 		else: _take(m)
 		return
-	if carry in ["", "copy"] or phase not in [SORT, STRANGE]: return
-	for k: String in folders: if at.distance_to(folders[k]) < 40: _file_in(k); return
+	if carry in ["", "copy"] or phase not in [SORT, STRANGE] or unsure >= 0: return
+	for k: String in folders: if at.distance_to(folders[k]) < (40.0 if carry != "returns" else 96.0):
+		if carry == "returns" and not filed.has(carry): _hesitate(k)
+		else: _file_in(k)
+		return
 
 ## Plus d'un tiers sous une fenêtre.
 func _hidden(p: Vector2) -> bool:
@@ -261,6 +273,32 @@ func _take(m: Mail) -> void:
 		_then([["rogue", "unknown", 1.6], ["do", func() -> void: phase = SORT, 0.0], ["her", "trash_it", 6.0]])
 	elif not _asked: _asked = true; _todo.clear(); _hold = .3; _then([["her", "where", 7.0]])
 
+## « It was still warm. » Elle s'arrête avant de la lâcher, la regarde, nous regarde. Puis elle obéit : elle ne dit jamais non.
+func _hesitate(k: String) -> void:
+	unsure = 0; _before = k; target = Vector2.INF; _path.clear(); v = Vector2.ZERO; _todo.clear(); _hold = 0; line = ""; told.emit("", "", 0.0)
+	held = -1; dragging = false; grip = null; noise.emit(&"stop")
+
+func _doubting(dt: float) -> void:
+	var was := unsure
+	unsure += dt; v = Vector2.ZERO; target = Vector2.INF
+	if was < .8 and unsure >= .8: say("warm", 2.5)
+	if was < YIELDS and unsure >= YIELDS: line = ""; noise.emit(&"step")
+	if unsure < UNSURE: return
+	unsure = -1; _file_in(_before)
+
+## Les bruits de la petite scène d'une lettre ; letter_scenes.gd la dessine.
+func _acting(dt: float) -> void:
+	var was: float = act.t - LetterScenes.FLY; act.t += dt; var now := was + dt
+	var hit := func(at_: float) -> bool: return was < at_ and now >= at_
+	if act.id == "welcome" and act.k != "trash":
+		if hit.call(.45) or hit.call(.9): noise.emit(&"bounce")
+		if hit.call(1.35): noise.emit(&"blink")
+	elif act.id == "mum":
+		if act.k == "work" and hit.call(1.0): noise.emit(&"thud")
+		if act.k == "home" and hit.call(.1): noise.emit(&"save")
+		if act.k == "trash" and hit.call(HIDES): burst = .3; noise.emit(&"secret")
+	if act.t > SCENE: act = {}
+
 func _file_in(k: String) -> void:
 	var id := carry
 	carry = ""; noise.emit(&"drop_window")
@@ -268,6 +306,7 @@ func _file_in(k: String) -> void:
 	filed[id] = k; _todo.clear(); _hold = 0
 	if k == "trash": thrown = 0; _bin_to = .6
 	if id == "wet": _keep(k); return
+	act = {id = id, k = k, t = 0.0, from = at + Vector2(0, -50)}; call_to(folders[k] + Vector2(430 if k == "trash" else 200, 10), true)      # elle se pousse, pour regarder
 	_then([["her", id + "_" + k, 2.2]])
 	if filed.size() < 3: return
 	_then([["wait", null, .5], ["do", _step_out, 0.0], ["her", "empty", 2.4]])
@@ -332,7 +371,7 @@ func _forgotten() -> void:
 
 func _remember() -> void:
 	phase = STRANGE; stage = 2; _todo.clear(); _hold = .4; strange = 2; _wild_to = ORBE; told.emit("", "", 0.0)
-	_then([["do", func() -> void: carry = ""; burst = .5, 0.0], ["her", "forgot" if restored == 0 else "forgot_again", 2.2], ["her", "hide", 2.4] if restored == 0 else ["wait", null, .3], ["rogue", "back", 2.2], ["do", _start_tidy, 0.0]])
+	_then([["do", func() -> void: carry = ""; burst = .5, 0.0], ["her", "forgot", 2.2], ["her", "hide", 2.4], ["rogue", "back", 2.2], ["do", _start_tidy, 0.0]])
 
 ## Prise dans la lumière pendant le puzzle : elle oublie, puis se rappelle, et repart du début du chemin.
 func _melt() -> void: falls += 1; _repair(_relapse)
@@ -360,7 +399,6 @@ func _tidy(dt: float) -> void:
 		wins[i].x = p.x; wins[i].y = p.y
 		if k >= 1 and _thuds == i: _thuds += 1; noise.emit(&"thud")
 	if _slide < 1.3: return
-	if restored > 0: _slide = -1; _shut(); return
 	if heat == 0: say("hot", 3.6); noise.emit(&"burn"); call_to(zones[1].entry, true)
 	heat = minf(1, heat + dt / 1.5)
 	if target == Vector2.INF and at.distance_to(zones[1].entry) > 60: call_to(zones[1].entry, true)
@@ -373,11 +411,6 @@ func _tidy(dt: float) -> void:
 	phase = WAY
 	_tell(Texts.WAY_TIP, 7.0)
 	_then([["wait", null, 1.0], ["her", "second", 4.0], ["her", "way", 5.0]])
-
-## Elle a déjà été là : la lettre ne reviendra pas, et le port est fermé. Il redemande tout de suite.
-func _shut() -> void:
-	phase = BLOCKED; strange = 99; burst = .6; shake.emit(); noise.emit(&"shock")
-	_then([["wait", null, 1.4], ["her", "shut", 2.8], ["rogue", "ask_again", 2.8], ["do", _ask, 0.0]])
 
 # ---------- la seconde lettre ----------
 
@@ -404,15 +437,20 @@ func _type(dt: float) -> void:
 ## s'ouvrent en même temps, quand elle a parlé : un clic déjà parti ne doit pas répondre à la place du joueur.
 func _ask() -> void:
 	phase = CHOICE; stage = 4; noise.emit(&"window"); call_to(_bare(Vector2(330, 760)), true)
-	_then([["wait", null, .8], ["her", "please" if restored == 0 else "please_again", 2.6], ["her", "kept_all", 3.0], ["her", "kept_" + str(filed.get("mum", "home")), 3.0],
+	if restored: _then([["wait", null, .8], ["her", "please_again", 2.4], ["do", func() -> void: _offer(); burst = 1; noise.emit(&"open"), .4], ["her", "trash_way", 4.0]]); return
+	_then([["wait", null, .8], ["her", "please", 2.6], ["her", "kept_all", 3.0], ["her", "kept_" + str(filed.get("mum", "home")), 3.0],
 		["do", func() -> void: _offer(); burst = 1; noise.emit(&"open"), .4], ["her", "trash_way", 4.0]])
 
 func _offer() -> void: offered = true; _bin_to = AJAR
 
-## Le joueur l'a laissé réparer. Le bureau est comme neuf, elle aussi ; mais sa copie est toujours sous la photo.
+## Le joueur l'a laissé réparer. Elle est comme neuve : elle dit bonjour, et cherche des lettres qu'elle a déjà rangées. Puis elle
+## trouve seule sa copie, et se souvient. Il redemande. Le joueur a déjà fait ce chemin : on ne le lui refait pas jouer.
 func _again() -> void:
-	_morning(); call_to(saves[0], true); _hide_copy(); phase = LOST; stage = 1; strange = 0; _told_under = true
-	_then([["her", "hello", 2.0], ["rogue", "quiet", 2.4], ["do", func() -> void: _wild_to = .15, .2], ["her", "met", 2.8], ["do", func() -> void: _wild_to = 0, 0.0], ["do", _tell.bind(Texts.AGAIN_TIP, 7.0), 0.0]])
+	phase = STRANGE; typed = 0; halves = -1; target = Vector2.INF; _hold = 0; _todo.clear()
+	_then([["her", "hello", 2.0], ["her", "letters_again", 1.6], ["do", func() -> void: call_to(_bare(Vector2(780, 640)), true), .2], ["rogue", "done", 2.0], ["her", "none_left", 2.2],
+		["do", func() -> void: call_to(_photo(), true), .1], ["until", func() -> bool: return at.distance_to(_photo()) < 34, 6.0],
+		["do", func() -> void: target = Vector2.INF; _path.clear(); v = Vector2.ZERO; carry = "copy"; noise.emit(&"secret"), .6], ["her", "my_hand", 2.6],
+		["do", func() -> void: carry = ""; _wild_to = ORBE; burst = .5; noise.emit(&"ready"), .3], ["her", "forgot_again", 2.6], ["rogue", "ask_again", 2.6], ["do", _ask, 0.0]])
 
 func _awaken() -> void:
 	phase = AWAKE; mend = 0; _todo.clear(); line = ""; order = ""; target = Vector2.INF; _path.clear(); v = Vector2.ZERO
@@ -567,7 +605,7 @@ func press(p: Vector2) -> void:
 	var id := pointed(p)
 	if phase == CHOICE:
 		match id:
-			"restore": restored += 1; _todo.clear(); order = ""; blocked = -1; offered = false; _bin_to = 0; told.emit("", "", 0.0); _repair(_again)
+			"restore": restored += 1; _todo.clear(); order = ""; blocked = -1; offered = false; _bin_to = 0; told.emit("", "", 0.0); carry = ""; _repair(_again)
 			"cancel": command("cancel", 2.6); shake.emit(); noise.emit(&"locked")
 			"bin": _awaken()
 	elif id == "her": read.emit(carry)  # relire la lettre qu'elle porte
@@ -616,10 +654,8 @@ func recall(d: Dictionary) -> void:
 		else: _then([["wait", null, 1.1]]); _first_look()
 		return
 	mails.clear(); _todo.clear(); waking = 1; _told_under = true
-	if stage == 1:
-		if restored > 0: _again()
-		else: _hide_copy(); _forgotten()
-		return
+	if restored > 0 and stage < 4: stage = 4      # une partie d'avant : Restore faisait tout recommencer
+	if stage == 1: _hide_copy(); _forgotten(); return
 	wild = ORBE; _wild_to = ORBE; strange = 2
 	if stage == 2: phase = STRANGE; _then([["wait", null, .9], ["do", _start_tidy, 0.0]]); return
 	strange = 99; _arrive(zones[1].goal)

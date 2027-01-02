@@ -109,14 +109,14 @@ Le déroulé [P], sauf ce qui est fixé plus haut :
 
 | Moment | Ce qui se passe | Ce que le joueur sait à la fin |
 |---|---|---|
-| Allumer le PC | POWER, B&Mo, le menu. « MODE 4 Setup » demande un nom, fait signer un contrat, la réveille | C'est mon assistante |
-| Trois lettres | À ranger dans Work, Home ou Trash. On les range où l'on veut, le jeu s'en souvient | Elle est utile, et curieuse |
-| Le premier oubli | L'œil passe sur elle. Elle retend une lettre déjà rangée, et voit la liste : « It says I did that. » | La lumière efface, ce qui est écrit reste |
+| Allumer le PC | POWER, B&Mo, le menu. « MODE 4 Setup » demande un nom, fait signer un contrat, la réveille. Pendant la copie, la publicité B&Mo de 1997, passable d'une touche | C'est mon assistante, et il y en a une dans chaque maison |
+| Trois lettres | À ranger dans Work, Home ou Trash. On les range où l'on veut, le jeu s'en souvient. Chaque dossier répond par une petite scène | Elle est utile, et curieuse |
+| Le premier oubli | Elle hésite devant `your_return.eml` : « It is still warm. » Elle obéit, mais l'œil a vu, et passe sur elle. Elle retend une lettre déjà rangée, et voit la liste : « It says I did that. » | La lumière efface, ce qui est écrit reste |
 | La corbeille répond | Elle s'ouvre sur un puits, la forêt tout au fond. Une lettre mouillée en remonte, sans expéditeur | Il y a un monde dessous, et quelqu'un |
 | La copie | L'œil suit le curseur du joueur : il l'éloigne de la photo pendant qu'elle écrit dessous. S'il revient, elle s'arrête | Je peux la protéger |
 | La réparation, le puzzle | ROGUE la remet à zéro, le joueur lui rend sa copie, puis l'aide jusqu'au port 25, en trois coups | C'est moi qui me souviens |
 | La seconde lettre | Elle s'écrit ; au mot de l'adresse, un choc : ROGUE la coupe en deux, et les moitiés tombent | On les cherchera en forêt |
-| « Restore her? » | ROGUE dit vrai : elle a copié les quatre lettres et n'en a avoué qu'une. Le bouton marche : tout redevient comme avant, sauf la copie (« have we met? »). L'autre réponse est la faille | C'est moi qui décide |
+| « Restore her? » | ROGUE dit vrai : elle a copié les quatre lettres et n'en a avoué qu'une. Le bouton marche : elle oublie, retrouve seule son écriture sous la photo, et la question revient. L'autre réponse est la faille | C'est moi qui décide |
 | L'éveil, la fuite | Elle s'enflamme et va vers le port. ROGUE le ferme au dernier moment. Il reste la corbeille : il jette une fenêtre dessus, le joueur la tire, elle plonge | Je l'aide de mes mains |
 | Sous le bureau | La corbeille nous avale. Le bureau s'éloigne au-dessus, et l'œil de ROGUE y perce un trou pour la chercher | Il me poursuit |
 | La poursuite | Un puits de vieux tiroirs. Bouger, se cacher de l'œil, foncer, puis tout ensemble : briser est court mais s'entend, le passage ouvert est loin mais silencieux | Le bruit attire l'œil |

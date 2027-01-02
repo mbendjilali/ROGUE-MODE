@@ -17,11 +17,17 @@ Il ouvre la corbeille pour la sauver, elle y plonge, et il tombe avec elle, sans
 - Prise dans le puits, elle reprend la partie en cours, jamais le tout. Après quatre reprises dans une partie, il regarde moins ; à la cinquième, la suite vient quand même.
 - Chaque arme a sa scène : rien d'autre ne bouge, l'image s'approche, puis une aide.
 
-## B. Le bureau, moins statique : à faire ensuite
-1. **Une publicité B&Mo de 1997** pendant l'installation, à la place de la barre. Elle se passe d'une touche. Rien de MODE 3, de ROGUE ni de l'oubli.
-2. **Chaque lettre rangée déclenche une petite scène animée.**
-3. **MODE 4 hésite** au-dessus de la corbeille avant de jeter `your_return.eml`, puis obéit. C'est ce qui attire l'œil de ROGUE. L'oubli vient juste après : elle retend la lettre de Mum.
-4. **« Restore » devient une courte scène**, qui ramène au choix sans rien refaire.
+## B. Le bureau, moins statique : programmé, à juger
+| Scène | Ce qu'on voit | Pourquoi | Ce que le joueur sait à la fin |
+|---|---|---|---|
+| La publicité, 24 s, passable d'une touche | Un bureau noyé sous le papier, le carton B&Mo, MODE 4 en vedette, le tri, quatre matins identiques, puis toute une ville où chaque fenêtre ouvre des yeux bleus en même temps | On installe un produit, et B&Mo a des choses à vendre | C'est drôle, et un peu trop parfait. Rien de MODE 3, de ROGUE ni de l'oubli |
+| `welcome.eml` rangée | Le carré orange de B&Mo sort du dossier en sautant, fait un clin d'œil, lance des confettis, rentre. Jetée : il ne montre que les yeux, et se recache | C'est leur lettre | Ranger fait vivre le bureau |
+| `hello.eml` rangée | Home : la maison s'allume, des cœurs sortent par la cheminée. Work : un tampon aplatit le cœur. Trash : le cœur remonte et vient se cacher en MODE 4 | Elle garde ce qui compte : au choix, elle dit « i could not » | Elle s'attache |
+| `your_return.eml` | Elle s'arrête net devant le dossier. La lettre bat, chaude. Elle regarde la lettre, puis le joueur : « It is still warm. » Puis elle obéit | Elle a hésité : le soleil ouvre l'œil. L'oubli suit | ROGUE punit l'hésitation |
+| « Restore » | Réparée, elle redit bonjour, cherche ses lettres, va seule à la photo, relit sa copie, se souvient. ROGUE redemande | Le joueur a déjà fait ce chemin : on ne le lui refait pas jouer | Restore efface, et n'arrange rien |
+
+- Les scènes de `welcome` et `hello` ne retirent pas la main au joueur. L'hésitation et Restore la retirent, et finissent seules : un joueur pressé ne peut pas s'y bloquer.
+- `your_return.eml` rangée avant les autres : elle hésite quand même, l'œil attend la troisième lettre.
 
 ## Ce qu'on ne touche pas
 Les puzzles, la forêt, les combats, les musiques, l'écran B&Mo, le menu. Une ancienne sauvegarde s'ouvre. Dès la deuxième fois, une touche passe le démarrage.

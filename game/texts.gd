@@ -39,6 +39,12 @@ const PITCH: Array[String] = ["Say hello!"]
 const TAG := "HELLO, I AM"
 const AGREE := "I have read all of it, twice."
 const COPIED := "copied"
+## La publicité de 1997, pendant la copie : le début et la fin de chaque phrase, en secondes. Rien de l'intrigue [D].
+const AD := [[.5, 2.9, "Is your desk a mess?"], [4.9, 6.9, "Relax. It is 1997."], [7.5, 10.0, "Meet MODE 4!"], [10.4, 12.4, "She sorts. She files."], [12.6, 14.6, "She never says no."],
+	[15.0, 17.0, "She says good morning."], [17.2, 18.9, "Every morning."], [19.6, 21.8, "One in every home."]]
+const AD_DAYS: Array[String] = ["MON", "TUE", "WED", "THU", "FRI"]
+const AD_HELLO := "Good morning!"
+const AD_SKIP := "any key: skip"
 ## Les pages de l'installation : titre, texte, bouton.
 const SETUP := [
 	["Welcome!", ["Thank you for choosing B&Mo.", "", "MODE 4 is your new assistant.", "She sorts. She files.", "She says good morning.", "", "This takes one minute."], "Next"],
@@ -121,9 +127,9 @@ const DESK := {
 	forgot = "it made me forget.", forgot_again = "it made me forget. again.", hide = "hide me. please.",
 	hot = "if its light gets me, i forget.", second = "the second letter. at the port.", way = "make me a way in the shade.", wide = "that report is wide. it makes good shade.",
 	relapse = "Good morning{, name}! You have...", relapse_too = "no. i read this already.",
-	unfinished = "it cut the address. it fell under the desk.", shut = "the port is shut. for good.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", trash_way = "the trash goes down. all the way. let me?",
+	unfinished = "it cut the address. it fell under the desk.", please = "please do not click that.", please_again = "...last time?", kept_all = "i kept them all. one said hello to me.", trash_way = "the trash goes down. all the way. let me?",
 	chosen = "you did not click it.", blocks = "it is closing the way out!", pull = "pull its window away!",
-	met = "have we met?",
+	warm = "It is still warm.", none_left = "Where are they?", my_hand = "this is my handwriting.",
 	hush = "shh.",
 	below = "so this is under the desk.", this_morning = "i said that this morning.", gray = "it never let us press the gray one.",
 	kept_trash = "you said trash. i could not.", kept_home = "you said home. so i stayed there too.", kept_work = "you said work. it was not work.",
@@ -133,7 +139,7 @@ const ORDERS := {normal = "Everything is normal.", unknown = "Unknown sender. Pl
 	kept = "MODE 4 kept a file.", defect = "This is a known defect.", restore = "I will restore her. It does not hurt.", done = "There. As good as new.",
 	back = "The defect is back.", tidy = "Please do not move. Tidying up.", blocked = "MESSAGE BLOCKED.",
 	ask = "This time, I will ask you first{, name}.", ask_again = "You said yes last time. Thank you.",
-	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended.", quiet = "Everything is normal."}
+	cancel = "Cancel is not available.", stay = "MODE 4, this is not a door.", stay_2 = "Stay where I can see you.", stay_3 = "{name}. Please let go of my window.", come = "MODE 4? Please come back.", look = "I will look for you now.", again = "And from this side?", help = "I am only trying to help.", help_last = "You threw the last one away. I only help.", heard = "I heard that.", got = "There you are. Once more, please.", leaving = "MODE 4 is leaving. Stop her?", sure = "Stop her? Cancel is not recommended."}
 const STOP := "Stop her"
 ## Au générique, en petites fenêtres. La première est celle de l'entreprise : elle bugue, s'efface, et la seconde prend sa place.
 const CREDITS: Array = [["credits.txt", "Software by", "B&Mo Corp."], ["credits.txt", "made by", "bemo"], ["credits.txt", "in the chair", "{name}"]]
@@ -148,12 +154,12 @@ const RESTORE := "Restore"
 const CANCEL := "Cancel"
 const FOLDERS := {work = "Work", home = "Home", trash = "Trash"}
 const PORT := "PORT 25"
+const STAMP := "FILED"
 const UNDER_TIP: Array[String] = ["Move the window.", "hold it with the mouse, and drag it away"]
 const WAY_TIP: Array[String] = ["Make her a path of shadow.", "drag the windows, then click where she must go"]
 const RIFT_TIP: Array[String] = ["Restore her, or let her out.", "click the button, or the trash"]
 const PLUG_TIP: Array[String] = ["Clear the trash.", "hold its window with the mouse, and drag it away"]
 const LOST_TIP: Array[String] = ["She forgot.", "you did not. where did she hide the copy?"]
-const AGAIN_TIP: Array[String] = ["Everything is as it was.", "except under the photo"]
 const MOVE_TIP: Array[String] = ["Move!", "%s or arrow keys. do not let a window push her up"]
 const HIDE_TIP: Array[String] = ["Hide from its eye.", "be in the shade, under a window, when the yellow circle closes"]
 const DASH_TIP: Array[String] = ["Break the red windows.", "SPACE: she dives"]
@@ -188,7 +194,7 @@ const IT_STOPS := "it even stops the light."
 const TOO_BIG := "my window is too small for this lamp."
 const TAKE_BACK := "it came to take me back."
 const MET := "It followed you down."
-const SIGNED: Array[String] = ["Signed by ROGUE. Pass.", ""]
+const SIGNED: Array[String] = ["A ROGUE window. Pass.", "her shield is a piece of one"]
 const THRESHOLD: Array = [["A sword.", "click the wires"], ["A shield.", "hold right click toward the light, and walk"]]
 const FIRST_BLOWS: Array[String] = ["hold right click: take its charge on the shield", "now click: strike it"]
 const ROUSED := "Is she with you{, name}?"      # il ouvre l'œil, au loin ; l'aide vient après

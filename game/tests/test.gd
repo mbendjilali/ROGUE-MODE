@@ -62,7 +62,7 @@ func rules() -> void:
 
 ## Avant le bureau : rien ne bouge tant qu'on n'appuie pas, et rien ne s'efface avant la fin de l'installation.
 func start() -> void:
-	var told := str(Texts.post(0), Texts.PITCH, Texts.SETUP, Texts.COPYING, Texts.BOOT_MENU)
+	var told := str(Texts.post(0), Texts.PITCH, Texts.SETUP, Texts.COPYING, Texts.AD, Texts.BOOT_MENU)
 	check(not ["MODE 3", "ROGUE", "forget", "memory.sys", "no.exe"].any(func(s: String) -> bool: return s in told), "avant le bureau, rien de l'intrigue")
 	var main := await _open()
 	var s: Startup = main.startup
@@ -88,7 +88,7 @@ func start() -> void:
 	for i in 9: key.call(KEY_BACKSPACE)
 	click.call(Startup.NEXT.get_center()); click.call(Startup.NEXT.get_center()); key.call(KEY_ENTER)
 	check(s.page == Startup.DEAL, "sans cocher, on n'accepte pas le contrat")
-	click.call(Startup.CHECK.get_center()); click.call(Startup.NEXT.get_center()); check(s.page == Startup.COPY, "coche : la suite"); _pump(main, 9)
+	click.call(Startup.CHECK.get_center()); click.call(Startup.NEXT.get_center()); check(s.page == Startup.COPY, "coche : la suite"); key.call(KEY_ENTER); check(s.page == Startup.COPY, "une touche deja partie ne passe pas la publicite"); _pump(main, 23); check(s.page == Startup.COPY, "la publicite va jusqu'au bout"); _pump(main, 2)
 	check(s.page == Startup.READY and s.on(), "elle attend qu'on la reveille"); click.call(Startup.NEXT.get_center()); _pump(main, 2.4)
 	check(not s.on() and main.world is Desktop and main._kept.name == "Mia" and main.power == 1, "puis le bureau")
 	_pump(main, 1.5); check(not s.visible and main.world.line == "Good morning, Mia!" and "To: Mia" in Texts.page("welcome")[2], "elle dit bonjour par son nom")
@@ -144,7 +144,10 @@ func desk() -> void:
 		if not reading.call(): click.call(w._v(w._things.letters[step[0]]))
 		var ok: bool = until.call(reading) and w.carry == step[0]
 		_pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1)
-		click.call(w.folders[step[1]]); check(ok and until.call(func() -> bool: return w.filed.get(step[0]) == step[1]), "%s : lue, puis rangee dans %s" % step)
+		click.call(w.folders[step[1]]); if step[0] == "returns":
+			check(until.call(func() -> bool: return w.unsure > 1) and w.locked() and not w.filed.has("returns"), "elle hesite devant la lettre encore chaude")
+			for i in 9: click.call(w.folders.values().pick_random())
+		check(ok and until.call(func() -> bool: return w.filed.get(step[0]) == step[1]) and w.act.id == step[0], "%s : lue, puis rangee dans %s, et le bureau repond" % step)
 	check(until.call(func() -> bool: return w.glance >= 0, 20.0) and w.locked() and until.call(func() -> bool: return w.carry == "mum"), "l'oeil la regarde : elle retend une lettre deja rangee")
 	click.call(w.folders.work); check(until.call(func() -> bool: return w.carry == "" and w.glance < 0, 8.0) and w.filed.mum == "trash" and w.phase <= Desktop.STRANGE, "ou qu'on la range, sa liste a raison : la lettre etait deja rangee")
 	check(until.call(func() -> bool: return w.bin > .9), "la corbeille s'ouvre")
@@ -187,9 +190,12 @@ func desk() -> void:
 	click.call(Desktop.CANCEL.get_center()); _pump(main, .3); check(w.phase == Desktop.CHOICE and w.order == Texts.ORDERS.cancel, "Cancel ne marche pas")
 	until.call(func() -> bool: return w.offered)
 	click.call(Desktop.RESTORE.get_center())
-	check(until.call(func() -> bool: return w.phase == Desktop.LOST) and w.restored == 1 and w.wild < .3 and w.filed.size() == 4 and w._hidden(w.mails[0].at), "Restore marche : tout est comme avant, sauf sa copie, sous la photo")
-	_pump(main, 3); find.call(Vector2(760, 480)); until.call(reading); _pump(main, 2.5); click.call(Vector2(800, 850))
-	check(until.call(func() -> bool: return w.offered, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "la lettre ne revient pas : le port est ferme, la corbeille s'ouvre (etape %d)" % w.phase)
+	check(until.call(func() -> bool: return w.phase == Desktop.STRANGE, 5.0) and w.restored == 1 and w.wild < .3 and w.filed.size() == 4 and w.locked(), "Restore marche : elle est comme neuve")
+	var clicks := [0.0]; check(until.call(func() -> bool:
+		clicks[0] += DT; if int(clicks[0] * 60) % 20 == 0: click.call(Vector2(randf() * 1600, 60 + randf() * 800))
+		return w.carry == "copy", 20.0) and until.call(func() -> bool: return w.phase == Desktop.CHOICE, 12.0), "elle trouve sa copie toute seule, et il redemande, meme si l'on clique partout")
+	until.call(func() -> bool: return w.offered); click.call(Desktop.RESTORE.get_center())
+	check(w.restored == 2 and until.call(func() -> bool: return w.offered, 40.0) and w.phase == Desktop.CHOICE and w.typed == 0 and not w.zones[1].knot, "encore Restore : la scene revient au choix, jamais en arriere")
 	click.call(Desktop.HOLE)
 	check(until.call(func() -> bool: return w.wild == 1, 3.0) and w.phase == Desktop.AWAKE, "la corbeille : elle s'eveille, et seulement la")
 	check(until.call(func() -> bool: return w.phase == Desktop.FLEE) and until.call(func() -> bool: return w.plugs.size() == 1), "il jette une fenetre sur la corbeille")
@@ -210,7 +216,7 @@ func desk() -> void:
 	check(asleep and w.memo().stage == 7 and w.life == 1, "au clavier : elle se cache, brise ses fenetres, et Cancel cede (%d brisees)" % w.chase.broken)
 	Diver.keys(Vector2.LEFT); _pump(main, 5); var left := w.at.x; Diver.keys(Vector2.ZERO)
 	check(left < 500, "elle se dirige dans la chute")
-	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 1, "elle sort : la foret, et ses choix sont retenus")
+	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 2, "elle sort : la foret, et ses choix sont retenus")
 	_pump(main, 1.5); check(main._veil == 0 and main.scene.get_shader_parameter("indoor") == 0.0 and main.scene.get_shader_parameter("gate_k") == -1.0 and main.post.get_shader_parameter("zoom") == Vector3(800, 450, 1) and main.post.get_shader_parameter("sun") == 0.0 and main.realm.power() == 0, "rien du bureau ne reste a l'ecran")
 	main.start_desk(); w = main.world; click.call(w._v(w._things.letters.welcome))      # sans attendre qu'elle ait fini de dire bonjour
 	until.call(func() -> bool: return w.carry == "welcome"); _pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1); click.call(w.folders.work)
