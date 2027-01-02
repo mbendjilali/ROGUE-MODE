@@ -216,11 +216,16 @@ func desk() -> void:
 	check(asleep and w.memo().stage == 7 and w.life == 1, "au clavier : elle se cache, brise ses fenetres, et Cancel cede (%d brisees)" % w.chase.broken)
 	Diver.keys(Vector2.LEFT); _pump(main, 5); var left := w.at.x; Diver.keys(Vector2.ZERO)
 	check(left < 500, "elle se dirige dans la chute")
-	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 2, "elle sort : la foret, et ses choix sont retenus")
+	check(until.call(func() -> bool: return main.world is not Desktop, 30.0) and main.world.at == main.world.saves[0] and main._kept.desk.done and main._kept.desk.filed.wet == "trash" and main._kept.desk.restored == 2 and main.world.born == 1, "elle sort : la foret, et ses choix sont retenus")
 	_pump(main, 1.5); check(main._veil == 0 and main.scene.get_shader_parameter("indoor") == 0.0 and main.scene.get_shader_parameter("gate_k") == -1.0 and main.post.get_shader_parameter("zoom") == Vector3(800, 450, 1) and main.post.get_shader_parameter("sun") == 0.0 and main.realm.power() == 0, "rien du bureau ne reste a l'ecran")
 	main.start_desk(); w = main.world; click.call(w._v(w._things.letters.welcome))      # sans attendre qu'elle ait fini de dire bonjour
 	until.call(func() -> bool: return w.carry == "welcome"); _pump(main, .6); click.call(Vector2(800, 850)); _pump(main, .1); click.call(w.folders.work)
 	check(until.call(func() -> bool: return w.filed.has("welcome")), "une lettre prise des la premiere seconde se range aussi")
+	main.start_desk(); w = main.world; _pump(main, 6); click.call(w._v(w._things.letters.mum))
+	check(until.call(func() -> bool: return w.carry != "") and w.carry == "mum", "Mum d'abord : elle ne ramasse pas celle qui est sur son chemin")
+	for c: Array in [["returns", Vector2(260, 650), "work"], ["returns", Vector2(460, 650), "work"], ["mum", Vector2(260, 650), "home"]]:
+		main.start_desk(); w = main.world; _pump(main, 6); w.mails.clear(); w._arrive(c[1]); w.wait = 0; w.carry = c[0]; click.call(w.folders[c[2]])
+		check(until.call(func() -> bool: return w.filed.has(c[0])) and w.filed[c[0]] == c[2], "%s va dans %s, le dossier clique, pas celui qu'elle frole" % [c[0], c[2]])
 	main.start_desk(); w = main.world; _pump(main, 7); w.mails.clear(); w.filed = {welcome = "work", mum = "home", returns = "work"}
 	w.phase = Desktop.STRANGE; w._drop("wet", true); _pump(main, .5); w.wins[0].x = w.mails[0].at.x - 150; w.wins[0].y = w.mails[0].at.y - 100
 	check(until.call(func() -> bool: return w.carry == "wet"), "une fenetre posee sur la lettre mouillee ne bloque pas la scene")

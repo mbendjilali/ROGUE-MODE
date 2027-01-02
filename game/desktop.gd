@@ -243,8 +243,9 @@ func watching() -> Vector2: return pointer if phase < STRANGE or phase == LOST o
 
 func _touch() -> void:
 	if phase == WAY and at.distance_to(zones[1].goal) < 30: _reach(); return
+	var letters := mails.map(func(m: Mail) -> Vector2: return m.at)
 	for m in mails:
-		if m.fall < 1 or at.distance_to(m.at) > 34 or m.id == "copy" and phase != LOST: continue
+		if m.fall < 1 or at.distance_to(m.at) > 34 or m.id == "copy" and phase != LOST or _passing(m.at, letters): continue
 		if carry:
 			if line == "" and phase == SORT: say("one")
 		elif not locked() and pick(m.at) >= 0 and _hidden(m.at):      # quand le joueur n'a pas la main, rien ne la retient
@@ -253,10 +254,16 @@ func _touch() -> void:
 		else: _take(m)
 		return
 	if carry in ["", "copy"] or phase not in [SORT, STRANGE] or unsure >= 0: return
-	for k: String in folders: if at.distance_to(folders[k]) < (40.0 if carry != "returns" else 96.0):
+	for k: String in folders:
+		var near_: bool = carry == "returns" and target.distance_to(folders[k]) < 45
+		if at.distance_to(folders[k]) >= (96.0 if near_ else 40.0) or _passing(folders[k], folders.values()): continue
 		if carry == "returns" and not filed.has(carry): _hesitate(k)
 		else: _file_in(k)
 		return
+
+## Elle ne fait que passer : c'est une autre lettre, un autre dossier, qu'on a cliqué.
+func _passing(p: Vector2, others: Array) -> bool:
+	return target != Vector2.INF and target.distance_to(p) >= 45 and others.any(func(o: Vector2) -> bool: return target.distance_to(o) < 45)
 
 ## Plus d'un tiers sous une fenêtre.
 func _hidden(p: Vector2) -> bool:
@@ -282,9 +289,11 @@ func _doubting(dt: float) -> void:
 	var was := unsure
 	unsure += dt; v = Vector2.ZERO; target = Vector2.INF
 	if was < .8 and unsure >= .8: say("warm", 2.5)
+	waking = .85 * smoothstep(1.5, 2.1, unsure) * (1 - smoothstep(YIELDS - .2, YIELDS + .4, unsure))      # le soleil entrouvre l'œil : il l'a vue hésiter
+	if was < 1.5 and unsure >= 1.5: strange = 1; noise.emit(&"blink")
 	if was < YIELDS and unsure >= YIELDS: line = ""; noise.emit(&"step")
 	if unsure < UNSURE: return
-	unsure = -1; _file_in(_before)
+	unsure = -1; waking = 0; _file_in(_before)
 
 ## Les bruits de la petite scène d'une lettre ; letter_scenes.gd la dessine.
 func _acting(dt: float) -> void:
@@ -306,10 +315,11 @@ func _file_in(k: String) -> void:
 	filed[id] = k; _todo.clear(); _hold = 0
 	if k == "trash": thrown = 0; _bin_to = .6
 	if id == "wet": _keep(k); return
-	act = {id = id, k = k, t = 0.0, from = at + Vector2(0, -50)}; call_to(folders[k] + Vector2(430 if k == "trash" else 200, 10), true)      # elle se pousse, pour regarder
+	act = {id = id, k = k, t = 0.0, from = at + Vector2(0, -50)}; call_to(folders[k] + Vector2(430 if k == "trash" else 330 if id == "mum" and k == "work" else 200, 10), true)      # elle se pousse, pour regarder
 	_then([["her", id + "_" + k, 2.2]])
 	if filed.size() < 3: return
-	_then([["wait", null, .5], ["do", _step_out, 0.0], ["her", "empty", 2.4]])
+	_then([["wait", null, .5], ["do", _step_out, 0.0]])
+	if id != "returns": _then([["her", "empty", 2.4]])      # elle vient d'hésiter : rien entre ça et le regard
 	_first_look()
 
 ## Le premier oubli : le soleil ouvre un œil, la regarde, et elle retend une lettre déjà rangée. Puis la corbeille répond.
@@ -317,7 +327,7 @@ func _first_look() -> void:
 	_then([["do", func() -> void: waking = .001; noise.emit(&"spot"), 1.3], ["do", func() -> void: glance = 0; _step_out(); noise.emit(&"day"), 1.9], ["until", _in_open, 3.0],
 		["do", func() -> void: carry = "mum"; noise.emit(&"secret"), .2], ["her", "where", 2.2], ["until", func() -> bool: return carry == "", 2.6],
 		["do", func() -> void: carry = "", 0.0], ["her", "did_that", 2.8], ["her", "looked", 3.0], ["rogue", "normal", 2.4],
-		["do", func() -> void: phase = STRANGE; _bin_to = 1; noise.emit(&"open"), 1.5], ["her", "goes_down", 2.6], ["do", _arrival, 2.1], ["do", func() -> void: _bin_to = 0, .5], ["her", "no_sender", 3.0]])
+		["do", func() -> void: phase = STRANGE; strange = 0; _bin_to = 1; noise.emit(&"open"), 1.5], ["her", "goes_down", 2.6], ["do", _arrival, 2.1], ["do", func() -> void: _bin_to = 0, .5], ["her", "no_sender", 3.0]])
 
 ## Loin des dossiers : la lettre qu'elle retend s'y rangerait toute seule, avant qu'on l'ait vue.
 func _in_open() -> bool: return folders.values().all(func(p: Vector2) -> bool: return at.distance_to(p) > 90)
@@ -450,7 +460,7 @@ func _again() -> void:
 	_then([["her", "hello", 2.0], ["her", "letters_again", 1.6], ["do", func() -> void: call_to(_bare(Vector2(780, 640)), true), .2], ["rogue", "done", 2.0], ["her", "none_left", 2.2],
 		["do", func() -> void: call_to(_photo(), true), .1], ["until", func() -> bool: return at.distance_to(_photo()) < 34, 6.0],
 		["do", func() -> void: target = Vector2.INF; _path.clear(); v = Vector2.ZERO; carry = "copy"; noise.emit(&"secret"), .6], ["her", "my_hand", 2.6],
-		["do", func() -> void: carry = ""; _wild_to = ORBE; burst = .5; noise.emit(&"ready"), .3], ["her", "forgot_again", 2.6], ["rogue", "ask_again", 2.6], ["do", _ask, 0.0]])
+		["do", func() -> void: carry = ""; _wild_to = ORBE; burst = .5; noise.emit(&"ready"), .3], ["her", "forgot", 2.6], ["rogue", "ask_again", 2.6], ["do", _ask, 0.0]])
 
 func _awaken() -> void:
 	phase = AWAKE; mend = 0; _todo.clear(); line = ""; order = ""; target = Vector2.INF; _path.clear(); v = Vector2.ZERO
@@ -461,7 +471,7 @@ func _waking(dt: float) -> void:
 	var was := mend
 	mend += dt; _drag(dt); burst = maxf(0, burst - dt * 2.2)
 	if was < .9 and mend >= .9: _wild_to = 1; flare = 1; burst = .5; blocked = -1; shake.emit(); noise.emit(&"ready")
-	if was < 2.0 and mend >= 2.0: say("chosen", 2.6)
+	if was < 2.0 and mend >= 2.0: say("chosen_again" if restored else "chosen", 2.6)
 	if mend >= 4.3: _block_way()
 
 # ---------- la fuite ----------

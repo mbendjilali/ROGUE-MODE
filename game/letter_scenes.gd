@@ -13,7 +13,7 @@ static func draw(on: CanvasItem, w: Desktop) -> void:
 	var t: float = w.act.t; var id: String = w.act.id; var k: String = w.act.k; var p: Vector2 = w.folders[k]
 	if t < FLY:
 		var u := t / FLY; var from: Vector2 = w.act.from
-		DeskItems.envelope(on, from.lerp(p, u) - Vector2(0, 70 * sin(u * PI)), 1, id, false, lerpf(.8, .35, u)); return
+		DeskItems.envelope(on, from.lerp(Desktop.HOLE if k == "trash" else p, u) - Vector2(0, 70 * sin(u * PI)), 1, id, false, lerpf(.8, 1.3 if k == "trash" else .35, u)); return      # dans la corbeille, elle continue de tomber (_pit)
 	for i in 9:                          # un peu de poussière
 		var u := (t - FLY) / .5; if u >= 1: break
 		var d := Vector2.from_angle(-PI + i * PI / 8); _dot(on, p + Vector2(0, -18) + d * (20 + 44 * ease(u, .4)), 6, Color(PAPER, 1 - u))

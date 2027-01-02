@@ -158,6 +158,7 @@ func _previous() -> void:
 
 func key(e: InputEventKey) -> void:
 	var enter := e.keycode in [KEY_ENTER, KEY_KP_ENTER]
+	if e.keycode in [KEY_ALT, KEY_SHIFT, KEY_CTRL, KEY_META, KEY_PRINT]: return      # Alt + Tab ne répond à rien
 	if e.echo and not (state == SETUP and page == NAME and e.keycode == KEY_BACKSPACE): return
 	match state:
 		OFF: _light()

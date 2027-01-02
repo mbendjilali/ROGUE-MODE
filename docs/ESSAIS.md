@@ -6,6 +6,20 @@ Une note d'essai dit où le jeu fait mal, pas forcément quel remède donner. Ch
 - **Compréhension :** la règle existe, mais le joueur ne pouvait pas la deviner.
 - **Conception :** il manque quelque chose. Cela devient un chantier, avec un brief que Moussa valide.
 
+## Les deux testeurs sur le bureau, 2 janvier 2027
+| Ce qu'ils disent | Cause | Suite |
+|---|---|---|
+| Elle range dans le dossier qu'elle frôle, pas dans celui qu'on a cliqué ; « Mum » cliquée, elle ramasse l'autre lettre | Bug | **Corrigé**, avec un test |
+| À l'arrivée en forêt, elle disparaît une demi-seconde | Bug : un second atterrissage se jouait | **Corrigé**, vu en rafale de photos |
+| La bulle cache le tampon ; la lettre jetée se dédouble | Bug d'image | **Corrigé** |
+| Alt + Tab passe la publicité | Bug | **Corrigé** |
+| Après « Restore », « you did not click it » est faux, et elle sait avant qu'on le lui dise | Scénario | **Corrigé** : « this time, you did not click it. » |
+| On ne relie pas l'hésitation à l'œil | Mise en scène | **Corrigé, à juger** : le soleil s'entrouvre pendant qu'elle hésite, et compte une chose étrange |
+| Rien, en forêt, ne se souvient de « Restore » ni des dossiers choisis | Conception | [P], à trancher |
+| « Keep it busy » se gagne sans rien faire | Conception : la souris est déjà loin | [P] : l'œil se lasse d'une souris immobile |
+| « She sorts. She files. » est lu trois fois ; rien ne fait hésiter avant de choisir un dossier | Conception | [P] : une consigne de B&Mo à laquelle désobéir ; elle réagit au survol |
+| Le titre tient trop longtemps ; les moitiés de l'adresse sont minuscules ; le nom de la forêt est dit deux fois | Mise en scène | [P], à trancher |
+
 ## Retour de Moussa en jouant, commentaire audio, 1er janvier 2027 : de l'installation à la chute
 Plaisent : les crédits B&Mo et leur musique, le menu, la lettre qui sort de la corbeille, le tunnel de dossiers, l'image du grand œil.
 | Ce que dit Moussa | Cause | Suite |

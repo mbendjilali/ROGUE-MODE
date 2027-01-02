@@ -256,7 +256,9 @@ func _prepare(w: World, v: Node2D) -> void:
 ## Le bureau s'achève dans la forêt ; la forêt, sur un dialogue.
 func _on_ended() -> void:
 	_tips.clear(); hud.announce("", "")
-	if world is Desktop: _kept.desk = world.memo(); start_world(); world.burst = 0; power = 1      # sans coupure : la chute finit sur la première image de la forêt
+	if world is Desktop:                 # sans coupure : la chute finit sur la première image de la forêt, elle y est déjà posée
+		_kept.desk = world.memo(); start_world(); world.burst = 0; world.born = 1; power = 1
+		if realm.arrival: realm.arrival.t = Arrival.LAND
 	else: world.burst = 1; _painted = []
 	_save_records()
 

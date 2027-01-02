@@ -34,7 +34,7 @@ func step(dt: float) -> void:
 	var want := w.v if w.v.length() > 20 else eye_at() - me if w.phase in [Desktop.TIDY, Desktop.REPAIR, Desktop.BLOCKED] else w.pointer - me
 	if w.unsure >= 0: want = Vector2(0, -1) if w.unsure < 1.5 else w.pointer - me if w.unsure < 2.9 else w.folders[w._before] - me      # la lettre, nous, puis le dossier
 	_look = _look.lerp(want.normalized(), 1 - exp(-dt * 7))
-	if w.near > 0: _mid = me.lerp(eye_at(), .42 if w.phase == Desktop.REPAIR else 0.0) if w.near < .02 or w.unsure >= 0 or w.phase in [Desktop.REPAIR, Desktop.AWAKE] else _mid
+	if w.near > 0: _mid = me.lerp(eye_at(), .42 if w.phase == Desktop.REPAIR else .5 if w.unsure >= 0 else 0.0) if w.near < .02 or w.unsure >= 0 or w.phase in [Desktop.REPAIR, Desktop.AWAKE] else _mid
 	_dusk = move_toward(_dusk, .24 if w.phase == Desktop.AWAKE else 1.0, dt * 1.5)
 	if w.phase == Desktop.CHASE and w.chase.broken != _smashed: _smashed = w.chase.broken; _shatter(_at(w.at), w.chase.dir)
 	if w.phase != Desktop.BEHIND: _burst_in = false
@@ -61,7 +61,7 @@ func eye_dir() -> float: return _gaze
 func power() -> float: return desk().flare
 
 ## De combien l'image s'approche : de tout près pour l'éveil, d'elle et du soleil ensemble pour la réparation.
-func _close() -> float: return lerpf(1, 2.5 if desk().phase == Desktop.AWAKE else 1.65 if desk().phase == Desktop.REPAIR else 1.9, smoothstep(0, 1, desk().near))
+func _close() -> float: return lerpf(1, 2.5 if desk().phase == Desktop.AWAKE else 1.65 if desk().phase == Desktop.REPAIR else 1.6, smoothstep(0, 1, desk().near))
 
 func send_world(m: ShaderMaterial, still: bool) -> void:
 	_send_calm(m, still)
@@ -336,8 +336,8 @@ func _pit() -> void:
 		for o: Array in [[46.0, .10], [30.0, .16]]: draw_circle(p, o[0] * far, Color(.15, .5, 1, o[1]))
 		for o: Array in [[Rect2(-15, -24, 30, 42), Color("#1284ff")], [Rect2(-21, -12, 42, 24), Color("#1284ff")], [Rect2(-12, -18, 24, 27), Color("#4decff")], [Rect2(-9, -9, 6, 9), INK], [Rect2(3, -9, 6, 9), INK]]: draw_rect(Rect2(p + o[0].position * far, o[0].size * far), o[1])
 	if w.bin < .15: return
-	if w.thrown >= 0 and w.filed:            # elle rapetisse en tombant, longtemps
-		var t := w.thrown; var far := 1 / (1 + 2.6 * t * t)
+	if w.thrown >= 0 and w.filed and (w.act.is_empty() or w.act.t >= LetterScenes.FLY):      # elle rapetisse en tombant, longtemps
+		var t := maxf(0, w.thrown - (LetterScenes.FLY if w.act else 0.0)); var far := 1 / (1 + 2.6 * t * t)
 		DeskItems.envelope(self, c + Vector2(60 * sin(t * 1.1), 20 * t) * minf(1, t), clampf((2.3 - t) * 2, 0, 1), w.filed.keys().back(), false, 1.3 * far)
 
 ## Le soleil la regarde : un trait de lumière, et elle s'absente.
