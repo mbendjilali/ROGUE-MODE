@@ -28,7 +28,7 @@ var _last_pointer := Vector2.ZERO
 var _point := Vector2(-1, -1)            # dernière place de la souris dans l'écran
 var _down := false                       # bouton gauche tenu après un appel : elle suit la souris
 var _painted := []                       # ce que montrent les fenêtres
-var _shown := false                       # la photo du bureau est prise, pour le voir de dessous
+var _shown := -1                          # l'image affichée quand elle plonge ; deux plus tard, la photo du bureau est prise, pour le voir de dessous
 var _veil := 0.0                         # passage d'un lieu à l'autre : 0 à 1, le noir couvre l'écran ; 1 à 2, il se retire
 var _next := Callable()                  # …et ce qui se passe dans le noir
 var _flat: ShaderMaterial
@@ -418,6 +418,7 @@ func play_world(dt: float) -> void:
 		if world is Desktop: world.hurry = _down or Input.is_key_pressed(KEY_SPACE)
 		world.frame(dt)
 		if realm == $View/World and realm.arrival: realm.arrival.frame(dt)
+	hud.low = world is Desktop and world.phase == Desktop.CHASE      # le bandeau ne couvre pas l'œil
 	if world is Desktop: _under_desk()
 	if not still: realm.follow(dt, mouse); realm.step(dt)
 	if fight and fight.dusk == 0: sound.follow_fight(fight, dt)
@@ -430,6 +431,7 @@ func play_world(dt: float) -> void:
 	if shown != _painted: _painted = shown; _repaint()
 	realm.send_world(scene, calm)
 	var torn := fight.burst * (.28 if fight.sealed else .5) if fight else 0.0 if calm else world.burst      # dans le colisée, mille yeux se brouilleraient à chaque coup
+	if world is Desktop and realm.unseen: torn = 0      # la photo se prend nette
 	_send(scene, {res = Vector2(view.size), time = 0.0 if calm else time, burst = torn})
 	_send(post, {time = 0.0 if calm else time, burst = torn})
 	realm.send_eye(post, _flicker(time) * (realm.heart(calm) if fight else 1.0))
@@ -440,8 +442,9 @@ func _under_desk() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if deep and not hud.open and not away else Input.MOUSE_MODE_VISIBLE
 	hud.night = .7 * smoothstep(.7, 1, w.depth)
 	if crossing == null: return
-	if w.over and w.gone == 0: crossing.restart(); _shown = false
-	elif w.over and not _shown: _shown = true; var i := view.get_texture().get_image(); i.generate_mipmaps(); crossing.picture(ImageTexture.create_from_image(i))
+	if not w.over: _shown = -1; realm.unseen = false
+	elif _shown < 0: _shown = Engine.get_frames_drawn(); realm.unseen = true; crossing.restart()      # sans elle sur la photo : elle est déjà dessous
+	elif realm.unseen and Engine.get_frames_drawn() > _shown + 1: realm.unseen = false; var i := view.get_texture().get_image(); i.generate_mipmaps(); crossing.picture(ImageTexture.create_from_image(i))
 	if w.phase == Desktop.FALL and w.since > 0: w.land = $Forest.up($View/World.world.at)
 	$Forest.render_target_update_mode = SubViewport.UPDATE_ALWAYS if deep or w.bin > 0 else SubViewport.UPDATE_DISABLED
 

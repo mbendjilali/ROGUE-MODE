@@ -24,6 +24,18 @@ Plaisent : les crédits B&Mo et leur musique, le menu, la lettre qui sort de la 
 | Le fil coupé, la souris qui fonce, le flottement, Espace pour la prendre : rien compris | Conception | [D] **Livré** : scène retirée. Épée et bouclier trouvés dans la clairière |
 | Les câbles disparaissent, puis une vue de haut qui aurait dû être la première | Conception : la caméra arrive au ras des arbres, remonte, puis replonge | [D] **Livré**, à juger : on sort du puits tout en haut, et on ne fait plus que descendre |
 
+## Contrôle du testeur, 2 janvier 2027 : la chute
+Cinq problèmes, tous corrigés.
+| Problème | Correction |
+|---|---|
+| Qui clique partout, ne touche à rien ou décide lentement ne sort jamais du puits | Prise cinq fois dans une même partie, la suivante commence quand même. Rien ne change pour les autres |
+| Le bandeau d'aide couvrait l'œil | Il est en bas pendant la poursuite |
+| Deux MODE 4 : celle qui tombe, et une autre restée sur la photo du bureau | La photo se prend sans elle |
+| La première Sentinelle se perdait derrière un arbre | Le feuillage s'écarte aussi devant les ennemis |
+| Ses bulles couvraient la fenêtre qu'on lit, et le titre | Elles passent sous elle ; elle attend que le titre soit effacé |
+
+Il signale aussi, à traiter avec le bureau : on ne sait pas ce que sont les deux moitiés d'adresse, ni pourquoi le scanner dit « Signed by ROGUE. Pass. ».
+
 ## Contrôle du testeur sur la traversée, 1er janvier 2027
 Cinq problèmes, tous corrigés avant la livraison.
 | Problème | Correction |

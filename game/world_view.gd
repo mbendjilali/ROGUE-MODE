@@ -26,6 +26,7 @@ const PLANTED := PI / 2 + .35            # l'épée, la pointe en bas
 var arrival: Arrival                     # ses premiers pas dans la forêt
 var _says := ""
 var _says_t := 0.0
+var unseen := false                      # MODE 4 n'est pas dessinée
 var _after := 0.0                        # elle a arrêté un programme : temps avant qu'elle en parle
 var _since_cut := 9.0
 var _mouse := Vector2.ZERO             # la souris, sur la carte
@@ -130,6 +131,9 @@ func _send_forest(m: ShaderMaterial, still: bool) -> void:
 		var r := Rect2(box[i].x + cam.x, box[i].y + cam.y, box[i].z, box[i].w); var s: Vector2 = forest.seen(r.get_center(), _height(int(info[i].y), r)) - r.size / 2; box[i].x = s.x; box[i].y = s.y
 	var foe: PackedVector4Array = m.get_shader_parameter("foe")
 	for i in int(m.get_shader_parameter("nf")): var up := lift(Vector2(foe[i].x, foe[i].y) + cam) + (Vector2(-1e5, 0) if not fight and _covered(Vector2(foe[i].x, foe[i].y) + cam) else Vector2.ZERO); foe[i].x += up.x; foe[i].y += up.y
+	var foes := PackedVector2Array(); foes.resize(8); foes.fill(Vector2(-1e4, 0))
+	for i in int(m.get_shader_parameter("nf")): foes[i] = (Vector2(foe[i].x, foe[i].y) + forest.slip) / 3
+	paper.set_shader_parameter("foes", foes)
 	var body: PackedVector2Array = m.get_shader_parameter("body"); var by := beside(me) - Vector2(0, arrival.height() if arrival and not fight else 0.0); var shield: Vector4 = m.get_shader_parameter("shield")
 	for i in body.size(): body[i] += by
 	for k: Array in [["light", light], ["box", box], ["foe", foe], ["body", body], ["shield", shield + Vector4(by.x, by.y, 0, 0)], ["relief", forest.get_texture()], ["slip", forest.slip]]: m.set_shader_parameter(k[0], k[1])
@@ -257,7 +261,7 @@ func _send_calm(m: ShaderMaterial, still: bool) -> void:
 	if world.threshold and (not world.threshold.shielded() or world.threshold.lifting >= 0 and world.threshold.stage == 1): held = _fallen(world.threshold); up = 1
 	var values := {box = box, info = info, nb = n, ns = ns, edge = edge, nf = nf, foe = foe, foe_is = foe_is, foe_big = size, foe_size = Vector3(Fight.FOE_BOX.x, Fight.FOE_BOX.y, Fight.FOE),
 		 keep = Vector4.ZERO, keep_at = -1, keep_up = 1.0, wild = 1.0, mood = 0.0, shield = held, shield_size = Fight.SHIELD, shield_worn = 0.0, shield_up = up, beam = Vector3(0, 10, 1), body = body, look = _look,
-		danger = maxf(1 - world.life, world.worry() * .35), alive = 0.0 if world.over and world.gone == 0 else world.born, gone = world.gone,
+		danger = maxf(1 - world.life, world.worry() * .35), alive = 0.0 if unseen or world.over and world.gone == 0 else world.born, gone = world.gone,
 		wink = 1.35 if scared else clampf(absf(fmod(t * .27 + .2 * sin(t * .4), 1) - .5) * 26, .08, 1)}
 	for k: String in values: m.set_shader_parameter(k, values[k])
 	m.set_shader_parameter("process", power())
@@ -487,6 +491,8 @@ func _bubble(p: Vector2, lines: Array, k: float) -> void:
 	r.position.x = clampf(r.position.x, cam.x + 24, cam.x + 1576 - r.size.x)
 	var low := maxf(0, cam.y + 46 - r.position.y)      # sous la barre du haut
 	r.position.y += low
+	var page := world.wins.any(func(b: Logic.Win) -> bool: return Texts.FILES.has(b.kind) and Rect2(b.x, b.y, b.w, b.h).grow(8).intersects(Rect2(r.position - from, r.size)))
+	if page and not fight: r.position.y = p.y + 96; low = 99      # elle parlerait sur ce qu'il y a à lire : ses mots vont sous elle
 	draw_rect(r.grow(3), Color(.04, .03, .06, k)); draw_rect(r, Color(Color("#f3ece2"), k))
 	if low < 8: draw_colored_polygon([p + Vector2(-9, -9), p + Vector2(9, -9), p + Vector2(0, 3)], Color(Color("#f3ece2"), k))
 	for i in lines.size(): draw_string(MONO, r.position + Vector2(16, 25 + i * 25), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(Color("#241620"), k))

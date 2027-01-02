@@ -14,7 +14,7 @@ Il ouvre la corbeille pour la sauver, elle y plonge, et il tombe avec elle, sans
 | La clairière | L'ouest de la forêt | Les ronces, le scanner, puis une Sentinelle | Prendre l'épée, trancher ; prendre le bouclier, s'abriter |
 
 - La fuite, la chute et les deux trouvailles ne peuvent pas se perdre.
-- Prise dans le puits, elle reprend la partie en cours, jamais le tout. Après quatre reprises, il regarde moins.
+- Prise dans le puits, elle reprend la partie en cours, jamais le tout. Après quatre reprises dans une partie, il regarde moins ; à la cinquième, la suite vient quand même.
 - Chaque arme a sa scène : rien d'autre ne bouge, l'image s'approche, puis une aide.
 
 ## B. Le bureau, moins statique : à faire ensuite

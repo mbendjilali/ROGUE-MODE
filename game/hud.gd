@@ -37,6 +37,7 @@ var _shake := 0.0
 var _banner := ""
 var _under := ""
 var _banner_t := 0.0
+var low := false                         # le bandeau va en bas : en haut, il y a l'œil
 var _banner_for := 2.6
 var _tint := Color.WHITE
 
@@ -239,7 +240,7 @@ func _draw_menu() -> void:
 func _draw_banner() -> void:
 	var a := clampf((_banner_for - _banner_t) * 4, 0, 1) * clampf(_banner_t * 2.5, 0, 1)
 	var w := maxf(_wide(_banner, 64), _wide(_under, 24, MONO)) + 110
-	var y := 118.0
+	var y := 742.0 if low else 118.0
 	_rect(800 - w / 2, y, w, 78 if _under == "" else 104, Color(.05, .03, .07, .74 * a))
 	_rect(800 - w / 2, y, w, 3, Color(ORANGE, a))
 	_text(_banner, 800, y + 42, 64, Color(PAPER, a), TITLE, 0, 1)

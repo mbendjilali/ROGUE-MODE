@@ -263,6 +263,10 @@ func chase() -> void:
 			if l.blazing() and not was: burns.append(l.eye.x)
 			was = l.blazing()
 		check(burns.size() == 2 - pity and (pity or absf(burns[1] - burns[0]) > 400), ["son second regard vient de l'autre cote", "reprise quatre fois : il ne regarde plus qu'une fois"][pity])
+	var idle := Chase.new(); idle.begin(Chase.MOVE); var times := [0, 0, 0, 0, 0]
+	idle.event.connect(func(e: StringName) -> void: times[idle.part] += int(e == &"caught"))
+	for i in 60 * 600: if not idle.out: idle.frame(DT)
+	check(idle.out and times.max() <= Chase.PITY + 1, "celui qui ne touche a rien finit par tomber (prises par partie : %s)" % [times])
 	var heard := []                      # les trois ensemble : la vitre s'entend, le passage ouvert non
 	for x: float in [640, 1280]:
 		var d := Chase.new(); d.begin(Chase.ALL); d._raise([0, Chase.RED, 640, 100]); d._done = 99; d.panes[0].y = 500; d.at = Vector2(x + 160, 430); d.dash()

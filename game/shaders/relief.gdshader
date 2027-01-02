@@ -33,6 +33,7 @@ uniform vec3 edge[108];                   // les ombres du combat, voir Fight.sh
 uniform int nt;
 uniform vec4 step_at[64];                 // une marche : a, b
 uniform vec2 step_z[64];                  // hauteur de son bord en a, en b
+uniform vec2 foes[8];                    // ce qui la chasse, pareil
 uniform vec2 her_at;                      // MODE 4 dans l'image, en points
 uniform float rise = 0.;                  // hauteur gagnée par l'œil : 0 en bas, 400 à la cime
 uniform vec4 weld[3];                     // les soudeurs, sous les ponts : a, b, voir World.Weld
@@ -180,7 +181,10 @@ void fragment() {
 		if (probe > .5 || bayer(pix) > (.02 + .24 * k * k) * on) { discard; }
 		ALBEDO = vec3(1., .78, .42) * (.55 + .45 * k);
 	} else {
-	if ((leaf || trunk || skirt || pane) && at.z > is.z + 14. && length(pix - her_at) < 27. + 14. * by) { discard; }      // ce qui passe devant elle s'écarte
+	if ((leaf || trunk || skirt || pane) && at.z > is.z + 14.) {       // ce qui passe devant elle, ou devant ce qui la chasse, s'écarte
+		float gap = length(pix - her_at) - 27.; for (int i = 0; i < 8; i++) { gap = min(gap, length(pix - foes[i]) - 30.); }
+		if (gap < 14. * by) { discard; }
+	}
 	vec3 a = texture(board, g / world_size).rgb, w = texture(board_is, g / world_size).rgb, glow = vec3(0.);
 	vec4 wood = is.x < .5 ? bush(g) : vec4(0.);
 	if (wood.a > .5) { a = wood.rgb; w = vec3(0.); } else { a *= 1. + wood.a; }

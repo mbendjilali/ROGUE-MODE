@@ -255,7 +255,7 @@ const OUT := Vector2(2.3, 6.4)           # la caméra s'écarte, et descend
 const DIVE := Vector2(8.6, 13.0)          # elle plonge jusqu'au titre
 const DOWN := Vector2(15.4, 21.0)         # et jusqu'à la clairière
 const END := DOWN.y
-const THERE := 15.7                      # elle a passé le titre
+const THERE := 18.2                      # le titre s'est effacé : elle peut parler
 const FREE := 2.6                        # le puits est passé
 func plunge(t: float) -> void:
 	if _drop.x < 0:

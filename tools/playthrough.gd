@@ -25,13 +25,13 @@ func tick() -> void:
 		if now: note("[bandeau] %s / %s" % [now, main.hud._under])
 
 func wait(seconds: float) -> void:
-	for i in int(seconds / DT): tick()
+	for i in int(seconds / DT): tick(); if main.world is Desktop and main.world.over: await process_frame      # le jeu prend une photo du bureau : il faut de vraies images
 	await process_frame
 
 func until(f: Callable, what: String, most := 30.0) -> void:
 	var from := clock
 	while not f.call():
-		tick()
+		tick(); if main.world is Desktop and main.world.over: await process_frame
 		if clock - from > most: note("BLOQUÉ : " + what); await _end(1); return
 	await process_frame
 

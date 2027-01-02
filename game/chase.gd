@@ -55,7 +55,7 @@ const RISE := [
 const LOOKS := [[], [5.0, 11.2, 17.4], [], [], [1.6]]
 const TWICE := [[], [2], [], [], []]
 const LAST := [10.5, 25.0, 12.6, 17.4, 1e9]      # la durée de chaque partie
-const PITY := 4                          # reprise tant de fois dans une partie, il ne recommence plus ses regards, et les fait plus courts quand il entend briser
+const PITY := 4                          # reprise tant de fois dans une partie, il ne recommence plus ses regards, et les fait plus courts quand il entend briser ; prise encore, elle passe à la suite
 
 class Pane extends Logic.Win:
 	var art := 0
@@ -110,7 +110,11 @@ func frame(dt: float) -> void:
 	if out: return
 	if caught > 0:
 		caught -= dt; glare = lerpf(glare, 1.5, minf(1, dt * 9)); at = at.lerp(eye + Vector2(0, 150), minf(1, dt * 2.5)); v = Vector2.ZERO
-		if caught <= 0: at = Vector2(800, 430); begin(part)
+		if caught <= 0:
+			at = Vector2(800, 430)
+			if tries < PITY: begin(part)
+			elif part < CANCEL: begin(part + 1)      # prise et reprise : la suite vient quand même, personne ne reste au fond du puits
+			else: out = true; noise.emit(&"smash"); event.emit(&"out")
 		return
 	t += dt; sunk += SINK * dt; rest = maxf(0, rest - dt); lunge = maxf(0, lunge - dt)
 	var all: Array = RISE[part]
